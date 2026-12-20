@@ -1,0 +1,86 @@
+name: VISITME PR verification
+
+on:
+  push:
+    branches:
+      - main
+      - work/initial-source-import
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visitme-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Build, lint, typecheck and dependency security
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+      - name: Audit all dependencies
+        run: npm audit --audit-level=low
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=low
+
+  responsive-smoke:
+    name: Responsive browser smoke and screenshots
+    runs-on: ubuntu-24.04
+    needs: quality
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build production app
+        run: npm run build
+      - name: Install Chromium
+        run: npx --yes playwright@1.58.2 install --with-deps chromium
+      - name: Start production preview
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/visitme-preview.log 2>&1 &
+          echo $! > /tmp/visitme-preview.pid
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/visitme-preview.log
+          exit 1
+      - name: Capture desktop, tablet and phone screenshots
+        run: |
+          mkdir -p artifacts
+          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "1440,1000" --full-page http://127.0.0.1:4173/ artifacts/desktop.png
+          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "768,1024" --full-page http://127.0.0.1:4173/ artifacts/tablet.png
+          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "390,844" --full-page http://127.0.0.1:4173/ artifacts/phone.png
+          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "360,800" --full-page http://127.0.0.1:4173/ artifacts/small-phone.png
+      - name: Upload responsive screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visitme-responsive-review
+          path: artifacts/*.png
+          if-no-files-found: warn
