@@ -60,7 +60,11 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
         const cleanName = fullName.trim();
 
         if (cleanName.length < 2) {
-          throw new Error('Please enter your full name.');
+          throw new Error('Please enter your full name (at least 2 characters).');
+        }
+
+        if (cleanName.length > 100) {
+          throw new Error('Your full name must be 100 characters or fewer.');
         }
 
         const { data, error } = await supabase.auth.signUp({
@@ -209,7 +213,8 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
         {!isSupabaseConfigured && (
           <div className="auth-feedback auth-feedback-error">
             The local Supabase connection is not configured. Add the two
-            VITE_SUPABASE values to .env.local and restart the development server.
+            VITE_SUPABASE values to .env.local and restart the development
+            server.
           </div>
         )}
 
