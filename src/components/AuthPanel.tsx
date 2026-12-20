@@ -32,28 +32,22 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
-    if (!passwordRecovery) return;
-
-    setMode('recovery');
-    setPassword('');
-    setShowPassword(false);
-    setMessage('Choose a new password for your VISITME account.');
-    setErrorMessage('');
+    if (passwordRecovery) {
+      setMode('recovery');
+      setPassword('');
+      setShowPassword(false);
+      setMessage('Choose a new password for your VISITME account.');
+      setErrorMessage('');
+    }
   }, [passwordRecovery]);
 
   if (!isOpen) return null;
 
-  const clearFeedback = () => {
-    setMessage('');
-    setErrorMessage('');
-  };
-
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (busy) return;
-
-    clearFeedback();
+    setMessage('');
+    setErrorMessage('');
 
     if (!supabase || !isSupabaseConfigured) {
       setErrorMessage(
@@ -62,28 +56,27 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
       return;
     }
 
-    const cleanEmail = email.trim();
-
-    if (mode !== 'recovery' && !cleanEmail) {
-      setErrorMessage('Please enter your email address.');
-      return;
-    }
-
     if (password.length < 8) {
       setErrorMessage('Your password must contain at least 8 characters.');
       return;
     }
 
-    const cleanName = fullName.trim();
+    const cleanEmail = email.trim();
 
-    if (
-      mode === 'signup' &&
-      (cleanName.length < 2 || cleanName.length > 100)
-    ) {
-      setErrorMessage(
-        'Please enter your full name (between 2 and 100 characters).'
-      );
+    if (mode !== 'recovery' && !cleanEmail) {
+      setErrorMessage('Enter your email address.');
       return;
+    }
+
+    let cleanName = '';
+
+    if (mode === 'signup') {
+      cleanName = fullName.trim();
+
+      if (cleanName.length < 2 || cleanName.length > 100) {
+        setErrorMessage('Enter your full name (2–100 characters).');
+        return;
+      }
     }
 
     setBusy(true);
@@ -102,9 +95,6 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
 
         if (error) throw error;
 
-        setPassword('');
-        setShowPassword(false);
-
         if (data.session) {
           setMessage('Your account is ready. You are now signed in.');
           onClose();
@@ -112,8 +102,6 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
           setMessage(
             'Registration received. Check your email to confirm your account, then sign in.'
           );
-          setMode('signin');
-          setFullName('');
         }
       } else if (mode === 'signin') {
         const { error } = await supabase.auth.signInWithPassword({
@@ -123,13 +111,10 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
 
         if (error) throw error;
 
-        setPassword('');
-        setShowPassword(false);
+        setMessage('You are signed in.');
         onClose();
       } else {
-        const { error } = await supabase.auth.updateUser({
-          password,
-        });
+        const { error } = await supabase.auth.updateUser({ password });
 
         if (error) throw error;
 
@@ -153,9 +138,8 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
   };
 
   const handleForgotPassword = async () => {
-    if (busy) return;
-
-    clearFeedback();
+    setMessage('');
+    setErrorMessage('');
 
     if (!supabase || !isSupabaseConfigured) {
       setErrorMessage(
@@ -164,9 +148,7 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
       return;
     }
 
-    const cleanEmail = email.trim();
-
-    if (!cleanEmail) {
+    if (!email.trim()) {
       setErrorMessage('Enter your email address first.');
       return;
     }
@@ -175,7 +157,7 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
 
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(
-        cleanEmail,
+        email.trim(),
         {
           redirectTo: 'https://visitme-7sy3.onrender.com',
         }
@@ -209,9 +191,7 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
       className="auth-dialog-backdrop"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !busy) {
-          onClose();
-        }
+        if (event.target === event.currentTarget && !busy) onClose();
       }}
     >
       <section
@@ -235,8 +215,7 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
         </span>
 
         <div className="eyebrow">
-          <span className="eyebrow-line" />
-          Your VISITME account
+          <span className="eyebrow-line" /> Your VISITME account
         </div>
 
         <h2 id="auth-dialog-title">{title}</h2>
@@ -258,13 +237,11 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
         <form className="auth-form" onSubmit={handleSubmit}>
           {mode === 'signup' && (
             <>
-              <label htmlFor="visitme-auth-fullname">Full name</label>
-
+              <label htmlFor="visitme-auth-full-name">Full name</label>
               <div className="auth-input-wrap">
                 <UserRound size={17} />
-
                 <input
-                  id="visitme-auth-fullname"
+                  id="visitme-auth-full-name"
                   type="text"
                   autoComplete="name"
                   value={fullName}
@@ -282,10 +259,8 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
           {mode !== 'recovery' && (
             <>
               <label htmlFor="visitme-auth-email">Email address</label>
-
               <div className="auth-input-wrap">
                 <Mail size={17} />
-
                 <input
                   id="visitme-auth-email"
                   type="email"
@@ -306,7 +281,6 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
 
           <div className="auth-input-wrap">
             <LockKeyhole size={17} />
-
             <input
               id="visitme-auth-password"
               type={showPassword ? 'text' : 'password'}
@@ -317,10 +291,9 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
               onChange={(event) => setPassword(event.target.value)}
               minLength={8}
               required
-              disabled={busy}
               placeholder="At least 8 characters"
+              disabled={busy}
             />
-
             <button
               type="button"
               className="auth-password-toggle"
@@ -368,7 +341,6 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
                 : mode === 'recovery'
                   ? 'Update password'
                   : 'Sign in'}
-
             <ArrowRight size={16} />
           </button>
         </form>
@@ -376,7 +348,6 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
         {mode !== 'recovery' && (
           <p className="auth-mode-switch">
             {mode === 'signup' ? 'Already registered?' : 'New to VISITME?'}
-
             <button
               type="button"
               disabled={busy}
@@ -386,7 +357,6 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
                 setErrorMessage('');
                 setPassword('');
                 setShowPassword(false);
-                setFullName('');
               }}
             >
               {mode === 'signup' ? 'Sign in' : 'Create an account'}
