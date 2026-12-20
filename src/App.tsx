@@ -207,7 +207,7 @@ function App() {
           />
         );
       default:
-        return <HomeView onOpenView={openView} onShowToast={showToast} onOpenShowcase={setSelectedShowcase} />;
+        return <HomeView userEmail={user?.email ?? null} onOpenView={openView} onShowToast={showToast} onOpenShowcase={setSelectedShowcase} onOpenAuth={() => setAuthOpen(true)} />;
     }
   };
 
@@ -328,7 +328,7 @@ function PageHeader({ eyebrow, title, description, action }: { eyebrow: string; 
   );
 }
 
-function HomeView({ onOpenView, onShowToast, onOpenShowcase }: { onOpenView: (view: View) => void; onShowToast: (message: string) => void; onOpenShowcase: (item: ShowcaseItem) => void }) {
+function HomeView({ userEmail, onOpenView, onShowToast, onOpenShowcase, onOpenAuth }: { userEmail: string | null; onOpenView: (view: View) => void; onShowToast: (message: string) => void; onOpenShowcase: (item: ShowcaseItem) => void; onOpenAuth: () => void }) {
   return (
     <div className="view-stack">
       <section className="hero-card">
@@ -361,9 +361,9 @@ function HomeView({ onOpenView, onShowToast, onOpenShowcase }: { onOpenView: (vi
           <button className="text-button activity-link" type="button" onClick={() => onOpenView('connections')}>View connections <ArrowRight size={15} /></button>
         </div>
         <div className="dashboard-card snapshot-card">
-          <div className="snapshot-top"><div className="profile-mini"><span className="avatar avatar-user"><UserRound size={19} /></span><div><strong>Personal account</strong><span>Not connected</span></div></div></div>
-          <div className="profile-progress"><p>Your profile, preferences and saved activity will be available here after secure account setup is connected.</p></div>
-          <button className="button button-outline full-width" type="button" onClick={() => onShowToast('Account registration is not connected in this preview.')}>About account setup <ArrowRight size={16} /></button>
+          <div className="snapshot-top"><div className="profile-mini"><span className="avatar avatar-user"><UserRound size={19} /></span><div><strong>{userEmail ?? "Personal account"}</strong><span>{userEmail ? "Connected to Supabase" : "Not connected"}</span></div></div></div>
+          <div className="profile-progress"><p>{userEmail ? "Your account is signed in. Profile editing and saved activity will be connected in the next integration step." : "Your profile, preferences and saved activity will be available here after secure account setup."}</p></div>
+          <button className="button button-outline full-width" type="button" onClick={userEmail ? () => onShowToast("Profile settings are the next integration step.") : onOpenAuth}>{userEmail ? "Profile settings coming next" : "Sign in / create account"} <ArrowRight size={16} /></button>
         </div>
       </section>
     </div>
