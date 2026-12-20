@@ -3,9 +3,7 @@ import { ShowcaseGallery, ShowcaseModal } from '@/components/ShowcaseGallery';
 import type { ShowcaseItem } from '@/data/showcase';
 import {
   ArrowRight,
-  Bell,
   Check,
-  ChevronDown,
   ChevronRight,
   Compass,
   Heart,
@@ -18,7 +16,6 @@ import {
   ShieldCheck,
   Sparkles,
   Users,
-  UserRound,
   X,
 } from 'lucide-react';
 
