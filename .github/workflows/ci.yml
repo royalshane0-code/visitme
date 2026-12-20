@@ -72,6 +72,7 @@ jobs:
           exit 1
       - name: Capture desktop, tablet and phone screenshots
         run: |
+          mkdir -p artifacts
           npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "1440,1000" --full-page http://127.0.0.1:4173/ artifacts/desktop.png
           npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "768,1024" --full-page http://127.0.0.1:4173/ artifacts/tablet.png
           npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "390,844" --full-page http://127.0.0.1:4173/ artifacts/phone.png
