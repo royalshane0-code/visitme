@@ -1,0 +1,218 @@
+import type { Tables, TablesInsert, TablesUpdate } from '@/lib/database.types';
+import { requireSupabase } from '@/lib/supabase';
+
+export type VisitMeProfile = Tables<'profiles'>;
+export type VisitMePost = Tables<'posts'>;
+export type VisitMeConnection = Tables<'connections'>;
+export type VisitMeMessage = Tables<'messages'>;
+
+export async function getMyProfile(userId: string) {
+  const { data, error } = await requireSupabase()
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateMyProfile(userId: string, updates: Omit<TablesUpdate<'profiles'>, 'id'>) {
+  const { data, error } = await requireSupabase()
+    .from('profiles')
+    .update(updates)
+    .eq('id', userId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function discoverPublicProfiles(limit = 30) {
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+  const { data, error } = await requireSupabase()
+    .from('profiles')
+    .select('id, username, display_name, bio, avatar_path, country_code, city')
+    .eq('is_discoverable', true)
+    .eq('profile_visibility', 'public')
+    .order('display_name', { ascending: true })
+    .limit(safeLimit);
+  if (error) throw error;
+  return data;
+}
+
+export async function requestConnection(requesterId: string, recipientId: string) {
+  if (requesterId === recipientId) throw new Error('You cannot send a connection request to yourself.');
+  const row: TablesInsert<'connections'> = {
+    requester_id: requesterId,
+    recipient_id: recipientId,
+    status: 'pending',
+  };
+  const { data, error } = await requireSupabase()
+    .from('connections')
+    .insert(row)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function getMyConnections(userId: string) {
+  const { data, error } = await requireSupabase()
+    .from('connections')
+    .select('*')
+    .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+export async function respondToConnection(connectionId: string, status: 'accepted' | 'declined' | 'cancelled') {
+  const updates: TablesUpdate<'connections'> = { status };
+  const { data, error } = await requireSupabase()
+    .from('connections')
+    .update(updates)
+    .eq('id', connectionId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function getFeed(limit = 30) {
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+  const { data, error } = await requireSupabase()
+    .from('posts')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(safeLimit);
+  if (error) throw error;
+  return data;
+}
+
+export async function createPost(input: Pick<TablesInsert<'posts'>, 'author_id' | 'body' | 'category' | 'visibility' | 'place_id' | 'group_id'>) {
+  const { data, error } = await requireSupabase()
+    .from('posts')
+    .insert(input)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function addComment(input: Pick<TablesInsert<'comments'>, 'post_id' | 'author_id' | 'body' | 'parent_comment_id'>) {
+  const { data, error } = await requireSupabase()
+    .from('comments')
+    .insert(input)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function reactToPost(input: TablesInsert<'post_reactions'>) {
+  const { data, error } = await requireSupabase()
+    .from('post_reactions')
+    .upsert(input, { onConflict: 'post_id,user_id' })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function savePlace(userId: string, placeId: string) {
+  const { error } = await requireSupabase()
+    .from('saved_places')
+    .upsert({ user_id: userId, place_id: placeId }, { onConflict: 'user_id,place_id' });
+  if (error) throw error;
+}
+
+export async function getConversationMessages(conversationId: string, limit = 50) {
+  const safeLimit = Math.min(Math.max(limit, 1), 100);
+  const { data, error } = await requireSupabase()
+    .from('messages')
+    .select('*')
+    .eq('conversation_id', conversationId)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: true })
+    .limit(safeLimit);
+  if (error) throw error;
+  return data;
+}
+
+export async function sendMessage(input: Pick<TablesInsert<'messages'>, 'conversation_id' | 'sender_id' | 'body' | 'attachment_path'>) {
+  if (!input.body.trim() && !input.attachment_path) {
+    throw new Error('A message needs text or an attachment.');
+  }
+  const { data, error } = await requireSupabase()
+    .from('messages')
+    .insert(input)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function uploadProfileImage(userId: string, file: File, kind: 'avatar' | 'cover' = 'avatar') {
+  if (!file.type.startsWith('image/')) throw new Error('Choose an image file.');
+  if (file.size > 5 * 1024 * 1024) throw new Error('Profile images must be 5 MB or smaller.');
+
+  const client = requireSupabase();
+  const bucket = kind === 'avatar' ? 'avatars' : 'profile-covers';
+  const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const path = `${userId}/${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await client.storage.from(bucket).upload(path, file, {
+    cacheControl: '3600',
+    upsert: false,
+    contentType: file.type,
+  });
+  if (uploadError) throw uploadError;
+
+  const update = kind === 'avatar' ? { avatar_path: path } : { cover_path: path };
+  const { error: profileError } = await client.from('profiles').update(update).eq('id', userId);
+  if (profileError) {
+    await client.storage.from(bucket).remove([path]);
+    throw profileError;
+  }
+
+  return client.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+}
+
+export async function uploadPostMedia(userId: string, postId: string, file: File, altText?: string) {
+  const allowedTypes = new Set([
+    'image/jpeg', 'image/png', 'image/webp', 'image/avif',
+    'video/mp4', 'video/webm', 'audio/mpeg', 'audio/mp4', 'audio/ogg',
+  ]);
+  if (!allowedTypes.has(file.type)) throw new Error('This file type is not supported.');
+  if (file.size > 50 * 1024 * 1024) throw new Error('Post media must be 50 MB or smaller.');
+
+  const client = requireSupabase();
+  const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
+  const path = `${userId}/${postId}/${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await client.storage.from('post-media').upload(path, file, {
+    cacheControl: '3600',
+    upsert: false,
+    contentType: file.type,
+  });
+  if (uploadError) throw uploadError;
+
+  const mediaType = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : 'audio';
+  const { data, error: metadataError } = await client.from('post_media').insert({
+    post_id: postId,
+    uploader_id: userId,
+    bucket_id: 'post-media',
+    object_path: path,
+    media_type: mediaType,
+    alt_text: altText ?? null,
+  }).select().single();
+
+  if (metadataError) {
+    await client.storage.from('post-media').remove([path]);
+    throw metadataError;
+  }
+  return data;
+}
+
+export async function getPublicProfileImage(path: string | null) {
+  if (!path) return null;
+  return requireSupabase().storage.from('avatars').getPublicUrl(path).data.publicUrl;
+}
