@@ -212,7 +212,8 @@ export async function uploadPostMedia(userId: string, postId: string, file: File
   return data;
 }
 
-export async function getPublicProfileImage(path: string | null) {
+export async function getPublicProfileImage(path: string | null, kind: 'avatar' | 'cover' = 'avatar') {
   if (!path) return null;
-  return requireSupabase().storage.from('avatars').getPublicUrl(path).data.publicUrl;
+  const bucket = kind === 'avatar' ? 'avatars' : 'profile-covers';
+  return requireSupabase().storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
