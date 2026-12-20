@@ -140,7 +140,7 @@ export async function getConversationMessages(conversationId: string, limit = 50
 }
 
 export async function sendMessage(input: Pick<TablesInsert<'messages'>, 'conversation_id' | 'sender_id' | 'body' | 'attachment_path'>) {
-  if (!input.body.trim() && !input.attachment_path) {
+  if (!(input.body ?? '').trim() && !input.attachment_path) {
     throw new Error('A message needs text or an attachment.');
   }
   const { data, error } = await requireSupabase()
