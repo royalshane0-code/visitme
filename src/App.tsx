@@ -322,10 +322,6 @@ function HomeView({ onOpenView, onShowToast, onOpenShowcase }: { onOpenView: (vi
         <button className="interest-card interest-sand" type="button" onClick={() => onShowToast('Visit invitations will open after account safety setup.')}><span className="interest-symbol">✦</span><strong>Plan a safe visit</strong><small>Always mutually agreed</small><ArrowRight size={17} /></button>
       </div>
 
-      <section className="feed-empty-note" aria-live="polite">
-        <div className="empty-icon"><Users size={25} /></div>
-        <div><strong>Your community feed is ready.</strong><p>Posts will appear here when real members join and share. No sample accounts or fabricated activity are displayed.</p></div>
-      </section>
     </div>
   );
 }
