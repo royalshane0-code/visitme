@@ -32,7 +32,25 @@ Sample interactions are intentionally local to the browser session and are not p
 
 Install dependencies, then use the project's normal Vite development workflow. The production bundle can be created with `npm run build`; type safety can be checked with `npm run typecheck`.
 
-When a Supabase project is ready, copy `.env.example` to your local environment configuration and provide only the public browser connection values. Never place a service-role key in browser code.
+The VISITME Supabase project has been provisioned in the `eu-west-1` region. The frontend uses the public publishable key only; never place a Supabase secret or service-role key in browser code.
+
+### Connect a local checkout
+
+1. Copy `.env.example` to `.env.local`.
+2. Set `VITE_SUPABASE_URL=https://eoglvwystpfmvmcyxjgk.supabase.co`.
+3. Set `VITE_SUPABASE_PUBLISHABLE_KEY` to the project's publishable key from Supabase Dashboard → Project Settings → API Keys.
+4. In Supabase Dashboard → Authentication → URL Configuration, set the local Site URL to `http://localhost:5173` and add `http://localhost:5173/**` to the redirect allow list.
+5. Run `npm run dev`. Restart Vite after changing environment values.
+
+The account menu now opens a Supabase email/password registration and sign-in panel. Supabase manages persistent sessions. New accounts receive a private profile row through the database Auth trigger.
+
+### Connected data layer
+
+Typed database access helpers are available for profiles, public profile discovery, connection requests, feed posts, comments, reactions, saved places, messages and private media uploads. The existing BASE V1 People, Connections and Places screens have not yet been switched over to those services. Do not treat their existing preview interactions as persisted data.
+
+### Safety and release gates
+
+Member discovery, connection workflows, group membership, messaging invitations and shared private-media delivery require end-to-end authorization and safety testing before they are enabled in the interface. Profile visibility defaults to private. Do not seed demo members or fake activity. Configure production Auth redirect URLs and a reliable custom SMTP provider before public signup.
 
 ## Product direction
 
