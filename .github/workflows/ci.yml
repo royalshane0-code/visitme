@@ -20,7 +20,7 @@ concurrency:
 jobs:
   quality:
     name: Build, lint, typecheck and dependency security
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out source
         uses: actions/checkout@v5
@@ -44,7 +44,7 @@ jobs:
 
   responsive-smoke:
     name: Responsive browser smoke and screenshots
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: quality
     steps:
       - name: Check out source
