@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ShowcaseGallery, ShowcaseModal } from '@/components/ShowcaseGallery';
 import type { ShowcaseItem } from '@/data/showcase';
+import { AuthPanel } from '@/components/AuthPanel';
+import { useAuth } from '@/lib/AuthContext';
 import {
   ArrowRight,
   Bell,
@@ -95,6 +97,8 @@ const interestOptions = ['All interests', 'Photography', 'Coding', 'Music', 'Nat
 const placeTypes = ['All places', 'Destination', 'Nature', 'Culture'];
 
 function App() {
+  const { user, signOut, loading: authLoading } = useAuth();
+  const [authOpen, setAuthOpen] = useState(false);
   const [activeView, setActiveView] = useState<View>('home');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedInterest, setSelectedInterest] = useState('All interests');
@@ -236,12 +240,18 @@ function App() {
             <div className="account-wrap">
               <button className="account-button" type="button" onClick={() => setAccountOpen((current) => !current)} aria-expanded={accountOpen}>
                 <span className="account-avatar-placeholder"><UserRound size={18} /></span>
-                <span className="account-copy"><strong>Account setup</strong><small>Preview mode</small></span>
+                <span className="account-copy"><strong>{authLoading ? 'Checking account…' : user?.email ?? 'Account setup'}</strong><small>{user ? 'Connected' : 'Sign in or register'}</small></span>
                 <ChevronDown size={16} />
               </button>
               {accountOpen && (
                 <div className="account-menu" role="status">
-                  <p>Sign-in and personal account services are not connected in this preview.</p>
+                  {user ? <>
+                    <p>Signed in as {user.email}. Your account session is managed securely by Supabase.</p>
+                    <button type="button" onClick={() => { void signOut().then(() => { setAccountOpen(false); showToast('You have signed out.'); }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Sign out failed.')); }}>Sign out</button>
+                  </> : <>
+                    <p>Create an account or sign in to begin using your personal VISITME account.</p>
+                    <button type="button" onClick={() => { setAccountOpen(false); setAuthOpen(true); }}>Sign in / Create account</button>
+                  </>}
                 </div>
               )}
             </div>
@@ -299,6 +309,7 @@ function App() {
       </nav>
 
       <ShowcaseModal item={selectedShowcase} onClose={() => setSelectedShowcase(null)} />
+      <AuthPanel isOpen={authOpen} onClose={() => setAuthOpen(false)} />
       {toast && <div className="toast" role="status"><Check size={17} /> {toast}</div>}
     </div>
   );
