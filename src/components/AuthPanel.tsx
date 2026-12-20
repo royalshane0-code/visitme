@@ -59,12 +59,10 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
       if (mode === 'signup') {
         const cleanName = fullName.trim();
 
-        if (cleanName.length < 2) {
-          throw new Error('Please enter your full name (at least 2 characters).');
-        }
-
-        if (cleanName.length > 100) {
-          throw new Error('Your full name must be 100 characters or fewer.');
+        if (cleanName.length < 2 || cleanName.length > 100) {
+          throw new Error(
+            'Please enter your full name (between 2 and 100 characters).'
+          );
         }
 
         const { data, error } = await supabase.auth.signUp({
@@ -221,11 +219,11 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
         <form className="auth-form" onSubmit={handleSubmit}>
           {mode === 'signup' && (
             <>
-              <label htmlFor="visitme-auth-full-name">Full name</label>
+              <label htmlFor="visitme-auth-fullname">Full name</label>
               <div className="auth-input-wrap">
                 <UserRound size={17} />
                 <input
-                  id="visitme-auth-full-name"
+                  id="visitme-auth-fullname"
                   type="text"
                   autoComplete="name"
                   value={fullName}
