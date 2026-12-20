@@ -76,7 +76,10 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
 
     const cleanName = fullName.trim();
 
-    if (mode === 'signup' && (cleanName.length < 2 || cleanName.length > 100)) {
+    if (
+      mode === 'signup' &&
+      (cleanName.length < 2 || cleanName.length > 100)
+    ) {
       setErrorMessage(
         'Please enter your full name (between 2 and 100 characters).'
       );
