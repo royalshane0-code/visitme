@@ -333,6 +333,9 @@ h3 { margin-bottom: 5px; font-size: 15px; line-height: 1.25; }
 .showcase-image-button { position: relative; width: 100%; display: block; padding: 0; overflow: hidden; border: 0; background: #dceefa; text-align: left; }
 .showcase-image-button img { width: 100%; display: block; object-fit: cover; transition: transform .45s ease; }
 .showcase-landscape .showcase-image-button img, .showcase-wide .showcase-image-button img, .showcase-portrait .showcase-image-button img { aspect-ratio: 1 / 1; }
+.showcase-landscape .showcase-image-button img { aspect-ratio: 1.15; }
+.showcase-wide .showcase-image-button img { aspect-ratio: 1.65; }
+.showcase-portrait .showcase-image-button img { aspect-ratio: .84; }
 .showcase-image-button::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(3, 36, 72, .05), transparent 55%, rgba(3, 36, 72, .26)); pointer-events: none; }
 .showcase-card:hover .showcase-image-button img, .showcase-image-button:focus-visible img { transform: scale(1.04); }
 .showcase-example { position: absolute; z-index: 1; top: 11px; right: 11px; padding: 5px 8px; border: 1px solid rgba(255,255,255,.4); border-radius: 99px; color: white; background: rgba(5, 56, 101, .57); font-size: 9px; font-weight: 700; backdrop-filter: blur(7px); }
@@ -352,7 +355,8 @@ h3 { margin-bottom: 5px; font-size: 15px; line-height: 1.25; }
 .profile-card-top img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .45s ease; }
 .profile-avatar-image { position: absolute; z-index: 2; top: 50%; left: 50%; width: 70px !important; height: 70px !important; border: 4px solid rgba(255,255,255,.92); border-radius: 50%; object-fit: cover; box-shadow: 0 8px 20px rgba(0, 44, 85, .22); transform: translate(-50%, -50%); }
 .profile-card-top::after {  content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(4, 43, 84, .04), transparent 38%, rgba(4, 39, 75, .46)); }
-.profile-card-top:hover img, .profile-card-top:focus-visible img { transform: scale(1.05); }
+.profile-card-top:hover img:not(.profile-avatar-image),
+.profile-card-top:focus-visible img:not(.profile-avatar-image) { transform: scale(1.05); }
 .profile-card-open { position: absolute; z-index: 3; bottom: 12px; left: 13px; display: flex; align-items: center; gap: 5px; color: white; font-size: 10px; font-weight: 700; }
 .profile-card-top .profile-safe { z-index: 3; }
 .showcase-modal-backdrop { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(4, 39, 75, .48); backdrop-filter: blur(9px); animation: modal-fade .18s ease-out; }
@@ -390,7 +394,7 @@ h3 { margin-bottom: 5px; font-size: 15px; line-height: 1.25; }
   .discover-heading { align-items: flex-start; flex-direction: column; }
   .discover-heading h2 { font-size: 20px; }
   .masonry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .showcase-card { margin-bottom: 0; border-radius: 13px; }
+  .showcase-card { border-radius: 13px; }
   .showcase-card-body { padding: 12px; }
   .showcase-card h3 { font-size: 13px; }
   .showcase-card-body > p { font-size: 10px; }
