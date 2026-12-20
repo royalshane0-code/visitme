@@ -58,64 +58,7 @@ const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'connections', label: 'Connections', icon: Heart },
 ];
 
-const profiles: Profile[] = [
-  {
-    id: 'amara',
-    name: 'Amara Okafor',
-    initials: 'AO',
-    role: 'Visual storyteller',
-    location: 'Lagos, Nigeria',
-    ageGroup: 'Adult',
-    interests: ['Photography', 'Travel', 'Culture'],
-    introduction: 'Finding the stories that make every place feel like home.',
-    accent: 'sunset',
-    showcaseImage: 'https://images.pexels.com/photos/16029823/pexels-photo-16029823.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-    showcaseAlt: 'Photographer holding a camera in a studio',
-    avatarImage: 'https://images.pexels.com/photos/8384889/pexels-photo-8384889.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-  },
-  {
-    id: 'daniel',
-    name: 'Daniel Park',
-    initials: 'DP',
-    role: 'Game developer',
-    location: 'Seoul, South Korea',
-    ageGroup: 'Adult',
-    interests: ['Coding', 'Games', 'Design'],
-    introduction: 'Building small worlds and learning from curious people.',
-    accent: 'ocean',
-    showcaseImage: 'https://images.pexels.com/photos/34804019/pexels-photo-34804019.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-    showcaseAlt: 'Laptop displaying code on a cozy creative workspace',
-    avatarImage: 'https://images.pexels.com/photos/7902175/pexels-photo-7902175.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-  },
-  {
-    id: 'priya',
-    name: 'Priya Nair',
-    initials: 'PN',
-    role: 'Community gardener',
-    location: 'Kochi, India',
-    ageGroup: 'Adult',
-    interests: ['Nature', 'Food', 'Community'],
-    introduction: 'Growing good ideas, local food and welcoming spaces.',
-    accent: 'leaf',
-    showcaseImage: 'https://images.pexels.com/photos/16241875/pexels-photo-16241875.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-    showcaseAlt: 'Waterfall cascading through a dense green forest',
-    avatarImage: 'https://images.pexels.com/photos/30226413/pexels-photo-30226413.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-  },
-  {
-    id: 'luca',
-    name: 'Luca Moretti',
-    initials: 'LM',
-    role: 'Sound designer',
-    location: 'Florence, Italy',
-    ageGroup: 'Adult',
-    interests: ['Music', 'Art', 'Languages'],
-    introduction: 'Collecting sounds and conversations from around the world.',
-    accent: 'sky',
-    showcaseImage: 'https://images.pexels.com/photos/8412351/pexels-photo-8412351.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-    showcaseAlt: 'Singer wearing headphones and recording into a studio microphone',
-    avatarImage: 'https://images.pexels.com/photos/4537064/pexels-photo-4537064.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-  },
-];
+const profiles: Profile[] = [];
 
 const places: Place[] = [
   {
@@ -156,9 +99,8 @@ function App() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedInterest, setSelectedInterest] = useState('All interests');
   const [selectedPlaceType, setSelectedPlaceType] = useState('All places');
-  const [connectionIds, setConnectionIds] = useState<string[]>(['amara']);
-  const [savedPlaceIds, setSavedPlaceIds] = useState<string[]>(['krka-falls']);
-  const [accountOpen, setAccountOpen] = useState(false);
+  const [connectionIds, setConnectionIds] = useState<string[]>([]);
+  const [savedPlaceIds, setSavedPlaceIds] = useState<string[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [selectedShowcase, setSelectedShowcase] = useState<ShowcaseItem | null>(null);
@@ -197,7 +139,6 @@ function App() {
 
   const openView = (view: View) => {
     setActiveView(view);
-    setAccountOpen(false);
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -286,26 +227,6 @@ function App() {
             )}
           </div>
           <div className="topbar-actions">
-            <button className="icon-button notification-button" type="button" onClick={() => showToast('You have 2 gentle reminders waiting.')} aria-label="View notifications">
-              <Bell size={20} />
-              <span className="notification-dot" />
-            </button>
-            <div className="account-wrap">
-              <button className="account-button" type="button" onClick={() => setAccountOpen((current) => !current)} aria-expanded={accountOpen} aria-haspopup="menu">
-                <img className="avatar avatar-photo avatar-user" src="https://images.pexels.com/photos/7902175/pexels-photo-7902175.jpeg?auto=compress&cs=tinysrgb&h=650&w=940" alt="Jordan Smith" />
-                <span className="account-copy"><strong>Jordan Smith</strong><small>Adult profile</small></span>
-                <ChevronDown size={16} />
-              </button>
-              {accountOpen && (
-                <div className="account-menu" role="menu">
-                  <button type="button" onClick={() => { setAccountOpen(false); showToast('Your profile preview is ready for Stage 2.'); }}><UserRound size={16} /> My profile</button>
-                  <button type="button" onClick={() => { setAccountOpen(false); showToast('Profile editing will connect to your account in Stage 2.'); }}><Sparkles size={16} /> Edit profile</button>
-                  <button type="button" onClick={() => { setAccountOpen(false); showToast('Privacy and safety controls are being prepared for the account layer.'); }}><ShieldCheck size={16} /> Privacy & safety</button>
-                  <div className="menu-divider" />
-                  <button type="button" onClick={() => { setAccountOpen(false); showToast('Demo mode keeps your sample session local.'); }}><X size={16} /> Sign out of demo</button>
-                </div>
-              )}
-            </div>
             <button className="mobile-menu-button icon-button" type="button" onClick={() => setMobileMenuOpen((current) => !current)} aria-label="Open navigation" aria-expanded={mobileMenuOpen}>
               <Menu size={22} />
             </button>
@@ -331,7 +252,6 @@ function App() {
                 <button key={item.id} className={`nav-item ${activeView === item.id ? 'active' : ''}`} type="button" onClick={() => openView(item.id)}>
                   <Icon size={19} />
                   <span>{item.label}</span>
-                  {item.id === 'connections' && <span className="nav-count">2</span>}
                 </button>
               );
             })}
@@ -343,11 +263,9 @@ function App() {
             <p>Your privacy and comfort come first.</p>
             <button type="button" onClick={() => showToast('Safety controls will be available with your account.')}>View safety guide <ArrowRight size={14} /></button>
           </div>
-          <div className="demo-status"><span className="status-dot" /> Demo mode <span>•</span> Sample data</div>
         </aside>
 
         <main className="main-content">
-          <div className="mobile-demo-banner"><span className="status-dot" /> Demo mode · sample data only</div>
           {renderView()}
         </main>
       </div>
@@ -385,7 +303,7 @@ function HomeView({ onOpenView, onShowToast, onOpenShowcase }: { onOpenView: (vi
         <img className="hero-background-image" src="/LOGO.webp" alt="" aria-hidden="true" />
         <div className="hero-content">
           <div className="eyebrow hero-eyebrow"><span className="eyebrow-line" /> A little closer to the world</div>
-          <h1>Good morning, <span>Jordan.</span></h1>
+          <h1>Discover people. <span>Explore your world.</span></h1>
           <p>Find people, places and experiences that make your world feel bigger.</p>
           <div className="hero-actions">
             <button className="button button-light" type="button" onClick={() => onOpenView('people')}><Users size={17} /> Discover people <ArrowRight size={16} /></button>
@@ -404,28 +322,12 @@ function HomeView({ onOpenView, onShowToast, onOpenShowcase }: { onOpenView: (vi
         <button className="interest-card interest-sand" type="button" onClick={() => onShowToast('Visit invitations will open after account safety setup.')}><span className="interest-symbol">✦</span><strong>Plan a safe visit</strong><small>Always mutually agreed</small><ArrowRight size={17} /></button>
       </div>
 
-      <section className="dashboard-grid">
-        <div className="dashboard-card activity-card">
-          <div className="card-heading"><div><span className="section-kicker">A gentle start</span><h2>Recent activity</h2></div><button className="icon-button subtle" type="button" onClick={() => onShowToast('All activity is visible in this demo view.')} aria-label="More activity options"><MoreHorizontal size={19} /></button></div>
-          <div className="activity-list">
-            <ActivityItem icon={<Heart size={16} />} title="Amara accepted your connection" time="Today, 9:24 AM" color="blue" />
-            <ActivityItem icon={<MapPin size={16} />} title="You saved Krka National Park" time="Yesterday, 4:12 PM" color="cyan" />
-            <ActivityItem icon={<Sparkles size={16} />} title="A new coding interest is waiting" time="Yesterday, 11:08 AM" color="gold" />
-          </div>
-          <button className="text-button activity-link" type="button" onClick={() => onOpenView('connections')}>View connections <ArrowRight size={15} /></button>
-        </div>
-        <div className="dashboard-card snapshot-card">
-          <div className="snapshot-top"><div className="profile-mini"><span className="avatar avatar-user">JS</span><div><strong>Jordan Smith</strong><span>Adult profile · Demo</span></div></div><button className="icon-button subtle" type="button" onClick={() => onShowToast('Profile settings are ready for the account layer.')} aria-label="Open profile options"><MoreHorizontal size={19} /></button></div>
-          <div className="profile-progress"><div className="progress-label"><span>Profile starter</span><strong>60%</strong></div><div className="progress-track"><span /></div><p>Add a few interests to make your discoveries more personal.</p></div>
-          <button className="button button-outline full-width" type="button" onClick={() => onShowToast('Profile editing will connect to your account in Stage 2.')}>Complete your profile <ArrowRight size={16} /></button>
-        </div>
+      <section className="feed-empty-note" aria-live="polite">
+        <div className="empty-icon"><Users size={25} /></div>
+        <div><strong>Your community feed is ready.</strong><p>Posts will appear here when real members join and share. No sample accounts or fabricated activity are displayed.</p></div>
       </section>
     </div>
   );
-}
-
-function ActivityItem({ icon, title, time, color }: { icon: React.ReactNode; title: string; time: string; color: string }) {
-  return <div className="activity-item"><span className={`activity-icon ${color}`}>{icon}</span><div><strong>{title}</strong><small>{time}</small></div><ChevronRight size={16} className="activity-chevron" /></div>;
 }
 
 function PeopleView({ profiles: visibleProfiles, connectionIds, selectedInterest, onSelectInterest, onToggleConnection, onShowToast, onOpenShowcase }: { profiles: Profile[]; connectionIds: string[]; selectedInterest: string; onSelectInterest: (interest: string) => void; onToggleConnection: (id: string, name: string) => void; onShowToast: (message: string) => void; onOpenShowcase: (item: ShowcaseItem) => void }) {
@@ -453,7 +355,7 @@ function PlaceCard({ place, isSaved, onToggleSaved, onShowToast }: { place: Plac
 
 function ConnectionsView({ connectionIds, onOpenPeople, onToggleConnection, onShowToast }: { connectionIds: string[]; onOpenPeople: () => void; onToggleConnection: (id: string, name: string) => void; onShowToast: (message: string) => void }) {
   const connectedProfiles = profiles.filter((profile) => connectionIds.includes(profile.id));
-  return <div className="view-stack"><PageHeader eyebrow="People you chose" title="Connections" description="Keep track of people you have mutually connected with." action={<button className="button button-primary" type="button" onClick={onOpenPeople}><Users size={17} /> Find people</button>} /><div className="connection-summary"><div><span className="summary-number">{connectedProfiles.length}</span><span>connected people</span></div><div><span className="summary-number">2</span><span>pending reminders</span></div><div><span className="summary-number">0</span><span>visit requests</span></div></div><div className="section-heading connection-heading"><div><span className="section-kicker">Your circle</span><h2>Accepted connections</h2></div><button className="text-button" type="button" onClick={() => onShowToast('Connection history will appear here as your circle grows.')}>View history <ChevronRight size={16} /></button></div>{connectedProfiles.length > 0 ? <div className="connection-list">{connectedProfiles.map((profile) => <div className="connection-row" key={profile.id}><img className={`avatar avatar-photo avatar-medium ${profile.accent}`} src={profile.avatarImage} alt="" loading="lazy" /><div className="connection-person"><strong>{profile.name}</strong><span>{profile.role} · {profile.location}</span></div><span className="connection-status"><Check size={14} /> Connected</span><button className="button button-small button-outline" type="button" onClick={() => onToggleConnection(profile.id, profile.name)}>Remove</button></div>)}</div> : <EmptyState icon={<Heart size={25} />} title="Your circle is ready to grow" description="Connect with someone whose interests make you curious." actionLabel="Discover people" onAction={onOpenPeople} />}<div className="future-card"><div className="future-icon"><MessageCircle size={20} /></div><div><strong>Keep connection requests intentional</strong><p>VISITME does not open unrestricted messaging in this first release. Safe, mutual next steps come first.</p></div><ShieldCheck size={21} className="future-shield" /></div></div>;
+  return <div className="view-stack"><PageHeader eyebrow="People you chose" title="Connections" description="Keep track of people you have mutually connected with." action={<button className="button button-primary" type="button" onClick={onOpenPeople}><Users size={17} /> Find people</button>} /><div className="connection-summary"><div><span className="summary-number">{connectedProfiles.length}</span><span>connected people</span></div><div><span className="summary-number">0</span><span>pending reminders</span></div><div><span className="summary-number">0</span><span>visit requests</span></div></div><div className="section-heading connection-heading"><div><span className="section-kicker">Your circle</span><h2>Accepted connections</h2></div><button className="text-button" type="button" onClick={() => onShowToast('Connection history will appear here as your circle grows.')}>View history <ChevronRight size={16} /></button></div>{connectedProfiles.length > 0 ? <div className="connection-list">{connectedProfiles.map((profile) => <div className="connection-row" key={profile.id}><img className={`avatar avatar-photo avatar-medium ${profile.accent}`} src={profile.avatarImage} alt="" loading="lazy" /><div className="connection-person"><strong>{profile.name}</strong><span>{profile.role} · {profile.location}</span></div><span className="connection-status"><Check size={14} /> Connected</span><button className="button button-small button-outline" type="button" onClick={() => onToggleConnection(profile.id, profile.name)}>Remove</button></div>)}</div> : <EmptyState icon={<Heart size={25} />} title="Your circle is ready to grow" description="Connect with someone whose interests make you curious." actionLabel="Discover people" onAction={onOpenPeople} />}<div className="future-card"><div className="future-icon"><MessageCircle size={20} /></div><div><strong>Keep connection requests intentional</strong><p>VISITME does not open unrestricted messaging in this first release. Safe, mutual next steps come first.</p></div><ShieldCheck size={21} className="future-shield" /></div></div>;
 }
 
 function EmptyState({ icon, title, description, actionLabel, onAction }: { icon: React.ReactNode; title: string; description: string; actionLabel: string; onAction: () => void }) {
