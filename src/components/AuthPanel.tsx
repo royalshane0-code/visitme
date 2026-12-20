@@ -336,6 +336,7 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
                 setErrorMessage('');
                 setPassword('');
                 setShowPassword(false);
+                setFullName('');
               }}
             >
               {mode === 'signup' ? 'Sign in' : 'Create an account'}
