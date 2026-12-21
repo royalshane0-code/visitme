@@ -257,3 +257,10 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Portrait remains the natural default; the same layout reflows when the viewport rotates to landscape and returns when rotated back.
 - Preserved the approved VISITME Community reference styling and all component behavior, routes, feed/auth/profile functions, APIs, database, Storage and Edge Functions. CSS-only.
 - Commit: `556b316c9b75f16697076a2180da40325c6102a6`. CI and Render deployment are pending. Automated checks should cover desktop, tablet, narrow phone, and landscape phone sizes; real-device rotation and touch testing remain recommended.
+
+
+## 2026-12-21 — Warm background overlay refinement
+- Updated only the primary `.app-shell` background overlay in `src/index.css` to a restrained warm-brown tint (approximately 16–20% opacity) to increase the overall warmth while retaining the approved repository photograph and its recognisable colours.
+- Used a single CSS gradient layer over the existing image. No image edits, duplicate assets, blur filters, additional network requests, JavaScript, component logic, routes, feed behavior, authentication, APIs, database, Storage or Edge Functions were changed.
+- The overlay is a lightweight composited CSS background and inherits the existing responsive/orientation behavior; the same treatment applies across screen sizes.
+- Commit: 05d6e2895f1ad32cdd2ae4460e3f63da5ef3c091. CI and Render deployment verification pending; check desktop, tablet, phone and landscape after deployment.
