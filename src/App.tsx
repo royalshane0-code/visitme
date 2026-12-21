@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ShowcaseGallery, ShowcaseModal } from '@/components/ShowcaseGallery';
 import type { ShowcaseItem } from '@/data/showcase';
 import { AuthPanel } from '@/components/AuthPanel';
@@ -143,7 +143,7 @@ function App() {
     });
   }, [searchTerm, selectedPlaceType]);
 
-  const showToast = (message: string) => setToast(message);
+  const showToast = useCallback((message: string) => setToast(message), []);
 
   const openView = (view: View) => {
     setActiveView(view);
