@@ -114,6 +114,18 @@ Deno.serve(async (req: Request) => {
       return respond(origin, { error: "The publishing request could not be verified. Please start a new attempt." }, 400);
     }
 
+    if (mediaPath) {
+      const prefix = `${user.id}/staging/`;
+      const filename = mediaPath.split("/").pop() ?? "";
+      if (!mediaPath.startsWith(prefix) || !/^[a-zA-Z0-9-]+\.webp$/.test(filename)) {
+        return respond(origin, { error: "The selected image could not be verified." }, 400);
+      }
+      const { data: files, error: fileError } = await admin.storage.from("post-media").list(`${user.id}/staging`, { search: filename, limit: 2 });
+      const file = files?.find((item) => item.name === filename);
+      if (fileError || !file || Number(file.metadata?.size ?? 0) > 1_048_576 || file.metadata?.mimetype !== "image/webp") {
+        return respond(origin, { error: "Images must be verified WebP files no larger than 1 MB." }, 400);
+      }
+    }
     // Resolve a retry before repeating moderation, rate-limit accounting, or post creation.
     if (requestId) {
       const { data: priorPost, error: priorError } = await admin.from("posts")
@@ -131,18 +143,7 @@ Deno.serve(async (req: Request) => {
         return respond(origin, { decision, post: priorPost, message: "This post was already saved. No duplicate was created." }, 200);
       }
     }
-    if (mediaPath) {
-      const prefix = `${user.id}/staging/`;
-      const filename = mediaPath.split("/").pop() ?? "";
-      if (!mediaPath.startsWith(prefix) || !/^[a-zA-Z0-9-]+\.webp$/.test(filename)) {
-        return respond(origin, { error: "The selected image could not be verified." }, 400);
-      }
-      const { data: files, error: fileError } = await admin.storage.from("post-media").list(`${user.id}/staging`, { search: filename, limit: 2 });
-      const file = files?.find((item) => item.name === filename);
-      if (fileError || !file || Number(file.metadata?.size ?? 0) > 1_048_576 || file.metadata?.mimetype !== "image/webp") {
-        return respond(origin, { error: "Images must be verified WebP files no larger than 1 MB." }, 400);
-      }
-    }
+
     if (!body || body.length > MAX_BODY_LENGTH) {
       return respond(origin, { error: `Posts must contain between 1 and ${MAX_BODY_LENGTH} characters.` }, 400);
     }
