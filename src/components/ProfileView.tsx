@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
-  Camera, Check, ChevronDown, Globe2, Image, LockKeyhole, MapPin, MessageCircle,
-  MoreHorizontal, Pencil, Plus, RefreshCw, ShieldCheck, Trash2, UserRound, Users, X,
+  Camera, Check, Globe2, Image, LockKeyhole, MapPin, MessageCircle,
+  Pencil, Plus, RefreshCw, ShieldCheck, Trash2, UserRound, Users, X,
 } from 'lucide-react';
 import {
   addComment, compressPostImage, createPost, deletePost, getMyConnections, getMyProfile,
