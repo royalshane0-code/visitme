@@ -93,3 +93,66 @@
 .feed-edit-form select { min-height: 34px; padding: 0 9px; border: 1px solid var(--neutral-200); border-radius: 8px; background: white; font-size: 11px; }
 
 .feed-impression-count { display: inline-flex; align-items: center; gap: 5px; color: var(--neutral-500); }
+
+
+/* Community composer and post cards — match the supplied VISITME reference */
+.feed-view { width: 100%; max-width: 1080px; gap: 24px; }
+.feed-composer, .feed-post-card, .feed-empty {
+  border: 1px solid rgba(255,255,255,.88);
+  border-radius: 22px;
+  background: rgba(255,255,255,.91);
+  box-shadow: 0 12px 32px rgba(18,45,67,.11);
+  backdrop-filter: blur(18px);
+}
+.feed-composer { padding: 20px; }
+.feed-composer-heading { gap: 12px; }
+.feed-avatar {
+  width: 48px;
+  height: 48px;
+  color: #0aa8c8;
+  background: #e2f8fc;
+}
+.feed-composer-heading strong, .feed-post-author strong { font-size: 14px; color: #142e48; }
+.feed-composer-heading small, .feed-post-author small { font-size: 11px; color: #243b50; }
+.feed-smart-kicker { color: #079fc2; font-size: 12px; letter-spacing: .02em; }
+.feed-safety { padding: 8px 12px; font-size: 11px; }
+.feed-composer textarea {
+  min-height: 110px;
+  margin: 16px 0 12px;
+  padding: 14px;
+  border: 1px solid rgba(30,62,82,.12);
+  border-radius: 17px;
+  color: #142e48;
+  background: rgba(255,255,255,.72);
+  font-size: 15px;
+}
+.feed-image-tools { padding: 9px 0; }
+.feed-image-picker {
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border-color: rgba(20,87,110,.12);
+  color: #172d43;
+  background: rgba(255,255,255,.92);
+  font-size: 12px;
+}
+.feed-image-limit { font-size: 10px; }
+.feed-composer-footer { align-items: center; }
+.feed-composer-options { gap: 10px; }
+.feed-composer-options label { color: #142e48; font-size: 11px; }
+.feed-composer-options select { min-height: 39px; border-radius: 999px; font-size: 11px; }
+.feed-character-count { font-size: 10px; }
+.feed-composer .button { min-height: 50px; padding: 0 22px; border-radius: 999px; font-size: 13px; }
+.feed-post-card { padding: 20px; }
+.feed-post-header { gap: 12px; }
+.feed-post-actions button { color: #078eae; font-size: 13px; }
+.feed-post-body { color: #18334b; font-size: 14px; }
+.feed-comment > div { background: rgba(243,249,251,.9); }
+@media (max-width: 620px) {
+  .feed-composer, .feed-post-card { padding: 15px; border-radius: 17px; }
+  .feed-composer-heading { align-items: flex-start; }
+  .feed-safety { white-space: nowrap; }
+  .feed-composer textarea { min-height: 104px; font-size: 14px; }
+  .feed-composer-footer { align-items: stretch; }
+  .feed-composer .button { width: 100%; }
+}
