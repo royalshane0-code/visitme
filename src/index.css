@@ -680,3 +680,20 @@ h3 { margin-bottom: 5px; font-size: 15px; line-height: 1.25; }
 @media (prefers-reduced-motion: reduce) {
   .profile-v2-spinner, .profile-v2-spin { animation: none; }
 }
+
+
+/* VISITME reference-matched global atmosphere — visual layer only */
+.app-shell { min-height:100vh; background-color:#eaf7fa; background-image:linear-gradient(115deg,rgba(244,252,253,.78),rgba(226,247,250,.66)),url('/BACKGROUND%20IMAGE.jpg'); background-position:center center; background-size:cover; background-attachment:fixed; background-repeat:no-repeat; }
+.topbar { background:rgba(255,255,255,.91); border-bottom-color:rgba(0,139,164,.16); box-shadow:0 5px 22px rgba(18,59,96,.055); }
+.page-layout { background:transparent; }
+.sidebar { background:linear-gradient(180deg,rgba(0,160,181,.94),rgba(8,124,165,.92)); border-right:1px solid rgba(255,255,255,.3); color:#fff; box-shadow:8px 0 28px rgba(18,59,96,.09); }
+.sidebar-label { color:rgba(255,255,255,.78); }
+.nav-item { color:rgba(255,255,255,.94); border:1px solid transparent; }
+.nav-item:hover { color:#fff; background:rgba(255,255,255,.16); border-color:rgba(255,255,255,.16); }
+.nav-item.active { color:#07516c; background:linear-gradient(110deg,#fff,#dffaff); box-shadow:0 5px 16px rgba(4,72,95,.16); }
+.nav-item.active svg { color:#00a9bd; }
+.safety-card { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.92); box-shadow:0 8px 22px rgba(4,72,95,.12); }
+.demo-status { color:rgba(255,255,255,.88); }
+.main-content { background:rgba(247,252,253,.30); }
+.feed-composer,.feed-post-card,.feed-empty,.profile-v2-card,.profile-v2-editor,.profile-v2-tabs,.profile-v2-posts,.profile-v2-about,.profile-v2-photo-grid,.profile-v2-connections,.profile-v2-signin { background-color:rgba(255,255,255,.94); border-color:rgba(255,255,255,.82); box-shadow:0 12px 30px rgba(18,59,96,.09); backdrop-filter:blur(16px); }
+@media(max-width:800px){.app-shell{background-attachment:scroll;background-position:center top}.sidebar{background:transparent}.main-content{background:rgba(247,252,253,.20)}}
