@@ -60,7 +60,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(33, 141, 225
   z-index: -1;
   pointer-events: none;
   background-image: linear-gradient(110deg, rgba(139,91,52,.20), rgba(177,125,76,.16)), url('/BACKGROUND%20IMAGE.jpg');
-  background-position: center center;
+  background-position: center 16%;
   background-size: cover;
   background-repeat: no-repeat;
 }
