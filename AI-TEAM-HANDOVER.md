@@ -230,3 +230,12 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Render production service `srv-dcju3a56e07s73e7pnbg` reported deployment `dep-dckkcldt4t2c7396vj30` for commit `79a131342390d10bda56666a660f0937fb903a7d` as `live`.
 - Verification is based on CI builds and responsive smoke screenshots; no pixel-by-pixel comparison against the original reference image set is claimed. Owner should still confirm the appearance on their own signed-in phone and desktop browsers.
 - No database, Storage, Edge Function, authentication or post workflow changes were made for this theme task.
+
+
+## 2026-12-21 — Exact Community reference alignment
+- Owner reconfirmed the supplied `VISITME app GUI look` image as the exact target appearance.
+- Refined `src/index.css` to match the reference shell: full-bleed repository background image with a much lighter readability wash, translucent white 68px topbar, logo/search/account proportions, white left navigation rail, cyan rounded active navigation, spacious content column and turquoise-to-gold primary action.
+- Refined `src/components/FeedView.css` to match the reference Smart Share composer and post cards: frosted white surfaces, rounded geometry, larger author/avatar hierarchy, spacious textarea and pill controls.
+- Preserved existing React structure, routes, post creation/edit/delete, comments, reactions, visibility, authentication and database/storage contracts. CSS-only changes.
+- Latest visual-alignment commits: `154e200292510ef068f1c66fcbd4bd2e8d384257` and `d06177ef8882695ced40ba625ed51a9fab1ce7e3`.
+- CI and live deployment verification for these latest commits pending; do not mark this visual pass complete until both checks finish and responsive screenshots are reviewed.
