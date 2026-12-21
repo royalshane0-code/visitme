@@ -107,7 +107,7 @@ export async function getPostComments(postIds: string[]): Promise<FeedComment[]>
   return (data ?? []) as unknown as FeedComment[];
 }
 
-export async function createPost(input: Pick<TablesInsert<'posts'>, 'body' | 'category' | 'visibility' | 'place_id' | 'group_id'>) {
+export async function createPost(input: Pick<TablesInsert<'posts'>, 'body' | 'visibility'>) {
   const { data, error } = await requireSupabase().functions.invoke('create-post', {
     body: {
       body: input.body,
@@ -382,14 +382,3 @@ export async function editPost(input: { postId: string; body: string; visibility
   return data.post as Tables<'posts'>;
 }
 
-export async function recordPostImpression(postId: string) {
-  const { error } = await requireSupabase().rpc('record_post_impression', { _post_id: postId });
-  if (error) throw error;
-}
-
-export async function getMyPostImpressionCounts(postIds: string[]) {
-  if (!postIds.length) return [];
-  const { data, error } = await requireSupabase().rpc('get_my_post_impression_counts', { _post_ids: postIds });
-  if (error) throw error;
-  return data ?? [];
-}
