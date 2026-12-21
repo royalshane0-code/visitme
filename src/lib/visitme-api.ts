@@ -343,8 +343,16 @@ export async function editPost(input: { postId: string; body: string; visibility
 }
 
 export async function deletePost(postId: string) {
-  const { error } = await requireSupabase().from('posts').delete().eq('id', postId);
+  const client = requireSupabase();
+  const { data: media, error: mediaError } = await client.from('post_media').select('object_path').eq('post_id', postId);
+  if (mediaError) throw mediaError;
+  const { error } = await client.from('posts').delete().eq('id', postId);
   if (error) throw error;
+  const paths = (media ?? []).map((item) => item.object_path);
+  if (paths.length) {
+    const { error: cleanupError } = await client.storage.from('post-media').remove(paths);
+    if (cleanupError) throw new Error('Your post was deleted, but its photo cleanup needs attention.');
+  }
 }
 
 export async function recordPostImpression(postId: string) {
