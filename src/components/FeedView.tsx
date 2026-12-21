@@ -5,6 +5,9 @@ import {
   createPost,
   getFeed,
   getPostComments,
+  getPostReactions,
+  reactToPost,
+  removePostReaction,
   type FeedComment,
   type FeedPost,
 } from '@/lib/visitme-api';
@@ -20,6 +23,9 @@ type FeedViewProps = {
 export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [comments, setComments] = useState<FeedComment[]>([]);
+  const [reactions, setReactions] = useState<Array<{ post_id: string; user_id: string; reaction: string }>>([]);
+  const [activeReplyTo, setActiveReplyTo] = useState<string | null>(null);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [body, setBody] = useState('');
   const [visibility, setVisibility] = useState<'public' | 'connections'>('public');
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
@@ -33,6 +39,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     if (!user) {
       setPosts([]);
       setComments([]);
+      setReactions([]);
       setLoading(false);
       return;
     }
@@ -46,6 +53,8 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
         ? await getPostComments(nextPosts.map((post) => post.id))
         : [];
       setComments(nextComments);
+      const nextReactions = nextPosts.length ? await getPostReactions(nextPosts.map((post) => post.id)) : [];
+      setReactions(nextReactions);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'The feed could not be loaded.');
     } finally {
@@ -91,7 +100,20 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     }
   };
 
-  const handleAddComment = async (event: FormEvent<HTMLFormElement>, postId: string) => {
+  const handleToggleLike = async (postId: string) => {
+    if (!user) { onRequireAuth(); return; }
+    const existing = reactions.find((item) => item.post_id === postId && item.user_id === user.id);
+    try {
+      if (existing) {
+        await removePostReaction(postId, user.id);
+        setReactions((current) => current.filter((item) => !(item.post_id === postId && item.user_id === user.id)));
+      } else {
+        const saved = await reactToPost({ post_id: postId, user_id: user.id, reaction: 'like' });
+        setReactions((current) => [...current.filter((item) => !(item.post_id === postId && item.user_id === user.id)), saved]);
+      }
+    } catch (error) { onShowToast(error instanceof Error ? error.message : 'Your reaction could not be saved.'); }
+  };
+  const handleAddComment = async (event: FormEvent<HTMLFormElement>, postId: string, parentCommentId: string | null = null) => {
     event.preventDefault();
     const cleanBody = (commentDrafts[postId] ?? '').trim();
     if (!user) {
@@ -102,8 +124,10 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     setCommentingOn(postId);
     setErrorMessage('');
     try {
-      const result = await addComment({ post_id: postId, body: cleanBody, parent_comment_id: null });
-      setCommentDrafts((current) => ({ ...current, [postId]: '' }));
+      const result = await addComment({ post_id: postId, body: cleanBody, parent_comment_id: parentCommentId });
+      if (parentCommentId) setReplyDrafts((current) => ({ ...current, [parentCommentId]: '' }));
+      else setCommentDrafts((current) => ({ ...current, [postId]: '' }));
+      setActiveReplyTo(null);
       setComments((current) => [...current, result as FeedComment]);
       if (result.moderation_status === 'review') {
         onShowToast('Your comment is private while it awaits review.');
@@ -186,12 +210,37 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                   {post.moderation_status === 'review' && <span className="feed-review-label">Awaiting review</span>}
                 </div>
                 <p className="feed-post-body">{post.body}</p>
-                <div className="feed-post-footer"><span><MessageCircle size={15} /> {postComments.length} {postComments.length === 1 ? 'comment' : 'comments'}</span></div>
+                <div className="feed-post-footer">
+                  <button className={reactions.some((item) => item.post_id === post.id && item.user_id === user?.id) ? 'feed-like-button is-liked' : 'feed-like-button'} type="button" onClick={() => void handleToggleLike(post.id)} aria-pressed={reactions.some((item) => item.post_id === post.id && item.user_id === user?.id)}>
+                    <span aria-hidden="true">♥</span> {reactions.filter((item) => item.post_id === post.id && item.reaction === 'like').length} likes
+                  </button>
+                  <span><MessageCircle size={15} /> {postComments.length} {postComments.length === 1 ? 'comment' : 'comments'}</span>
+                </div>
                 <div className="feed-comments">
-                  {postComments.map((comment) => (
-                    <div className="feed-comment" key={comment.id}>
-                      <span className="feed-comment-avatar"><UserRound size={14} /></span>
-                      <div><strong>{comment.author?.display_name || (comment.author_id === user?.id ? 'You' : 'VISITME member')}</strong><p>{comment.body}</p>{comment.moderation_status === 'review' && <small className="feed-review-note">Visible only to you while awaiting review.</small>}</div>
+                  {postComments.filter((comment) => !comment.parent_comment_id).map((comment) => (
+                    <div className="feed-comment-thread" key={comment.id}>
+                      <div className="feed-comment">
+                        <span className="feed-comment-avatar"><UserRound size={14} /></span>
+                        <div>
+                          <strong>{comment.author?.display_name || (comment.author_id === user?.id ? 'You' : 'VISITME member')}</strong>
+                          <p>{comment.body}</p>
+                          {comment.moderation_status === 'review' && <small className="feed-review-note">Visible only to you while awaiting review.</small>}
+                          <button className="feed-reply-link" type="button" onClick={() => setActiveReplyTo(activeReplyTo === comment.id ? null : comment.id)}>Reply</button>
+                        </div>
+                      </div>
+                      {postComments.filter((reply) => reply.parent_comment_id === comment.id).map((reply) => (
+                        <div className="feed-comment feed-comment-reply" key={reply.id}>
+                          <span className="feed-comment-avatar"><UserRound size={13} /></span>
+                          <div><strong>{reply.author?.display_name || (reply.author_id === user?.id ? 'You' : 'VISITME member')}</strong><p>{reply.body}</p>{reply.moderation_status === 'review' && <small className="feed-review-note">Visible only to you while awaiting review.</small>}</div>
+                        </div>
+                      ))}
+                      {activeReplyTo === comment.id && (
+                        <form className="feed-comment-form feed-reply-form" onSubmit={(event) => void handleAddComment(event, post.id, comment.id)}>
+                          <label className="sr-only" htmlFor={'reply-' + comment.id}>Write a reply</label>
+                          <input id={'reply-' + comment.id} value={replyDrafts[comment.id] ?? ''} onChange={(event) => setReplyDrafts((current) => ({ ...current, [comment.id]: event.target.value }))} placeholder="Write a reply…" maxLength={5000} disabled={!user || commentingOn === post.id} />
+                          <button className="icon-button" type="submit" aria-label="Send reply" disabled={!user || commentingOn === post.id || !(replyDrafts[comment.id] ?? '').trim()}><Send size={17} /></button>
+                        </form>
+                      )}
                     </div>
                   ))}
                   <form className="feed-comment-form" onSubmit={(event) => void handleAddComment(event, post.id)}>
