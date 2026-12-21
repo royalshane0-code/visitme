@@ -107,6 +107,30 @@ Deno.serve(async (req: Request) => {
     }
     const mediaPath = typeof payload?.media_path === "string" ? payload.media_path : null;
     const altText = typeof payload?.alt_text === "string" ? payload.alt_text.trim().slice(0, 300) : null;
+    const requestId = mode === "create" && typeof payload?.client_request_id === "string"
+      ? payload.client_request_id
+      : null;
+    if (requestId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+      return respond(origin, { error: "The publishing request could not be verified. Please start a new attempt." }, 400);
+    }
+
+    // Resolve a retry before repeating moderation, rate-limit accounting, or post creation.
+    if (requestId) {
+      const { data: priorPost, error: priorError } = await admin.from("posts")
+        .select("*")
+        .eq("author_id", user.id)
+        .eq("client_request_id", requestId)
+        .maybeSingle();
+      if (priorError) return respond(origin, { error: "We could not confirm whether this post was already saved. Retry this same attempt; do not create a new one." }, 503);
+      if (priorPost) {
+        if (priorPost.body !== body || priorPost.visibility !== visibility) {
+          return respond(origin, { error: "This request ID belongs to a different post. Start a new publishing attempt." }, 409);
+        }
+        if (mediaPath) await admin.storage.from("post-media").remove([mediaPath]);
+        const decision = priorPost.moderation_status === "review" ? "review" : "allow";
+        return respond(origin, { decision, post: priorPost, message: "This post was already saved. No duplicate was created." }, 200);
+      }
+    }
     if (mediaPath) {
       const prefix = `${user.id}/staging/`;
       const filename = mediaPath.split("/").pop() ?? "";
@@ -202,6 +226,7 @@ Deno.serve(async (req: Request) => {
           visibility,
           group_id: null,
           place_id: null,
+          client_request_id: requestId,
           moderation_status: decision === "allow" ? "approved" : "review",
           moderation_categories: categories,
           moderation_score: score,
@@ -213,7 +238,20 @@ Deno.serve(async (req: Request) => {
         }).select("*").single();
     const { data: post, error: insertError } = postWrite;
 
-    if (insertError || !post) return respond(origin, { error: "The post could not be saved. Nothing has been published." }, 500);
+    if ((insertError || !post) && mode === "create" && requestId) {
+      // A concurrent retry may have won the unique index race. Return that saved row.
+      const { data: existingPost } = await admin.from("posts").select("*")
+        .eq("author_id", user.id).eq("client_request_id", requestId).maybeSingle();
+      if (existingPost && existingPost.body === body && existingPost.visibility === visibility) {
+        if (mediaPath) await admin.storage.from("post-media").remove([mediaPath]);
+        return respond(origin, {
+          decision: existingPost.moderation_status === "review" ? "review" : "allow",
+          post: existingPost,
+          message: "This post was already saved. No duplicate was created.",
+        }, 200);
+      }
+    }
+    if (insertError || !post) return respond(origin, { error: "The post could not be saved. Please retry this same attempt; it will not create a duplicate." }, 500);
 
     const { error: linkError } = await admin.rpc("link_post_moderation_event", {
       _event_id: eventId,
