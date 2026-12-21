@@ -154,3 +154,9 @@ REVOKE ALL ON FUNCTION public.link_post_moderation_event(uuid, uuid) FROM PUBLIC
 GRANT EXECUTE ON FUNCTION public.get_post_moderation_count(uuid, timestamptz) TO service_role;
 GRANT EXECUTE ON FUNCTION public.record_post_moderation_event(uuid, text, text[], numeric, text, text, text, text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.link_post_moderation_event(uuid, uuid) TO service_role;
+
+-- Keep post media image-only and enforce the 1 MB cap at the Storage service.
+UPDATE storage.buckets
+SET file_size_limit = 1048576,
+    allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/avif']::text[]
+WHERE id = 'post-media';
