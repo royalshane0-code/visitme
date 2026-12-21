@@ -53,3 +53,9 @@
   .feed-post-header { align-items: flex-start; }
   .feed-review-label { margin-left: auto; }
 }
+
+.home-community-view > .feed-view { width: 100%; max-width: 100%; }
+.feed-smart-kicker { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 3px; color: var(--primary-700); font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+.feed-smart-hint { display: flex; align-items: center; gap: 8px; margin: 4px 0 13px 53px; color: var(--neutral-600); font-size: 10px; line-height: 1.5; }
+.feed-smart-hint svg { flex: 0 0 auto; color: var(--primary-600); }
+.home-community-view > .feed-view .page-header { margin-bottom: 12px; }

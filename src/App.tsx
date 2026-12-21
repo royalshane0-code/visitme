@@ -16,7 +16,6 @@ import {
   MapPin,
   Menu,
   MessageCircle,
-  Newspaper,
   MoreHorizontal,
   Search,
   ShieldCheck,
@@ -26,7 +25,7 @@ import {
   X,
 } from 'lucide-react';
 
-type View = 'home' | 'feed' | 'people' | 'places' | 'connections';
+type View = 'home' | 'people' | 'places' | 'connections';
 type AgeGroup = 'Adult' | 'Teen-safe' | 'Child-safe';
 
 type Profile = {
@@ -57,7 +56,6 @@ type Place = {
 
 const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'Home', icon: Home },
-  { id: 'feed', label: 'Feed', icon: Newspaper },
   { id: 'people', label: 'People', icon: Users },
   { id: 'places', label: 'Places', icon: Compass },
   { id: 'connections', label: 'Connections', icon: Heart },
@@ -176,8 +174,6 @@ function App() {
 
   const renderView = () => {
     switch (activeView) {
-      case 'feed':
-        return <FeedView user={user} onRequireAuth={() => setAuthOpen(true)} onShowToast={showToast} />;
       case 'people':
         return (
           <PeopleView
@@ -212,7 +208,7 @@ function App() {
           />
         );
       default:
-        return <HomeView userEmail={user?.email ?? null} onOpenView={openView} onShowToast={showToast} onOpenShowcase={setSelectedShowcase} onOpenAuth={() => setAuthOpen(true)} />;
+        return <HomeView user={user} userEmail={user?.email ?? null} onOpenView={openView} onShowToast={showToast} onOpenShowcase={setSelectedShowcase} onOpenAuth={() => setAuthOpen(true)} onRequireAuth={() => setAuthOpen(true)} />;
     }
   };
 
@@ -333,9 +329,10 @@ function PageHeader({ eyebrow, title, description, action }: { eyebrow: string; 
   );
 }
 
-function HomeView({ userEmail, onOpenView, onShowToast, onOpenShowcase, onOpenAuth }: { userEmail: string | null; onOpenView: (view: View) => void; onShowToast: (message: string) => void; onOpenShowcase: (item: ShowcaseItem) => void; onOpenAuth: () => void }) {
+function HomeView({ user, userEmail, onOpenView, onShowToast, onOpenShowcase, onOpenAuth, onRequireAuth }: { user: ReturnType<typeof useAuth>['user']; userEmail: string | null; onOpenView: (view: View) => void; onShowToast: (message: string) => void; onOpenShowcase: (item: ShowcaseItem) => void; onOpenAuth: () => void; onRequireAuth: () => void }) {
   return (
-    <div className="view-stack">
+    <div className="view-stack home-community-view">
+      <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
       <section className="hero-card">
         <img className="hero-background-image" src="/LOGO.webp" alt="" aria-hidden="true" />
         <div className="hero-content">
@@ -343,7 +340,7 @@ function HomeView({ userEmail, onOpenView, onShowToast, onOpenShowcase, onOpenAu
           <h1>Welcome to <span>VisitMe.</span></h1>
           <p>Find people, places and experiences that make your world feel bigger.</p>
           <div className="hero-actions">
-            <button className="button button-light" type="button" onClick={() => onOpenView('feed')}><Newspaper size={17} /> Open community feed</button>
+            
             <button className="button button-light" type="button" onClick={() => onOpenView('people')}><Users size={17} /> Discover people <ArrowRight size={16} /></button>
             <button className="button button-ghost-light" type="button" onClick={() => onOpenView('places')}><Compass size={17} /> Explore places</button>
           </div>

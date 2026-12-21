@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { MessageCircle, RefreshCw, Send, ShieldCheck, UserRound } from 'lucide-react';
+import { MessageCircle, RefreshCw, Send, ShieldCheck, UserRound, ImagePlus, Sparkles } from 'lucide-react';
 import {
   addComment,
   createPost,
@@ -122,8 +122,8 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       <header className="page-header">
         <div>
           <div className="eyebrow"><span className="eyebrow-line" /> Your community</div>
-          <h1>Community feed</h1>
-          <p>Share an update, celebrate a moment and join thoughtful conversations.</p>
+          <h1>Community</h1>
+          <p>Share a moment, exchange ideas and stay connected.</p>
         </div>
         <button className="button button-outline feed-refresh" type="button" onClick={() => void refreshFeed(true)} disabled={loading || refreshing}>
           <RefreshCw size={16} className={refreshing ? 'feed-spinning' : ''} /> Refresh
@@ -133,7 +133,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       <form className="feed-composer" onSubmit={handleCreatePost}>
         <div className="feed-composer-heading">
           <span className="feed-avatar"><UserRound size={19} /></span>
-          <div><strong>{user?.user_metadata?.display_name || user?.email || 'Your account'}</strong><small>Share something with the community</small></div>
+          <div><span className="feed-smart-kicker"><Sparkles size={12} /> SMART SHARE</span><strong>{user?.user_metadata?.display_name || user?.email || 'Your account'}</strong><small>Share something with your community</small></div>
           <span className="feed-safety"><ShieldCheck size={14} /> Safety checked</span>
         </div>
         <label className="sr-only" htmlFor="feed-post-body">Write a post</label>
@@ -141,11 +141,12 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
           id="feed-post-body"
           value={body}
           onChange={(event) => setBody(event.target.value)}
-          placeholder={user ? 'What would you like to share?' : 'Sign in to share a post…'}
+          placeholder={user ? "What's on your mind? Write a thought or share a moment…" : 'Sign in to share a post…'}
           maxLength={5000}
           rows={4}
           disabled={!user || posting}
         />
+        <div className="feed-smart-hint"><ImagePlus size={16} /><span>Photo sharing is being prepared with a strict 1 MB storage limit. Text sharing is ready in this composer.</span></div>
         <div className="feed-composer-footer">
           <div className="feed-composer-options">
             <label htmlFor="feed-visibility">Who can see this?</label>
@@ -153,10 +154,10 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
               <option value="public">Everyone</option>
               <option value="connections">My connections</option>
             </select>
-            <span className="feed-character-count">{body.length}/5000</span>
+            <span className="feed-character-count">{body.trim() ? body.trim().split(/\\s+/).length : 0} words · {body.length}/5000</span>
           </div>
           <button className="button button-primary" type="submit" disabled={!user || posting || !body.trim()}>
-            <Send size={15} /> {posting ? 'Checking…' : 'Publish post'}
+            <Send size={15} /> {posting ? 'Checking…' : 'Share with VISITME'}
           </button>
         </div>
         {!user && <p className="feed-signin-note">Sign in to publish a post or comment. <button type="button" onClick={onRequireAuth}>Sign in</button></p>}
