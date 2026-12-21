@@ -293,3 +293,10 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Adjusted only the single authoritative `.app-shell::before` background position from centered vertically to `center 16%`, biasing the crop toward the upper part of the source so heads/faces are less likely to be clipped on unusually wide/tall viewport ratios.
 - Kept `background-size: cover`, the original image asset, warm overlay, and all layout/feature code unchanged.
 - CSS commit: `e80514060dc6ac35d5fd878314b6b9682edafe9a`. Verify CI, Render deployment, and responsive screenshots before marking the framing pass complete.
+
+
+## 2026-12-21 — Stronger background portrait framing across devices
+- Updated only the authoritative `.app-shell::before` background positioning in `src/index.css`; retained the original `public/BACKGROUND IMAGE.jpg`, warm-brown overlay, `background-size: cover`, and no-stretch behavior.
+- Shifted the visible photo focal area downward by a responsive viewport-based offset so the heads/faces are less likely to sit behind the sticky top bar. Added tuned offsets for large desktop, phone, small phone, landscape, and short-landscape viewports.
+- This is a framing adjustment only: no image asset edits, duplicated background declarations, component logic, feed, navigation, authentication, API, database, Storage, or Edge Function changes.
+- CSS commit: `c6e7584f0d7a35f219e0e0956e5679511e1e71d9`. CI, Render deployment and responsive screenshot review are pending; real-device checks are still recommended.
