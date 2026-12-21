@@ -288,3 +288,30 @@ export async function removePostReaction(postId: string, userId: string) {
   const { error } = await requireSupabase().from('post_reactions').delete().eq('post_id', postId).eq('user_id', userId);
   if (error) throw error;
 }
+
+
+export async function getProfilePosts(userId: string, limit = 50): Promise<FeedPost[]> {
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+  const client = requireSupabase();
+  const { data, error } = await client.from('posts')
+    .select('*, author:profiles!posts_author_id_fkey(display_name, username)')
+    .eq('author_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(safeLimit);
+  if (error) throw error;
+  const posts = (data ?? []) as unknown as FeedPost[];
+  if (!posts.length) return posts;
+  const { data: mediaRows, error: mediaError } = await client.from('post_media')
+    .select('*').in('post_id', posts.map((post) => post.id));
+  if (mediaError) throw mediaError;
+  const mediaWithUrls = await Promise.all((mediaRows ?? []).map(async (media) => {
+    const { data: signed, error: signedError } = await client.storage
+      .from('post-media').createSignedUrl(media.object_path, 3600);
+    if (signedError) return null;
+    return { ...media, signed_url: signed.signedUrl };
+  }));
+  return posts.map((post) => ({
+    ...post,
+    media: mediaWithUrls.filter((media) => media?.post_id === post.id) as FeedPost['media'],
+  }));
+}
