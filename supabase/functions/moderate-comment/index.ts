@@ -107,7 +107,15 @@ Deno.serve(async (req: Request) => {
       anonKey = undefined;
     }
   }
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  let serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceRoleKey) {
+    try {
+      const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+      serviceRoleKey = secretKeys.default ?? Object.values(secretKeys)[0] as string | undefined;
+    } catch {
+      serviceRoleKey = undefined;
+    }
+  }
   const openAiKey = Deno.env.get("OPENAI_API_KEY");
 
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
