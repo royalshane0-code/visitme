@@ -1,0 +1,218 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { MessageCircle, RefreshCw, Send, ShieldCheck, UserRound } from 'lucide-react';
+import {
+  addComment,
+  createPost,
+  getFeed,
+  getPostComments,
+  type FeedComment,
+  type FeedPost,
+} from '@/lib/visitme-api';
+import type { User } from '@supabase/supabase-js';
+import './FeedView.css';
+
+type FeedViewProps = {
+  user: User | null;
+  onRequireAuth: () => void;
+  onShowToast: (message: string) => void;
+};
+
+export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
+  const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [comments, setComments] = useState<FeedComment[]>([]);
+  const [body, setBody] = useState('');
+  const [visibility, setVisibility] = useState<'public' | 'connections'>('public');
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [posting, setPosting] = useState(false);
+  const [commentingOn, setCommentingOn] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const refreshFeed = useCallback(async (quiet = false) => {
+    if (!user) {
+      setPosts([]);
+      setComments([]);
+      setLoading(false);
+      return;
+    }
+    if (quiet) setRefreshing(true);
+    else setLoading(true);
+    setErrorMessage('');
+    try {
+      const nextPosts = await getFeed();
+      setPosts(nextPosts);
+      const nextComments = nextPosts.length
+        ? await getPostComments(nextPosts.map((post) => post.id))
+        : [];
+      setComments(nextComments);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'The feed could not be loaded.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    void refreshFeed();
+  }, [refreshFeed]);
+
+  const handleCreatePost = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const cleanBody = body.trim();
+    if (!user) {
+      onRequireAuth();
+      return;
+    }
+    if (!cleanBody) {
+      setErrorMessage('Write something before publishing your post.');
+      return;
+    }
+    setPosting(true);
+    setErrorMessage('');
+    try {
+      const result = await createPost({
+        body: cleanBody,
+        category: 'general',
+        visibility,
+        place_id: null,
+        group_id: null,
+      });
+      setBody('');
+      await refreshFeed(true);
+      onShowToast(result.moderation_status === 'review'
+        ? 'Your post is saved privately while it awaits review.'
+        : 'Your post has been checked and published.');
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Your post could not be published.');
+    } finally {
+      setPosting(false);
+    }
+  };
+
+  const handleAddComment = async (event: FormEvent<HTMLFormElement>, postId: string) => {
+    event.preventDefault();
+    const cleanBody = (commentDrafts[postId] ?? '').trim();
+    if (!user) {
+      onRequireAuth();
+      return;
+    }
+    if (!cleanBody) return;
+    setCommentingOn(postId);
+    setErrorMessage('');
+    try {
+      const result = await addComment({ post_id: postId, body: cleanBody, parent_comment_id: null });
+      setCommentDrafts((current) => ({ ...current, [postId]: '' }));
+      setComments((current) => [...current, result as FeedComment]);
+      if (result.moderation_status === 'review') {
+        onShowToast('Your comment is private while it awaits review.');
+      } else {
+        onShowToast('Your comment has been checked and published.');
+      }
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Your comment could not be submitted.');
+    } finally {
+      setCommentingOn(null);
+    }
+  };
+
+  return (
+    <section className="view-stack feed-view">
+      <header className="page-header">
+        <div>
+          <div className="eyebrow"><span className="eyebrow-line" /> Your community</div>
+          <h1>Community feed</h1>
+          <p>Share an update, celebrate a moment and join thoughtful conversations.</p>
+        </div>
+        <button className="button button-outline feed-refresh" type="button" onClick={() => void refreshFeed(true)} disabled={loading || refreshing}>
+          <RefreshCw size={16} className={refreshing ? 'feed-spinning' : ''} /> Refresh
+        </button>
+      </header>
+
+      <form className="feed-composer" onSubmit={handleCreatePost}>
+        <div className="feed-composer-heading">
+          <span className="feed-avatar"><UserRound size={19} /></span>
+          <div><strong>{user?.user_metadata?.display_name || user?.email || 'Your account'}</strong><small>Share something with the community</small></div>
+          <span className="feed-safety"><ShieldCheck size={14} /> Safety checked</span>
+        </div>
+        <label className="sr-only" htmlFor="feed-post-body">Write a post</label>
+        <textarea
+          id="feed-post-body"
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+          placeholder={user ? 'What would you like to share?' : 'Sign in to share a post…'}
+          maxLength={5000}
+          rows={4}
+          disabled={!user || posting}
+        />
+        <div className="feed-composer-footer">
+          <div className="feed-composer-options">
+            <label htmlFor="feed-visibility">Who can see this?</label>
+            <select id="feed-visibility" value={visibility} onChange={(event) => setVisibility(event.target.value as 'public' | 'connections')} disabled={!user || posting}>
+              <option value="public">Everyone</option>
+              <option value="connections">My connections</option>
+            </select>
+            <span className="feed-character-count">{body.length}/5000</span>
+          </div>
+          <button className="button button-primary" type="submit" disabled={!user || posting || !body.trim()}>
+            <Send size={15} /> {posting ? 'Checking…' : 'Publish post'}
+          </button>
+        </div>
+        {!user && <p className="feed-signin-note">Sign in to publish a post or comment. <button type="button" onClick={onRequireAuth}>Sign in</button></p>}
+      </form>
+
+      {errorMessage && <p className="feed-error" role="alert">{errorMessage}</p>}
+
+      {loading ? (
+        <div className="feed-empty"><RefreshCw size={22} className="feed-spinning" /><p>Loading community posts…</p></div>
+      ) : posts.length === 0 ? (
+        <div className="feed-empty">
+          <span className="feed-empty-icon"><MessageCircle size={25} /></span>
+          <h2>The conversation starts here</h2>
+          <p>There are no posts in your feed yet. Share the first update when you are ready.</p>
+        </div>
+      ) : (
+        <div className="feed-post-list">
+          {posts.map((post) => {
+            const postComments = comments.filter((comment) => comment.post_id === post.id);
+            const author = post.author?.display_name || (post.author_id === user?.id ? 'You' : 'VISITME member');
+            return (
+              <article className="feed-post-card" key={post.id}>
+                <div className="feed-post-header">
+                  <span className="feed-avatar"><UserRound size={19} /></span>
+                  <div className="feed-post-author"><strong>{author}</strong><small>{new Date(post.created_at).toLocaleString()} · {post.visibility === 'public' ? 'Everyone' : 'Connections'}</small></div>
+                  {post.moderation_status === 'review' && <span className="feed-review-label">Awaiting review</span>}
+                </div>
+                <p className="feed-post-body">{post.body}</p>
+                <div className="feed-post-footer"><span><MessageCircle size={15} /> {postComments.length} {postComments.length === 1 ? 'comment' : 'comments'}</span></div>
+                <div className="feed-comments">
+                  {postComments.map((comment) => (
+                    <div className="feed-comment" key={comment.id}>
+                      <span className="feed-comment-avatar"><UserRound size={14} /></span>
+                      <div><strong>{comment.author?.display_name || (comment.author_id === user?.id ? 'You' : 'VISITME member')}</strong><p>{comment.body}</p>{comment.moderation_status === 'review' && <small className="feed-review-note">Visible only to you while awaiting review.</small>}</div>
+                    </div>
+                  ))}
+                  <form className="feed-comment-form" onSubmit={(event) => void handleAddComment(event, post.id)}>
+                    <label className="sr-only" htmlFor={`comment-${post.id}`}>Write a comment</label>
+                    <input
+                      id={`comment-${post.id}`}
+                      value={commentDrafts[post.id] ?? ''}
+                      onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))}
+                      placeholder={user ? 'Write a thoughtful comment…' : 'Sign in to comment'}
+                      maxLength={5000}
+                      disabled={!user || commentingOn === post.id}
+                    />
+                    <button className="icon-button" type="submit" aria-label="Send comment" disabled={!user || commentingOn === post.id || !(commentDrafts[post.id] ?? '').trim()}>
+                      <Send size={17} />
+                    </button>
+                  </form>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

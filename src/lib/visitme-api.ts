@@ -3,6 +3,12 @@ import { requireSupabase } from '@/lib/supabase';
 
 export type VisitMeProfile = Tables<'profiles'>;
 export type VisitMePost = Tables<'posts'>;
+export type FeedPost = Tables<'posts'> & {
+  author: { display_name: string; username: string | null } | null;
+};
+export type FeedComment = Tables<'comments'> & {
+  author: { display_name: string; username: string | null } | null;
+};
 export type VisitMeConnection = Tables<'connections'>;
 export type VisitMeMessage = Tables<'messages'>;
 
@@ -78,25 +84,43 @@ export async function respondToConnection(connectionId: string, status: 'accepte
   return data;
 }
 
-export async function getFeed(limit = 30) {
+export async function getFeed(limit = 30): Promise<FeedPost[]> {
   const safeLimit = Math.min(Math.max(limit, 1), 50);
   const { data, error } = await requireSupabase()
     .from('posts')
-    .select('*')
+    .select('*, author:profiles!posts_author_id_fkey(display_name, username)')
     .order('created_at', { ascending: false })
     .limit(safeLimit);
   if (error) throw error;
-  return data;
+  return (data ?? []) as unknown as FeedPost[];
 }
 
-export async function createPost(input: Pick<TablesInsert<'posts'>, 'author_id' | 'body' | 'category' | 'visibility' | 'place_id' | 'group_id'>) {
+export async function getPostComments(postIds: string[]): Promise<FeedComment[]> {
+  if (!postIds.length) return [];
   const { data, error } = await requireSupabase()
-    .from('posts')
-    .insert(input)
-    .select()
-    .single();
+    .from('comments')
+    .select('*, author:profiles!comments_author_id_fkey(display_name, username)')
+    .in('post_id', postIds)
+    .order('created_at', { ascending: true });
   if (error) throw error;
-  return data;
+  return (data ?? []) as unknown as FeedComment[];
+}
+
+export async function createPost(input: Pick<TablesInsert<'posts'>, 'body' | 'category' | 'visibility' | 'place_id' | 'group_id'>) {
+  const { data, error } = await requireSupabase().functions.invoke('create-post', {
+    body: {
+      body: input.body,
+      visibility: input.visibility,
+    },
+  });
+  if (error) throw error;
+  if (data?.decision === 'warn') {
+    throw new Error(data.message || 'Please review and rephrase your post before publishing.');
+  }
+  if (!data?.post) {
+    throw new Error(data?.message || 'Your post could not be published.');
+  }
+  return data.post as Tables<'posts'>;
 }
 
 export async function addComment(input: Pick<TablesInsert<'comments'>, 'post_id' | 'body' | 'parent_comment_id'>) {
