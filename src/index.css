@@ -825,3 +825,126 @@ h3 { margin-bottom: 5px; font-size: 15px; line-height: 1.25; }
   .view-stack { gap: 18px; }
   .page-header h1 { font-size: 30px; }
 }
+
+
+/* Responsive fit and live orientation adaptation — visual/layout only */
+html {
+  width: 100%;
+  min-height: 100%;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+body, #root { width: 100%; min-height: 100%; }
+body { overflow-x: clip; }
+.app-shell {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background-attachment: scroll;
+}
+.page-layout { width: 100%; min-width: 0; }
+.main-content, .view-stack, .home-community-view, .feed-view {
+  min-width: 0;
+  max-width: 100%;
+}
+img, video, canvas, svg { max-width: 100%; }
+input, textarea, select { max-width: 100%; }
+button, a, input, select, textarea { touch-action: manipulation; }
+.topbar-inner { min-width: 0; }
+.brand, .topbar-search, .topbar-actions { min-width: 0; }
+.topbar-search { flex: 1 1 240px; }
+.account-copy { overflow: hidden; }
+.account-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Wide desktop and large displays */
+@media (min-width: 1600px) {
+  .topbar-inner { padding-right: clamp(24px, 3vw, 64px); padding-left: clamp(24px, 3vw, 64px); }
+  .sidebar { width: 250px; flex-basis: 250px; }
+  .main-content { padding-right: clamp(56px, 6vw, 120px); padding-left: clamp(56px, 6vw, 120px); }
+  .view-stack, .home-community-view { max-width: 1180px; }
+}
+
+/* Compact laptops and tablets in either orientation */
+@media (min-width: 801px) and (max-width: 1100px) {
+  .topbar-inner { padding-right: 14px; padding-left: 14px; gap: 12px; }
+  .brand { min-width: 150px; }
+  .brand-logo { width: 42px; height: 42px; }
+  .brand-wordmark { font-size: 19px; }
+  .account-copy { min-width: 0; max-width: 112px; }
+  .topbar-actions { gap: 6px; }
+  .sidebar { width: 205px; flex-basis: 205px; padding-right: 10px; padding-left: 12px; }
+  .main-content { padding-right: 22px; padding-left: 22px; }
+}
+
+/* Phones and narrow tablets: content reflows instead of shrinking */
+@media (max-width: 800px) {
+  .app-shell { background-attachment: scroll; }
+  .topbar { position: sticky; top: 0; z-index: 30; }
+  .topbar-inner { width: 100%; padding-right: max(10px, env(safe-area-inset-right)); padding-left: max(10px, env(safe-area-inset-left)); }
+  .brand { flex: 0 0 auto; min-width: 0; }
+  .topbar-search { min-width: 0; flex: 1 1 auto; }
+  .topbar-actions { flex: 0 0 auto; gap: 5px; }
+  .account-button { min-width: 0; padding-right: 3px; }
+  .account-copy { display: none; }
+  .main-content { width: 100%; min-width: 0; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .view-stack { width: 100%; }
+  .page-header { flex-wrap: wrap; gap: 12px; }
+  .page-header > * { min-width: 0; }
+  .dashboard-grid, .interest-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-card { min-height: 340px; padding: 30px 26px; }
+  .hero-footnote { left: 26px; }
+}
+
+/* Small phones */
+@media (max-width: 510px) {
+  .topbar { height: 60px; }
+  .topbar-inner { gap: 6px; }
+  .brand-logo { width: 36px; height: 36px; }
+  .topbar-search { height: 38px; padding-right: 9px; padding-left: 10px; }
+  .topbar-search input { min-width: 0; font-size: 12px; }
+  .topbar-actions { gap: 3px; }
+  .topbar-actions .icon-button, .topbar-actions .notification-button { width: 38px; height: 38px; }
+  .account-avatar-placeholder { width: 36px; height: 36px; }
+  .main-content { padding-top: 17px; padding-right: 11px; padding-left: 11px; }
+  .dashboard-grid, .interest-grid, .people-grid { grid-template-columns: minmax(0, 1fr); }
+  .hero-card { min-height: 370px; padding: 25px 19px 54px; }
+  .hero-card::after { background: linear-gradient(90deg, rgba(247,252,255,.97), rgba(247,252,255,.78)); }
+  .hero-background-image { right: -10%; width: 78%; opacity: .42; }
+  .hero-footnote { left: 19px; bottom: 16px; }
+  .page-header h1 { overflow-wrap: anywhere; }
+}
+
+/* Landscape phones: reclaim vertical space while preserving comfortable controls.
+   Orientation media queries re-evaluate automatically when the device is rotated. */
+@media (max-width: 900px) and (orientation: landscape) {
+  .app-shell { min-height: 100svh; min-height: 100dvh; }
+  .topbar { height: 54px; }
+  .topbar-inner { gap: 9px; }
+  .brand-logo { width: 34px; height: 34px; }
+  .topbar-search { height: 36px; }
+  .topbar-actions .icon-button, .topbar-actions .notification-button { width: 36px; height: 36px; }
+  .account-avatar-placeholder { width: 34px; height: 34px; }
+  .main-content { padding-top: 14px; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .view-stack { gap: 16px; }
+  .page-header { align-items: center; }
+  .hero-card { min-height: 270px; padding-top: 22px; padding-bottom: 22px; }
+}
+
+/* Short landscape screens, including compact phones */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 430px) {
+  .topbar { position: relative; }
+  .main-content { padding-top: 10px; }
+  .hero-card { min-height: 230px; }
+  .sidebar-spacer { min-height: 20px; }
+}
+
+/* Respect device notches and reduced motion */
+@supports (padding: max(0px)) {
+  .topbar-inner { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
