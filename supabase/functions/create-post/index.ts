@@ -96,8 +96,15 @@ Deno.serve(async (req: Request) => {
     if (authError || !user) return respond(origin, { error: "Your session could not be verified. Please sign in again." }, 401);
 
     const payload = await req.json();
+    const mode = payload?.mode === "edit" ? "edit" : "create";
+    const postId = typeof payload?.post_id === "string" ? payload.post_id : null;
     const body = typeof payload?.body === "string" ? payload.body.trim() : "";
     const visibility = payload?.visibility === "connections" ? "connections" : "public";
+    if (mode === "edit" && !postId) return respond(origin, { error: "The post to edit could not be identified." }, 400);
+    if (mode === "edit") {
+      const { data: ownedPost, error: ownedError } = await admin.from("posts").select("id,author_id").eq("id", postId).eq("author_id", user.id).maybeSingle();
+      if (ownedError || !ownedPost) return respond(origin, { error: "You can only edit your own posts." }, 404);
+    }
     const mediaPath = typeof payload?.media_path === "string" ? payload.media_path : null;
     const altText = typeof payload?.alt_text === "string" ? payload.alt_text.trim().slice(0, 300) : null;
     if (mediaPath) {
@@ -175,22 +182,36 @@ Deno.serve(async (req: Request) => {
       return respond(origin, { decision, message: reason }, 200);
     }
 
-    const { data: post, error: insertError } = await admin.from("posts").insert({
-      author_id: user.id,
-      body,
-      category: "general",
-      visibility,
-      group_id: null,
-      place_id: null,
-      moderation_status: decision === "allow" ? "approved" : "review",
-      moderation_categories: categories,
-      moderation_score: score,
-      moderation_provider: provider,
-      moderation_model: model,
-      moderation_ruleset_version: RULESET_VERSION,
-      moderation_reason: reason,
-      moderated_at: new Date().toISOString(),
-    }).select("*").single();
+    const postWrite = mode === "edit"
+      ? await admin.from("posts").update({
+          body,
+          visibility,
+          moderation_status: decision === "allow" ? "approved" : "review",
+          moderation_categories: categories,
+          moderation_score: score,
+          moderation_provider: provider,
+          moderation_model: model,
+          moderation_ruleset_version: RULESET_VERSION,
+          moderation_reason: reason,
+          moderated_at: new Date().toISOString(),
+        }).eq("id", postId).eq("author_id", user.id).select("*").single()
+      : await admin.from("posts").insert({
+          author_id: user.id,
+          body,
+          category: "general",
+          visibility,
+          group_id: null,
+          place_id: null,
+          moderation_status: decision === "allow" ? "approved" : "review",
+          moderation_categories: categories,
+          moderation_score: score,
+          moderation_provider: provider,
+          moderation_model: model,
+          moderation_ruleset_version: RULESET_VERSION,
+          moderation_reason: reason,
+          moderated_at: new Date().toISOString(),
+        }).select("*").single();
+    const { data: post, error: insertError } = postWrite;
 
     if (insertError || !post) return respond(origin, { error: "The post could not be saved. Nothing has been published." }, 500);
 
@@ -203,7 +224,7 @@ Deno.serve(async (req: Request) => {
       return respond(origin, { error: "Post protection could not finish its audit record. Nothing has been published." }, 503);
     }
 
-    if (mediaPath) {
+    if (mediaPath && mode === "create") {
       const { error: mediaError } = await admin.from("post_media").insert({
         post_id: post.id,
         uploader_id: user.id,
@@ -213,7 +234,7 @@ Deno.serve(async (req: Request) => {
         alt_text: altText,
       });
       if (mediaError) {
-        await admin.from("posts").delete().eq("id", post.id).eq("author_id", user.id);
+        if (mode === "create") await admin.from("posts").delete().eq("id", post.id).eq("author_id", user.id);
         await admin.storage.from("post-media").remove([mediaPath]);
         return respond(origin, { error: "The image could not be attached. Your post was not published." }, 500);
       }
@@ -223,10 +244,10 @@ Deno.serve(async (req: Request) => {
       return respond(origin, {
         decision,
         post,
-        message: "Your post is saved privately for review. It is not visible to other members yet.",
+        message: mode === "edit" ? "Your edited post is held privately for review." : "Your post is saved privately for review. It is not visible to other members yet.",
       }, 202);
     }
-    return respond(origin, { decision, post, message: "Your post has been checked and published." }, 201);
+    return respond(origin, { decision, post, message: mode === "edit" ? "Your post has been checked and updated." : "Your post has been checked and published." }, mode === "edit" ? 200 : 201);
   } catch {
     return respond(origin, { error: "Post protection encountered a temporary error. Your post has not been published." }, 503);
   }
