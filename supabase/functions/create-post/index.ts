@@ -220,8 +220,8 @@ Deno.serve(async (req: Request) => {
       _post_id: post.id,
     });
     if (linkError) {
-      await admin.from("posts").delete().eq("id", post.id).eq("author_id", user.id);
-      return respond(origin, { error: "Post protection could not finish its audit record. Nothing has been published." }, 503);
+      if (mode === "create") await admin.from("posts").delete().eq("id", post.id).eq("author_id", user.id);
+      return respond(origin, { error: "Post protection could not finish its audit record. Please contact support if an edit appears to have saved." }, 503);
     }
 
     if (mediaPath && mode === "create") {
