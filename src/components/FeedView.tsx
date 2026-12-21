@@ -154,7 +154,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
               <option value="public">Everyone</option>
               <option value="connections">My connections</option>
             </select>
-            <span className="feed-character-count">{body.trim() ? body.trim().split(/\\s+/).length : 0} words · {body.length}/5000</span>
+            <span className="feed-character-count">{body.trim() ? body.trim().split(/\s+/).length : 0} words · {body.length}/5000</span>
           </div>
           <button className="button button-primary" type="submit" disabled={!user || posting || !body.trim()}>
             <Send size={15} /> {posting ? 'Checking…' : 'Share with VISITME'}
