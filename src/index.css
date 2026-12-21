@@ -595,3 +595,52 @@ h3 { margin-bottom: 5px; font-size: 15px; line-height: 1.25; }
  .profile-about-grid>div:last-child { border-bottom:0; }
  .profile-empty { min-height:230px;padding:24px 18px; }
 }
+
+
+/* Connected profile controls and social content */
+.profile-heading-actions { display:flex;align-items:center;gap:9px; }
+.profile-heading-actions .button { min-height:40px; }
+.profile-loading { display:flex;align-items:center;justify-content:center;gap:12px;min-height:280px;border:1px solid #dceaf4;border-radius:20px;background:#fff;color:var(--neutral-600);font-size:13px; }
+.profile-spinner { width:20px;height:20px;border:2px solid #d8eaf6;border-top-color:var(--primary-600);border-radius:50%;animation:profile-spin .8s linear infinite; }
+@keyframes profile-spin { to { transform:rotate(360deg); } }
+.profile-discoverable { display:flex!important;flex-direction:row!important;align-items:center;gap:10px!important;padding:12px;border:1px solid #dceaf4;border-radius:10px;background:#f7fbff; }
+.profile-discoverable input { width:16px!important;min-height:16px!important;accent-color:var(--primary-600); }
+.profile-compose-tools { display:flex;align-items:center;gap:12px; }
+.profile-attach-button { position:relative;display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #dceaf4;border-radius:8px;color:var(--primary-700);font-size:11px;font-weight:700;cursor:pointer; }
+.profile-attach-button input { position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer; }
+.profile-compose-tools select { max-width:125px;padding:7px 8px;border:1px solid #dceaf4;border-radius:8px;background:white;color:var(--neutral-700);font-size:10px; }
+.profile-image-preview { position:relative;width:min(240px,100%);margin-top:12px; }
+.profile-image-preview img { display:block;width:100%;max-height:180px;object-fit:cover;border-radius:12px; }
+.profile-image-preview button { position:absolute;top:7px;right:7px;display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:50%;color:white;background:rgba(10,35,60,.75); }
+.profile-post-image { display:block;width:100%;max-height:440px;margin:12px 0;object-fit:cover;border-radius:14px;background:#edf5fa; }
+.profile-post-actions { align-items:center; }
+.profile-post-actions button { display:inline-flex;align-items:center;gap:6px; }
+.profile-post-actions button.is-liked { color:#d44e78;background:#fff0f5; }
+.profile-post-actions span { display:inline-flex;align-items:center;gap:5px;margin-left:auto;color:var(--neutral-500);font-size:10px; }
+.profile-comments { margin-top:12px;padding:12px;border-radius:12px;background:#f7fbfe; }
+.profile-comment { padding:7px 0;border-bottom:1px solid #e6eff5; }
+.profile-comment strong { font-size:11px;color:var(--neutral-800); }
+.profile-comment p { margin:4px 0 0;font-size:12px;color:var(--neutral-700);white-space:pre-wrap; }
+.profile-comment-compose { display:flex;gap:8px;margin-top:10px; }
+.profile-comment-compose input { min-width:0;flex:1;padding:10px 12px;border:1px solid #dce8f0;border-radius:9px;background:white;font-size:12px; }
+.profile-comment-compose button { padding:0 13px;border:0;border-radius:9px;color:white;background:var(--primary-600);font-size:11px;font-weight:700; }
+.profile-photo-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:20px; }
+.profile-photo-grid figure { position:relative;margin:0;overflow:hidden;border-radius:12px;background:#edf5fa; }
+.profile-photo-grid img { display:block;width:100%;aspect-ratio:1;object-fit:cover; }
+.profile-photo-grid figcaption { padding:7px 9px;color:var(--neutral-600);font-size:10px; }
+.profile-photo-grid .profile-empty { grid-column:1/-1; }
+.profile-signin { min-height:360px;border:1px solid #dceaf4;border-radius:20px;background:white; }
+.profile-signin h2 { margin:0 0 8px;font-size:21px; }
+.profile-signin>span { color:var(--neutral-500);font-size:11px; }
+.profile-view button:disabled { opacity:.58;cursor:not-allowed; }
+@media (max-width:600px) {
+ .profile-heading-actions { gap:6px; }
+ .profile-heading-actions .button { min-height:36px;padding:0 9px;font-size:10px; }
+ .profile-compose-tools { gap:6px;flex-wrap:wrap; }
+ .profile-compose-tools select { max-width:108px; }
+ .profile-photo-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px; }
+ .profile-post-actions span { font-size:9px; }
+}
+@media (prefers-reduced-motion:reduce) {
+ .profile-spinner { animation:none; }
+}
