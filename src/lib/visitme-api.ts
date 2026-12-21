@@ -385,3 +385,112 @@ export async function getPostImpressionCounts(postIds: string[]) {
   if (error) throw error;
   return data ?? [];
 }
+
+
+export async function getPublicProfileImage(path: string | null, kind: 'avatar' | 'cover' = 'avatar') {
+  if (!path) return null;
+  const bucket = kind === 'avatar' ? 'avatars' : 'profile-covers';
+  return requireSupabase().storage.from(bucket).getPublicUrl(path).data.publicUrl;
+}
+
+export async function getPostReactions(postIds: string[]) {
+  if (!postIds.length) return [];
+  const { data, error } = await requireSupabase()
+    .from('post_reactions')
+    .select('post_id,user_id,reaction')
+    .in('post_id', postIds);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function removePostReaction(postId: string, userId: string) {
+  const { error } = await requireSupabase()
+    .from('post_reactions')
+    .delete()
+    .eq('post_id', postId)
+    .eq('user_id', userId);
+  if (error) throw error;
+}
+
+export async function getProfilePosts(userId: string, limit = 50): Promise<FeedPost[]> {
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+  const client = requireSupabase();
+  const { data, error } = await client.from('posts')
+    .select('*, author:profiles!posts_author_id_fkey(display_name, username)')
+    .eq('author_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(safeLimit);
+  if (error) throw error;
+  const posts = (data ?? []) as unknown as FeedPost[];
+  if (!posts.length) return posts;
+  const { data: mediaRows, error: mediaError } = await client.from('post_media')
+    .select('*')
+    .in('post_id', posts.map((post) => post.id));
+  if (mediaError) throw mediaError;
+  const mediaWithUrls = await Promise.all((mediaRows ?? []).map(async (media) => {
+    const { data: signed, error: signedError } = await client.storage
+      .from('post-media')
+      .createSignedUrl(media.object_path, 3600);
+    if (signedError) return null;
+    return { ...media, signed_url: signed.signedUrl };
+  }));
+  return posts.map((post) => ({
+    ...post,
+    media: mediaWithUrls.filter((media) => media?.post_id === post.id) as FeedPost['media'],
+  }));
+}
+
+export async function deletePost(postId: string) {
+  const client = requireSupabase();
+  const { data: media, error: mediaError } = await client.from('post_media')
+    .select('object_path')
+    .eq('post_id', postId);
+  if (mediaError) throw mediaError;
+  const { error } = await client.from('posts').delete().eq('id', postId);
+  if (error) throw error;
+  const paths = (media ?? []).map((item) => item.object_path);
+  if (paths.length) {
+    const { error: cleanupError } = await client.storage.from('post-media').remove(paths);
+    if (cleanupError) throw new Error('Your post was deleted, but its photo cleanup needs attention.');
+  }
+}
+
+export async function getMyProfileInterests(profileId: string): Promise<string[]> {
+  const client = requireSupabase();
+  const { data: links, error: linksError } = await client.from('profile_interests')
+    .select('interest_id')
+    .eq('profile_id', profileId);
+  if (linksError) throw linksError;
+  const ids = (links ?? []).map((item) => item.interest_id);
+  if (!ids.length) return [];
+  const { data, error } = await client.from('interests')
+    .select('id,name')
+    .in('id', ids)
+    .order('name');
+  if (error) throw error;
+  return (data ?? []).map((item) => item.name);
+}
+
+export async function saveMyProfileInterests(profileId: string, names: string[]): Promise<string[]> {
+  const client = requireSupabase();
+  const cleanNames = [...new Set(names.map((name) => name.trim()).filter(Boolean))].slice(0, 12);
+  const { data: available, error: lookupError } = await client.from('interests')
+    .select('id,name')
+    .in('name', cleanNames);
+  if (lookupError) throw lookupError;
+  const found = available ?? [];
+  const accepted = new Set(found.map((item) => item.name.toLowerCase()));
+  const unknown = cleanNames.filter((name) => !accepted.has(name.toLowerCase()));
+  if (unknown.length) throw new Error('These interests are not in the VisitMe list yet: ' + unknown.join(', '));
+  const { error: deleteError } = await client.from('profile_interests')
+    .delete()
+    .eq('profile_id', profileId);
+  if (deleteError) throw deleteError;
+  if (found.length) {
+    const { error: insertError } = await client.from('profile_interests').insert(
+      found.map((item) => ({ profile_id: profileId, interest_id: item.id })),
+    );
+    if (insertError) throw insertError;
+  }
+  return found.map((item) => item.name);
+}
