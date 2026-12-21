@@ -318,3 +318,10 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Updated the existing small-phone portrait media query in `src/index.css` to use `background-size: 100% auto` and `background-position: center top`. This fits the complete photo to the narrow viewport width rather than letting `cover` crop/zoom excessively.
 - Preserves image proportions, current warm overlay, image asset, larger-device framing, and all app functionality.
 - CSS commit: `6e29cf03eeaeb43214daa0d7c86be3506ffe8dc6`. CI and Render deployment pending.
+
+
+## 2026-12-21 — Background top-edge and phone head-framing correction
+- Updated only `src/index.css` after owner reported the mobile photograph still clipped heads at the top and the desktop warm background did not visually reach the very top edge.
+- Raised the single fixed app-shell background pseudo-element into the app-shell content stacking order (`z-index: 0`) and explicitly layered the topbar/page layout above it (`position: relative; z-index: 1`). This keeps the image/overlay behind interface content while preventing it from being buried beneath the shell fallback paint.
+- Kept the small-phone portrait image at `background-size: 100% auto` and moved its image position down by 18px to provide headroom without changing the proportional fit or larger-device framing.
+- No image asset, feed, navigation, authentication, API, database, Storage, or Edge Function changes. CSS commit: `c2c23e32b93aa939a9697312e06ad3111e886342`. CI and Render deployment verification pending.
