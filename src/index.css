@@ -57,7 +57,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(33, 141, 225
   content: '';
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   background-image: linear-gradient(110deg, rgba(139,91,52,.60), rgba(177,125,76,.56)), url('/BACKGROUND%20IMAGE.jpg');
   /* Keep the full-width community photo proportional, but lower its focal area
@@ -863,6 +863,10 @@ body { overflow-x: clip; }
 }
 @media (max-width: 900px) and (orientation: landscape) and (max-height: 430px) {
   .app-shell::before { background-position: center calc(16% + clamp(38px, 10vh, 46px)); }
+}
+.topbar, .page-layout {
+  position: relative;
+  z-index: 1;
 }
 .app-shell {
   width: 100%;
