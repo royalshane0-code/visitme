@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { MessageCircle, RefreshCw, Send, ShieldCheck, UserRound, ImagePlus, Sparkles } from 'lucide-react';
+import { Eye, MessageCircle, RefreshCw, Send, ShieldCheck, UserRound, ImagePlus, Sparkles } from 'lucide-react';
 import {
   addComment,
   createPost,
   editPost,
   deletePost,
+  recordPostImpression,
+  getMyPostImpressionCounts,
   compressPostImage,
   getFeed,
   getPostComments,
@@ -27,6 +29,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [comments, setComments] = useState<FeedComment[]>([]);
   const [reactions, setReactions] = useState<Array<{ post_id: string; user_id: string; reaction: string }>>([]);
+  const [impressionCounts, setImpressionCounts] = useState<Record<string, number>>({});
   const [activeReplyTo, setActiveReplyTo] = useState<string | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [body, setBody] = useState('');
@@ -50,6 +53,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       setPosts([]);
       setComments([]);
       setReactions([]);
+      setImpressionCounts({});
       setLoading(false);
       return;
     }
@@ -65,6 +69,8 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       setComments(nextComments);
       const nextReactions = nextPosts.length ? await getPostReactions(nextPosts.map((post) => post.id)) : [];
       setReactions(nextReactions);
+      const nextCounts = await getMyPostImpressionCounts(nextPosts.map((post) => post.id));
+      setImpressionCounts(Object.fromEntries(nextCounts.map((item) => [item.post_id, item.impression_count])));
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'The feed could not be loaded.');
     } finally {
@@ -76,6 +82,23 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   useEffect(() => {
     void refreshFeed();
   }, [refreshFeed]);
+
+  useEffect(() => {
+    if (!user || !posts.length) return;
+    const seen = new Set<string>();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.5) return;
+        const postId = (entry.target as HTMLElement).dataset.postId;
+        if (!postId || seen.has(postId)) return;
+        seen.add(postId);
+        observer.unobserve(entry.target);
+        void recordPostImpression(postId).catch(() => undefined);
+      });
+    }, { threshold: 0.5 });
+    document.querySelectorAll<HTMLElement>('.feed-post-card[data-post-id]').forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [posts, user]);
 
   useEffect(() => {
     if (!selectedImage) { setImagePreview(null); return; }
@@ -271,7 +294,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
             const postComments = comments.filter((comment) => comment.post_id === post.id);
             const author = post.author?.display_name || (post.author_id === user?.id ? 'You' : 'VISITME member');
             return (
-              <article className="feed-post-card" key={post.id}>
+              <article className="feed-post-card" key={post.id} data-post-id={post.id}>
                 <div className="feed-post-header">
                   <span className="feed-avatar"><UserRound size={19} /></span>
                   <div className="feed-post-author"><strong>{author}</strong><small>{new Date(post.created_at).toLocaleString()} · {post.visibility === 'public' ? 'Everyone' : 'Connections'}</small></div>
@@ -290,6 +313,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                     <span aria-hidden="true">♥</span> {reactions.filter((item) => item.post_id === post.id && item.reaction === 'like').length} likes
                   </button>
                   <span><MessageCircle size={15} /> {postComments.length} {postComments.length === 1 ? 'comment' : 'comments'}</span>
+                  {post.author_id === user?.id && <span className="feed-impression-count"><Eye size={14} /> {impressionCounts[post.id] ?? 0} impressions</span>}
                 </div>
                 <div className="feed-comments">
                   {postComments.filter((comment) => !comment.parent_comment_id).map((comment) => (
