@@ -3,6 +3,7 @@ import { ShowcaseGallery, ShowcaseModal } from '@/components/ShowcaseGallery';
 import type { ShowcaseItem } from '@/data/showcase';
 import { AuthPanel } from '@/components/AuthPanel';
 import { FeedView } from '@/components/FeedView';
+import { ProfileView } from '@/components/ProfileView';
 import { useAuth } from '@/lib/AuthContext';
 import {
   ArrowRight,
@@ -25,7 +26,7 @@ import {
   X,
 } from 'lucide-react';
 
-type View = 'home' | 'people' | 'places' | 'connections';
+type View = 'home' | 'people' | 'places' | 'connections' | 'profile';
 type AgeGroup = 'Adult' | 'Teen-safe' | 'Child-safe';
 
 type Profile = {
@@ -174,6 +175,8 @@ function App() {
 
   const renderView = () => {
     switch (activeView) {
+      case 'profile':
+        return <ProfileView email={user?.email ?? null} onShowToast={showToast} />;
       case 'people':
         return (
           <PeopleView
@@ -248,9 +251,12 @@ function App() {
                 <div className="account-menu" role="status">
                   {user ? <>
                     <p>Signed in as {user.email}. Your account session is managed securely by Supabase.</p>
+                    <button type="button" onClick={() => openView('profile')}><UserRound size={16} /> My Profile</button>
+                    <div className="menu-divider" />
                     <button type="button" onClick={() => { void signOut().then(() => { setAccountOpen(false); showToast('You have signed out.'); }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Sign out failed.')); }}>Sign out</button>
                   </> : <>
-                    <p>Create an account or sign in to begin using your personal VISITME account.</p>
+                    <p>Preview your profile, or sign in to begin using your personal VISITME account.</p>
+                    <button type="button" onClick={() => openView('profile')}><UserRound size={16} /> Preview profile</button>
                     <button type="button" onClick={() => { setAccountOpen(false); setAuthOpen(true); }}>Sign in / Create account</button>
                   </>}
                 </div>
