@@ -325,3 +325,11 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Raised the single fixed app-shell background pseudo-element into the app-shell content stacking order (`z-index: 0`) and explicitly layered the topbar/page layout above it (`position: relative; z-index: 1`). This keeps the image/overlay behind interface content while preventing it from being buried beneath the shell fallback paint.
 - Kept the small-phone portrait image at `background-size: 100% auto` and moved its image position down by 18px to provide headroom without changing the proportional fit or larger-device framing.
 - No image asset, feed, navigation, authentication, API, database, Storage, or Edge Function changes. CSS commit: `c2c23e32b93aa939a9697312e06ad3111e886342`. CI and Render deployment verification pending.
+
+
+## 2026-12-21 — Independent background overlay and small-phone headroom
+- Split the app-shell background into two fixed viewport layers: ::before renders the original photo and ::after renders the warm-brown overlay. This lets the photograph move independently without pulling the gradient away from the top edge.
+- Kept the exact existing overlay values (rgba(139,91,52,.60) and rgba(177,125,76,.56)), so the requested 40% / 44% transparency is unchanged.
+- On narrow phones, retained the proportional 100% auto photo fit and moved the image down 18px to add headroom at the top. Desktop/tablet framing rules remain unchanged.
+- The topbar and page layout remain above both background layers; no feed, navigation, authentication, API, database, Storage or Edge Function behavior changed.
+- CSS commit: 8280f8592d1bcc42de4cf017cdf9a2b61a780791. CI and Render deployment verification pending; inspect phone and desktop screenshots after build.
