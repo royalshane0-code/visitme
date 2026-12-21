@@ -63,6 +63,7 @@ export function ProfileView({ userId, email, onShowToast }: Props) {
   const [comments, setComments] = useState<Record<string, FeedComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [openComments, setOpenComments] = useState<string[]>([]);
+  const [commentingOn, setCommentingOn] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!userId) { setLoading(false); return; }
@@ -100,6 +101,10 @@ export function ProfileView({ userId, email, onShowToast }: Props) {
   }, [userId, onShowToast]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => () => {
+    if (postImagePreview) URL.revokeObjectURL(postImagePreview);
+  }, [postImagePreview]);
 
   const acceptedConnections = useMemo(() => connections.filter((item) => item.status === 'accepted').length, [connections]);
   const photoPosts = useMemo(() => posts.filter((post) => post.media?.some((media) => media.media_type === 'image')), [posts]);
@@ -162,7 +167,9 @@ export function ProfileView({ userId, email, onShowToast }: Props) {
       }
       setComposer(''); setPostImage(null); setPostImagePreview('');
       await refresh();
-      onShowToast('Your post has been submitted for VisitMe safety checks.');
+      onShowToast(post.moderation_status === 'review'
+        ? 'Your post is saved privately while it awaits review.'
+        : 'Your post has been checked and published.');
     } catch (error) {
       onShowToast(error instanceof Error ? error.message : 'Your post could not be published.');
     } finally { setPosting(false); }
@@ -193,12 +200,20 @@ export function ProfileView({ userId, email, onShowToast }: Props) {
 
   const submitComment = async (postId: string) => {
     const body = (commentDrafts[postId] ?? '').trim();
-    if (!body) return;
+    if (!body || commentingOn === postId) return;
+    setCommentingOn(postId);
     try {
       const result = await addComment({ post_id: postId, body, parent_comment_id: null });
       setComments((current) => ({ ...current, [postId]: [...(current[postId] ?? []), result as FeedComment] }));
       setCommentDrafts((current) => ({ ...current, [postId]: '' }));
-    } catch (error) { onShowToast(error instanceof Error ? error.message : 'Could not add comment.'); }
+      onShowToast(result.moderation_status === 'review'
+        ? 'Your comment is private while it awaits review.'
+        : 'Your comment has been checked and published.');
+    } catch (error) {
+      onShowToast(error instanceof Error ? error.message : 'Could not add comment.');
+    } finally {
+      setCommentingOn((current) => current === postId ? null : current);
+    }
   };
 
   const removeOwnPost = async (postId: string) => {
@@ -255,7 +270,7 @@ export function ProfileView({ userId, email, onShowToast }: Props) {
           <div className="profile-tabs" role="tablist" aria-label="Profile sections">{(['Posts', 'About', 'Photos', 'Connections'] as Tab[]).map((item) => <button key={item} role="tab" aria-selected={tab === item} className={tab === item ? 'active' : ''} type="button" onClick={() => setTab(item)}>{item === 'Photos' ? <Image size={16} /> : item === 'Connections' ? <Users size={16} /> : item === 'About' ? <Globe2 size={16} /> : null}{item}</button>)}</div>
           {tab === 'Posts' && <div className="profile-posts">
             <div className="profile-composer"><div className="profile-composer-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : <UserRound size={20} />}</div><div className="profile-composer-main"><textarea value={composer} onChange={(event) => setComposer(event.target.value)} rows={2} maxLength={5000} placeholder="Share a thought or a moment with your community…" /><div className="profile-composer-bottom"><div className="profile-compose-tools"><label className="profile-attach-button"><Image size={16} /> Photo<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={choosePostImage} /></label><select value={postVisibility} onChange={(event) => setPostVisibility(event.target.value as 'public' | 'connections')} aria-label="Post audience"><option value="connections">Connections</option><option value="public">Everyone</option></select></div><small>{composer.length}/5000</small><button className="button button-primary button-small" type="button" onClick={() => void publishPost()} disabled={posting}>{posting ? 'Checking…' : <><Plus size={15} /> Share post</>}</button></div>{postImagePreview && <div className="profile-image-preview"><img src={postImagePreview} alt="Selected post preview" /><button type="button" aria-label="Remove selected photo" onClick={() => { setPostImage(null); setPostImagePreview(''); }}><X size={15} /></button></div>}</div></div>
-            {posts.length ? posts.map((post) => { const liked = reactions.some((item) => item.post_id === post.id && item.user_id === userId); const likeCount = reactions.filter((item) => item.post_id === post.id).length; return <article className="profile-post" key={post.id}><div className="profile-post-head"><div className="profile-composer-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : <UserRound size={20} />}</div><div><strong>{profile.display_name}</strong><small>@{profile.username || 'member'} · {formatDate(post.created_at)}</small></div><button className="icon-button subtle" type="button" aria-label="Delete post" onClick={() => void removeOwnPost(post.id)}><Trash2 size={16} /></button></div>{post.body && <p>{post.body}</p>}{post.media?.map((media) => media.media_type === 'image' ? <img key={media.id} className="profile-post-image" src={media.signed_url} alt={media.alt_text || 'Shared photo'} /> : null)}<div className="profile-post-actions"><button className={liked ? 'is-liked' : ''} type="button" onClick={() => void toggleLike(post)}>♡ {likeCount} Like</button><button type="button" onClick={() => void toggleComments(post.id)}><MessageCircle size={15} /> Comment</button><span>{post.visibility === 'public' ? <Globe2 size={13} /> : <Users size={13} />} {post.visibility === 'public' ? 'Everyone' : 'Connections'}</span></div>{openComments.includes(post.id) && <div className="profile-comments">{(comments[post.id] ?? []).map((comment) => <div className="profile-comment" key={comment.id}><strong>{comment.author?.display_name || 'VisitMe member'}</strong><p>{comment.body}</p></div>)}<div className="profile-comment-compose"><input value={commentDrafts[post.id] ?? ''} onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a thoughtful comment…" maxLength={2000} /><button type="button" onClick={() => void submitComment(post.id)}>Reply</button></div></div>}</article>; }) : <div className="profile-empty"><div><MessageCircle size={25} /></div><h3>Your story starts here</h3><p>Share your first thought or photo with the VisitMe community.</p></div>}
+            {posts.length ? posts.map((post) => { const liked = reactions.some((item) => item.post_id === post.id && item.user_id === userId); const likeCount = reactions.filter((item) => item.post_id === post.id).length; return <article className="profile-post" key={post.id}><div className="profile-post-head"><div className="profile-composer-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : <UserRound size={20} />}</div><div><strong>{profile.display_name}</strong><small>@{profile.username || 'member'} · {formatDate(post.created_at)}</small></div><button className="icon-button subtle" type="button" aria-label="Delete post" onClick={() => void removeOwnPost(post.id)}><Trash2 size={16} /></button></div>{post.moderation_status === 'review' && <div className="profile-review-note"><ShieldCheck size={14} /> This post is visible only to you while awaiting review.</div>}{post.body && <p>{post.body}</p>}{post.media?.map((media) => media.media_type === 'image' ? <img key={media.id} className="profile-post-image" src={media.signed_url} alt={media.alt_text || 'Shared photo'} /> : null)}{post.moderation_status !== 'review' && <><div className="profile-post-actions"><button className={liked ? 'is-liked' : ''} type="button" onClick={() => void toggleLike(post)}>♡ {likeCount} Like</button><button type="button" onClick={() => void toggleComments(post.id)}><MessageCircle size={15} /> Comment</button><span>{post.visibility === 'public' ? <Globe2 size={13} /> : <Users size={13} />} {post.visibility === 'public' ? 'Everyone' : 'Connections'}</span></div>{openComments.includes(post.id) && <div className="profile-comments">{(comments[post.id] ?? []).map((comment) => <div className="profile-comment" key={comment.id}><strong>{comment.author?.display_name || 'VisitMe member'}</strong><p>{comment.body}</p>{comment.moderation_status === 'review' && <small className="profile-review-note">Visible only to you while awaiting review.</small>}</div>)}<div className="profile-comment-compose"><input value={commentDrafts[post.id] ?? ''} onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a thoughtful comment…" maxLength={5000} disabled={commentingOn === post.id} /><button type="button" onClick={() => void submitComment(post.id)} disabled={commentingOn === post.id || !(commentDrafts[post.id] ?? '').trim()}>{commentingOn === post.id ? 'Checking…' : 'Reply'}</button></div></div>}</>}</article>; }) : <div className="profile-empty"><div><MessageCircle size={25} /></div><h3>Your story starts here</h3><p>Share your first thought or photo with the VisitMe community.</p></div>}
           </div>}
           {tab === 'About' && <div className="profile-about-grid"><div><span>ABOUT ME</span><p>{profile.bio || 'Add a short introduction to your profile.'}</p></div><div><span>INTERESTS</span><p>{interests.length ? interests.map((interest) => <b key={interest}>{interest}</b>) : 'Add interests to help people discover shared passions.'}</p></div><div><span>LOCATION</span><p>{[profile.city, profile.country_code].filter(Boolean).join(', ') || 'Not shared'}</p></div><div><span>USERNAME</span><p>@{profile.username || 'Not set'}</p></div><div><span>MEMBER SINCE</span><p>{formatDate(profile.created_at)}</p></div><div><span>PROFILE VISIBILITY</span><p><LockKeyhole size={14} /> {profile.profile_visibility}</p></div><div><span>DISCOVERY</span><p>{profile.is_discoverable ? 'Shown in People discovery' : 'Not listed in discovery'}</p></div></div>}
           {tab === 'Photos' && <div className="profile-photo-grid">{photoPosts.flatMap((post) => (post.media ?? []).filter((media) => media.media_type === 'image').map((media) => <figure key={media.id}><img src={media.signed_url} alt={media.alt_text || 'Your shared photo'} /><figcaption>{formatDate(post.created_at)}</figcaption></figure>))}{!photoPosts.length && <div className="profile-empty"><div><Image size={25} /></div><h3>Your photo moments</h3><p>Photos you share in your posts will be collected here.</p><button className="button button-outline button-small" type="button" onClick={() => setTab('Posts')}>Share a photo</button></div>}</div>}
