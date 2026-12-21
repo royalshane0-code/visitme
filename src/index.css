@@ -59,7 +59,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(33, 141, 225
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: linear-gradient(110deg, rgba(139,91,52,.20), rgba(177,125,76,.16)), url('/BACKGROUND%20IMAGE.jpg');
+  background-image: linear-gradient(110deg, rgba(139,91,52,.40), rgba(177,125,76,.36)), url('/BACKGROUND%20IMAGE.jpg');
   /* Keep the full-width community photo proportional, but lower its focal area
      so the people’s heads sit clear of the sticky top bar on every viewport. */
   background-position: center calc(16% + clamp(48px, 8vh, 84px));
