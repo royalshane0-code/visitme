@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ShowcaseGallery, ShowcaseModal } from '@/components/ShowcaseGallery';
+import { StoryGallery } from '@/components/StoryGallery';
 import type { ShowcaseItem } from '@/data/showcase';
 import { AuthPanel } from '@/components/AuthPanel';
 import { FeedView } from '@/components/FeedView';
@@ -348,6 +349,7 @@ function HomeView({ user, userEmail, onOpenView, onShowToast, onOpenShowcase, on
         <div className="hero-footnote"><ShieldCheck size={15} /> Thoughtful discovery, at your pace</div>
       </section>
 
+      <StoryGallery />
       <ShowcaseGallery onOpenShowcase={onOpenShowcase} />
 
       <section className="section-heading"><div><span className="section-kicker">Your world, your way</span><h2>What are you curious about?</h2></div><button className="text-button" type="button" onClick={() => onShowToast('More interests will be available when your profile is connected.')}>See all interests <ChevronRight size={16} /></button></section>

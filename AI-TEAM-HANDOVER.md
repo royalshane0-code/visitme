@@ -174,3 +174,12 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 ## 9. Change log
 
 - **2026-12-21 — Feed and social interactions:** documented Smart Share, compressed private post images, post publishing idempotency, edit/delete, reactions, comments/replies, moderation paths and unique views. Added member-visible view counts while preserving post visibility rules. Latest handover update commit: to be recorded by the commit that adds this document.
+
+
+## 2026-12-21 — Welcome page story imagery
+- Added `src/components/StoryGallery.tsx` and its isolated stylesheet `src/components/StoryGallery.css`.
+- Integrated the seven approved images from `public/images/visitme-story/` into the Home welcome experience, between the welcome hero and destination-example gallery.
+- The section presents broad themes (family, culture, style, friendship, gaming and music) without inventing member names, accounts, posts, engagement counts or live listings.
+- Images use descriptive alt text, lazy loading and responsive layouts; reduced-motion preference is respected.
+- Existing hero/background treatment, destination showcase, feed, navigation, authentication, database and `main` were not changed.
+- Validation note: source was inspected against the active branch before this targeted change. A local install/build was not run in this environment; rely on the branch's CI/Render build result before treating it as production-verified.
