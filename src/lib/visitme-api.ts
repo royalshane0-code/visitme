@@ -5,6 +5,7 @@ export type VisitMeProfile = Tables<'profiles'>;
 export type VisitMePost = Tables<'posts'>;
 export type FeedPost = Tables<'posts'> & {
   author: { display_name: string; username: string | null } | null;
+  media?: Array<Tables<'post_media'> & { signed_url: string }>;
 };
 export type FeedComment = Tables<'comments'> & {
   author: { display_name: string; username: string | null } | null;
@@ -314,4 +315,19 @@ export async function getProfilePosts(userId: string, limit = 50): Promise<FeedP
     ...post,
     media: mediaWithUrls.filter((media) => media?.post_id === post.id) as FeedPost['media'],
   }));
+}
+
+
+export async function deletePost(postId: string) {
+  const client = requireSupabase();
+  const { data: media, error: mediaError } = await client.from('post_media')
+    .select('object_path').eq('post_id', postId);
+  if (mediaError) throw mediaError;
+  const { error } = await client.from('posts').delete().eq('id', postId);
+  if (error) throw error;
+  const paths = (media ?? []).map((item) => item.object_path);
+  if (paths.length) {
+    const { error: cleanupError } = await client.storage.from('post-media').remove(paths);
+    if (cleanupError) throw new Error('Your post was deleted, but its photo cleanup needs attention.');
+  }
 }
