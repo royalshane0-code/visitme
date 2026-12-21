@@ -306,3 +306,9 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Updated the single authoritative app-shell background gradient in `src/index.css`: first side opacity `.20` → `.40` (60% transparent); second side opacity `.16` → `.36` (64% transparent).
 - Original photo, framing offsets, responsive rules, and all app functionality remain unchanged.
 - CSS commit: `88ba586dd2f95287ded141f96dba98e00b9626f4`. CI and Render deployment pending.
+
+
+## 2026-12-21 — Warm overlay transparency adjustment
+- Updated the single authoritative app-shell background gradient in `src/index.css` to `rgba(139,91,52,.60)` and `rgba(177,125,76,.56)`. This means 40% transparent on the first side and 44% transparent on the second side (60% and 56% opacity respectively).
+- Kept the existing background image, responsive focal positioning, sizing, and all app functionality unchanged.
+- CSS commit: `c5e213cd3a3a7a3c55a114f93346d39e99940efd`. CI and Render deployment pending.
