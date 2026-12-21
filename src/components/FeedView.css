@@ -83,3 +83,11 @@
 .feed-image-preview small { color: var(--neutral-500); font-size: 10px; }
 .feed-image-remove { border: 0; background: transparent; color: var(--neutral-600); font-size: 10px; font-weight: 700; cursor: pointer; }
 .feed-post-image { display: block; width: 100%; max-height: 520px; margin: 12px 0; object-fit: contain; border-radius: 12px; background: #f5f7f9; }
+
+.feed-post-actions { display: inline-flex; align-items: center; gap: 9px; margin-left: auto; }
+.feed-post-actions button { border: 0; padding: 4px 0; color: var(--neutral-500); background: transparent; font-size: 10px; font-weight: 700; cursor: pointer; }
+.feed-post-actions button:hover { color: var(--primary-700); }
+.feed-edit-form { display: flex; flex-direction: column; gap: 9px; margin: 12px 0; }
+.feed-edit-form textarea { width: 100%; min-height: 100px; padding: 12px; border: 1px solid var(--neutral-200); border-radius: 10px; font: inherit; resize: vertical; }
+.feed-edit-form > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.feed-edit-form select { min-height: 34px; padding: 0 9px; border: 1px solid var(--neutral-200); border-radius: 8px; background: white; font-size: 11px; }
