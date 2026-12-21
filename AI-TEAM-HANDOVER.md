@@ -286,3 +286,10 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Confirmed the stylesheet contains exactly one reference to `/BACKGROUND%20IMAGE.jpg` and zero `background-attachment` declarations. The separate profile-cover and decorative card gradients are component surfaces, not competing page backgrounds, and were left intact.
 - Preserved the original background asset, warm tint, centered proportional cover behavior, and all page/component appearance outside the shell background. No feed, navigation, authentication, profile, API, database, Storage, or Edge Function code changed.
 - CSS commit: `1f64c8e64102c3f83f68697dc99bdf4ef93939e4`. CI and Render verification pending; inspect automated desktop/tablet/phone screenshots before calling the final cleanup verified.
+
+
+## 2026-12-21 — Background portrait framing adjustment
+- Inspected the actual `public/BACKGROUND IMAGE.jpg` source: a wide community photo with multiple people positioned close to the upper edge.
+- Adjusted only the single authoritative `.app-shell::before` background position from centered vertically to `center 16%`, biasing the crop toward the upper part of the source so heads/faces are less likely to be clipped on unusually wide/tall viewport ratios.
+- Kept `background-size: cover`, the original image asset, warm overlay, and all layout/feature code unchanged.
+- CSS commit: `e80514060dc6ac35d5fd878314b6b9682edafe9a`. Verify CI, Render deployment, and responsive screenshots before marking the framing pass complete.
