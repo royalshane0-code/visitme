@@ -71,3 +71,15 @@
 .feed-comment-reply > div { background: #f8fbfd; }
 .feed-reply-link { display: inline-block; margin-top: 6px; padding: 0; border: 0; color: var(--primary-700); background: transparent; font-size: 10px; font-weight: 700; cursor: pointer; }
 .feed-reply-form { margin-left: 37px; }
+
+.feed-image-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 10px 0; }
+.feed-image-picker { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border: 1px solid var(--neutral-200); border-radius: 10px; color: var(--neutral-700); font-size: 11px; font-weight: 700; cursor: pointer; }
+.feed-image-picker input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+.feed-image-limit { color: var(--neutral-500); font-size: 10px; }
+.feed-image-preview { display: flex; align-items: center; gap: 12px; padding: 10px; margin: 4px 0 12px; border: 1px solid var(--neutral-200); border-radius: 12px; }
+.feed-image-preview img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
+.feed-image-preview div { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.feed-image-preview strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.feed-image-preview small { color: var(--neutral-500); font-size: 10px; }
+.feed-image-remove { border: 0; background: transparent; color: var(--neutral-600); font-size: 10px; font-weight: 700; cursor: pointer; }
+.feed-post-image { display: block; width: 100%; max-height: 520px; margin: 12px 0; object-fit: contain; border-radius: 12px; background: #f5f7f9; }
