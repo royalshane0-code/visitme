@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Eye, MessageCircle, RefreshCw, Send, ShieldCheck, UserRound, ImagePlus, Sparkles } from 'lucide-react';
 import {
   addComment,
@@ -47,6 +47,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   const [editDraft, setEditDraft] = useState('');
   const [editVisibility, setEditVisibility] = useState<'public' | 'connections'>('public');
   const [savingEdit, setSavingEdit] = useState(false);
+  const publishAttempt = useRef<{ fingerprint: string; requestId: string } | null>(null);
 
   const refreshFeed = useCallback(async (quiet = false) => {
     if (!user) {
@@ -63,13 +64,14 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     try {
       const nextPosts = await getFeed();
       setPosts(nextPosts);
-      const nextComments = nextPosts.length
-        ? await getPostComments(nextPosts.map((post) => post.id))
-        : [];
+      const postIds = nextPosts.map((post) => post.id);
+      const [nextComments, nextReactions, nextCounts] = await Promise.all([
+        postIds.length ? getPostComments(postIds) : Promise.resolve([]),
+        postIds.length ? getPostReactions(postIds) : Promise.resolve([]),
+        getMyPostImpressionCounts(postIds),
+      ]);
       setComments(nextComments);
-      const nextReactions = nextPosts.length ? await getPostReactions(nextPosts.map((post) => post.id)) : [];
       setReactions(nextReactions);
-      const nextCounts = await getMyPostImpressionCounts(nextPosts.map((post) => post.id));
       setImpressionCounts(Object.fromEntries(nextCounts.map((item) => [item.post_id, item.impression_count])));
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'The feed could not be loaded.');
@@ -118,6 +120,15 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       setErrorMessage('Add a caption so your share can be safety checked.');
       return;
     }
+    const fingerprint = JSON.stringify({
+      body: cleanBody,
+      visibility,
+      image: selectedImage ? { name: selectedImage.name, size: selectedImage.size, lastModified: selectedImage.lastModified } : null,
+    });
+    if (!publishAttempt.current || publishAttempt.current.fingerprint !== fingerprint) {
+      publishAttempt.current = { fingerprint, requestId: crypto.randomUUID() };
+    }
+    const requestId = publishAttempt.current.requestId;
     setPosting(true);
     setErrorMessage('');
     try {
@@ -128,15 +139,18 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
         place_id: null,
         group_id: null,
         image: selectedImage,
+        requestId,
       });
+      publishAttempt.current = null;
       setBody('');
       setSelectedImage(null);
-      await refreshFeed(true);
       onShowToast(result.moderation_status === 'review'
         ? 'Your post is saved privately while it awaits review.'
         : 'Your post has been checked and published.');
+      // Confirm the publish immediately; load secondary feed details in the background.
+      void refreshFeed(true);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Your post could not be published.');
+      setErrorMessage(error instanceof Error ? error.message : 'Your post could not be confirmed. Retry the same attempt.');
     } finally {
       setPosting(false);
     }
@@ -147,14 +161,20 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     event.preventDefault();
     const cleanBody = editDraft.trim();
     if (!cleanBody) { onShowToast('A post needs a caption or message.'); return; }
+    const previous = posts.find((post) => post.id === postId);
+    if (!previous) return;
+    const optimistic = { ...previous, body: cleanBody, visibility: editVisibility };
     setSavingEdit(true);
+    setPosts((current) => current.map((post) => post.id === postId ? optimistic : post));
+    setEditingPostId(null);
+    onShowToast('Saving your edit securely…');
     try {
       const updated = await editPost({ postId, body: cleanBody, visibility: editVisibility });
       setPosts((current) => current.map((post) => post.id === postId ? { ...post, ...updated } : post));
-      setEditingPostId(null);
       onShowToast(updated.moderation_status === 'review' ? 'Your edit is held privately for review.' : 'Your post has been updated.');
     } catch (error) {
-      onShowToast(error instanceof Error ? error.message : 'Your post could not be updated.');
+      setPosts((current) => current.map((post) => post.id === postId && post.body === cleanBody ? previous : post));
+      onShowToast(error instanceof Error ? error.message : 'Your edit could not be confirmed. The previous post is restored.');
     } finally { setSavingEdit(false); }
   };
 
@@ -272,7 +292,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
             <span className="feed-character-count">{body.trim() ? body.trim().split(/\s+/).length : 0} words · {body.length}/5000</span>
           </div>
           <button className="button button-primary" type="submit" disabled={!user || posting || compressingImage || !body.trim()}>
-            <Send size={15} /> {posting ? 'Checking…' : 'Share with VISITME'}
+            <Send size={15} /> {posting ? 'Publishing…' : 'Share with VISITME'}
           </button>
         </div>
         {!user && <p className="feed-signin-note">Sign in to publish a post or comment. <button type="button" onClick={onRequireAuth}>Sign in</button></p>}
@@ -299,11 +319,11 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                   <span className="feed-avatar"><UserRound size={19} /></span>
                   <div className="feed-post-author"><strong>{author}</strong><small>{new Date(post.created_at).toLocaleString()} · {post.visibility === 'public' ? 'Everyone' : 'Connections'}</small></div>
                   {post.moderation_status === 'review' && <span className="feed-review-label">Awaiting review</span>}
-                  {post.author_id === user?.id && <div className="feed-post-actions"><button type="button" onClick={() => { setEditingPostId(post.id); setEditDraft(post.body); setEditVisibility(post.visibility === 'connections' ? 'connections' : 'public'); }}>Edit</button><button type="button" onClick={() => void handleDeletePost(post.id)}>Delete</button></div>}
+                  {post.author_id === user?.id && <div className="feed-post-actions"><button type="button" disabled={savingEdit} onClick={() => { setEditingPostId(post.id); setEditDraft(post.body); setEditVisibility(post.visibility === 'connections' ? 'connections' : 'public'); }}>Edit</button><button type="button" onClick={() => void handleDeletePost(post.id)}>Delete</button></div>}
                 </div>
                 {editingPostId === post.id ? (
                   <form className="feed-edit-form" onSubmit={(event) => void handleSaveEdit(event, post.id)}>
-                    <textarea value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={5000} rows={4} disabled={savingEdit} />
+                    <textarea value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={5000} rows={4} />
                     <div><select value={editVisibility} onChange={(event) => setEditVisibility(event.target.value as 'public' | 'connections')} disabled={savingEdit}><option value="public">Everyone</option><option value="connections">My connections</option></select><button className="button button-primary" type="submit" disabled={savingEdit || !editDraft.trim()}>{savingEdit ? 'Checking…' : 'Save edit'}</button><button className="button button-outline" type="button" onClick={() => setEditingPostId(null)} disabled={savingEdit}>Cancel</button></div>
                   </form>
                 ) : <p className="feed-post-body">{post.body}</p>}
