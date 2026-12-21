@@ -198,3 +198,15 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Kept typography, component structure, routes, spacing, interaction behavior, feed, welcome gallery, authentication and data contracts unchanged.
 - This is the first global token pass, not a claim that every hard-coded legacy color on every page has been fully normalized. Continue page-by-page after owner visual checks.
 - No database/schema/storage changes.
+
+## My Profile rebuild — 2026-12-21
+
+- Integrated the My Profile view into `work/initial-source-import`; the feature branch remains separate and has not been merged.
+- Rebuilt the profile screen in `src/components/ProfileView.tsx` using the existing profile, interests, connections, post, reaction, comment, and Storage contracts.
+- Profile completion remains separate from email/password authentication. The unauthenticated profile view offers sign-in without changing the registration form.
+- The avatar remains centered over the cover and is explicitly excluded from hover scaling. Profile layout has dedicated responsive tablet/mobile breakpoints.
+- Profile post publishing uses the current idempotent `createPost` contract (including the request ID and optional compressed WebP image); it does not use the older feature-branch text-only helper.
+- Comments continue through `moderate-comment`; posts continue through `create-post`. No schema, RLS, Storage bucket, Edge Function, or secret changes were made.
+- Profile visibility is described accurately: avatar and cover image URLs still use the existing public Storage buckets and are not made private by the profile visibility selector.
+- Added only profile-specific API helpers and CSS selectors. Existing FeedView and its image/idempotency workflow were not replaced.
+- Corrected the generated Supabase RPC type map to include the already-deployed `get_post_impression_counts` function used by the current API helper. This resolves the existing TypeScript type mismatch without changing the RPC or database.
