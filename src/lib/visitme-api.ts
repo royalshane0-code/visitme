@@ -275,3 +275,16 @@ export async function getPublicProfileImage(path: string | null, kind: 'avatar' 
   const bucket = kind === 'avatar' ? 'avatars' : 'profile-covers';
   return requireSupabase().storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
+
+
+export async function getPostReactions(postIds: string[]) {
+  if (!postIds.length) return [];
+  const { data, error } = await requireSupabase().from('post_reactions').select('post_id,user_id,reaction').in('post_id', postIds);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function removePostReaction(postId: string, userId: string) {
+  const { error } = await requireSupabase().from('post_reactions').delete().eq('post_id', postId).eq('user_id', userId);
+  if (error) throw error;
+}
