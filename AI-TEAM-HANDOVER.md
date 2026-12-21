@@ -333,3 +333,10 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - On narrow phones, retained the proportional 100% auto photo fit and moved the image down 18px to add headroom at the top. Desktop/tablet framing rules remain unchanged.
 - The topbar and page layout remain above both background layers; no feed, navigation, authentication, API, database, Storage or Edge Function behavior changed.
 - CSS commit: 8280f8592d1bcc42de4cf017cdf9a2b61a780791. CI and Render deployment verification pending; inspect phone and desktop screenshots after build.
+
+
+## 2026-12-21 — Small-phone background headroom follow-up
+- Owner clarified that on phones the background subjects' heads and upper bodies were hidden, leaving only the lower chest area visible; desktop framing was already correct.
+- Changed only the existing narrow-phone portrait override in `src/index.css`: kept `background-size: 100% auto` and moved the photo from `background-position: center 18px` to `center 82px`. This places the top of the photo below the 78px sticky topbar so faces and upper bodies can be seen instead of sitting behind the opaque header.
+- Desktop/tablet focal positions, full-viewport warm overlay, requested 40% / 44% transparency, image asset, and all application functionality remain unchanged.
+- CSS commit: 24ed02687425941e7fb9f2d1872a81c97a4e76b7. CI and Render deployment verification pending; check a narrow phone screenshot and confirm desktop remains unchanged.
