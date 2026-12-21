@@ -386,32 +386,6 @@ export async function getPostImpressionCounts(postIds: string[]) {
   return data ?? [];
 }
 
-
-export async function getPublicProfileImage(path: string | null, kind: 'avatar' | 'cover' = 'avatar') {
-  if (!path) return null;
-  const bucket = kind === 'avatar' ? 'avatars' : 'profile-covers';
-  return requireSupabase().storage.from(bucket).getPublicUrl(path).data.publicUrl;
-}
-
-export async function getPostReactions(postIds: string[]) {
-  if (!postIds.length) return [];
-  const { data, error } = await requireSupabase()
-    .from('post_reactions')
-    .select('post_id,user_id,reaction')
-    .in('post_id', postIds);
-  if (error) throw error;
-  return data ?? [];
-}
-
-export async function removePostReaction(postId: string, userId: string) {
-  const { error } = await requireSupabase()
-    .from('post_reactions')
-    .delete()
-    .eq('post_id', postId)
-    .eq('user_id', userId);
-  if (error) throw error;
-}
-
 export async function getProfilePosts(userId: string, limit = 50): Promise<FeedPost[]> {
   const safeLimit = Math.min(Math.max(limit, 1), 50);
   const client = requireSupabase();
@@ -438,21 +412,6 @@ export async function getProfilePosts(userId: string, limit = 50): Promise<FeedP
     ...post,
     media: mediaWithUrls.filter((media) => media?.post_id === post.id) as FeedPost['media'],
   }));
-}
-
-export async function deletePost(postId: string) {
-  const client = requireSupabase();
-  const { data: media, error: mediaError } = await client.from('post_media')
-    .select('object_path')
-    .eq('post_id', postId);
-  if (mediaError) throw mediaError;
-  const { error } = await client.from('posts').delete().eq('id', postId);
-  if (error) throw error;
-  const paths = (media ?? []).map((item) => item.object_path);
-  if (paths.length) {
-    const { error: cleanupError } = await client.storage.from('post-media').remove(paths);
-    if (cleanupError) throw new Error('Your post was deleted, but its photo cleanup needs attention.');
-  }
 }
 
 export async function getMyProfileInterests(profileId: string): Promise<string[]> {
