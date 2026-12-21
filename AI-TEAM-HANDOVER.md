@@ -183,3 +183,10 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Images use descriptive alt text, lazy loading and responsive layouts; reduced-motion preference is respected.
 - Existing hero/background treatment, destination showcase, feed, navigation, authentication, database and `main` were not changed.
 - Validation note: source was inspected against the active branch before this targeted change. A local install/build was not run in this environment; rely on the branch's CI/Render build result before treating it as production-verified.
+
+
+## 2026-12-21 — Welcome hero visual refinement
+- Refined only the Home welcome hero's scoped styling in `src/index.css` to align with the approved VISITME palette: turquoise/cyan primary action, ocean/navy headings, slate body text, and soft sky/frosted-white surface.
+- Preserved hero copy, CTA destinations, image source, dimensions, responsive layout, existing background treatment, and all app functionality.
+- No global tokens, navigation, feed, showcase, authentication, database, or production data changed.
+- Render auto-deploy status is recorded after the commit; visual verification on phone and desktop remains with the owner.
