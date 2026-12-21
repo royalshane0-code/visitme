@@ -312,3 +312,9 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Updated the single authoritative app-shell background gradient in `src/index.css` to `rgba(139,91,52,.60)` and `rgba(177,125,76,.56)`. This means 40% transparent on the first side and 44% transparent on the second side (60% and 56% opacity respectively).
 - Kept the existing background image, responsive focal positioning, sizing, and all app functionality unchanged.
 - CSS commit: `c5e213cd3a3a7a3c55a114f93346d39e99940efd`. CI and Render deployment pending.
+
+
+## 2026-12-21 — Reduce background zoom on small phones
+- Updated the existing small-phone portrait media query in `src/index.css` to use `background-size: 100% auto` and `background-position: center top`. This fits the complete photo to the narrow viewport width rather than letting `cover` crop/zoom excessively.
+- Preserves image proportions, current warm overlay, image asset, larger-device framing, and all app functionality.
+- CSS commit: `6e29cf03eeaeb43214daa0d7c86be3506ffe8dc6`. CI and Render deployment pending.
