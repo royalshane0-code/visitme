@@ -573,6 +573,7 @@ export type Database = {
           place_id: string | null
           updated_at: string
           visibility: string
+          client_request_id: string | null
           moderation_status: string
           moderation_categories: string[]
           moderation_score: number | null
@@ -593,6 +594,7 @@ export type Database = {
           place_id?: string | null
           updated_at?: string
           visibility?: string
+          client_request_id?: string | null
           moderation_status?: string
           moderation_categories?: string[]
           moderation_score?: number | null
@@ -612,6 +614,7 @@ export type Database = {
           place_id?: string | null
           updated_at?: string
           visibility?: string
+          client_request_id?: string | null
         }
         Relationships: [
           {
