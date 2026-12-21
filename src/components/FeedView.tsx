@@ -3,6 +3,7 @@ import { MessageCircle, RefreshCw, Send, ShieldCheck, UserRound, ImagePlus, Spar
 import {
   addComment,
   createPost,
+  compressPostImage,
   getFeed,
   getPostComments,
   getPostReactions,
@@ -27,6 +28,9 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   const [activeReplyTo, setActiveReplyTo] = useState<string | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [body, setBody] = useState('');
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [compressingImage, setCompressingImage] = useState(false);
   const [visibility, setVisibility] = useState<'public' | 'connections'>('public');
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -67,6 +71,13 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     void refreshFeed();
   }, [refreshFeed]);
 
+  useEffect(() => {
+    if (!selectedImage) { setImagePreview(null); return; }
+    const url = URL.createObjectURL(selectedImage);
+    setImagePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedImage]);
+
   const handleCreatePost = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const cleanBody = body.trim();
@@ -75,7 +86,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       return;
     }
     if (!cleanBody) {
-      setErrorMessage('Write something before publishing your post.');
+      setErrorMessage('Add a caption so your share can be safety checked.');
       return;
     }
     setPosting(true);
@@ -87,8 +98,10 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
         visibility,
         place_id: null,
         group_id: null,
+        image: selectedImage,
       });
       setBody('');
+      setSelectedImage(null);
       await refreshFeed(true);
       onShowToast(result.moderation_status === 'review'
         ? 'Your post is saved privately while it awaits review.'
@@ -168,9 +181,29 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
           placeholder={user ? "What's on your mind? Write a thought or share a moment…" : 'Sign in to share a post…'}
           maxLength={5000}
           rows={4}
-          disabled={!user || posting}
+          disabled={!user || posting || compressingImage}
         />
-        <div className="feed-smart-hint"><ImagePlus size={16} /><span>Photo sharing is being prepared with a strict 1 MB storage limit. Text sharing is ready in this composer.</span></div>
+        <div className="feed-image-tools">
+          <label className="feed-image-picker">
+            <ImagePlus size={16} /> {compressingImage ? 'Preparing image…' : selectedImage ? 'Change photo' : 'Add a photo'}
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={!user || posting || compressingImage} onChange={async (event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (!file) return;
+              setCompressingImage(true);
+              setErrorMessage('');
+              try {
+                const compressed = await compressPostImage(file);
+                setSelectedImage(compressed);
+                onShowToast(`Photo prepared: ${(compressed.size / 1024).toFixed(0)} KB (maximum 1 MB).`);
+              } catch (error) {
+                setErrorMessage(error instanceof Error ? error.message : 'This image could not be prepared.');
+              } finally { setCompressingImage(false); }
+            }} />
+          </label>
+          <span className="feed-image-limit">WebP · Maximum 1 MB · compressed before upload</span>
+        </div>
+        {imagePreview && <div className="feed-image-preview"><img src={imagePreview} alt="Selected post preview" /><div><strong>{selectedImage?.name}</strong><small>{((selectedImage?.size ?? 0) / 1024).toFixed(0)} KB</small></div><button type="button" className="feed-image-remove" onClick={() => setSelectedImage(null)} aria-label="Remove selected photo">Remove</button></div>}
         <div className="feed-composer-footer">
           <div className="feed-composer-options">
             <label htmlFor="feed-visibility">Who can see this?</label>
@@ -180,7 +213,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
             </select>
             <span className="feed-character-count">{body.trim() ? body.trim().split(/\s+/).length : 0} words · {body.length}/5000</span>
           </div>
-          <button className="button button-primary" type="submit" disabled={!user || posting || !body.trim()}>
+          <button className="button button-primary" type="submit" disabled={!user || posting || compressingImage || !body.trim()}>
             <Send size={15} /> {posting ? 'Checking…' : 'Share with VISITME'}
           </button>
         </div>
@@ -210,6 +243,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                   {post.moderation_status === 'review' && <span className="feed-review-label">Awaiting review</span>}
                 </div>
                 <p className="feed-post-body">{post.body}</p>
+                {post.media?.filter((media) => media.media_type === 'image').map((media) => <img className="feed-post-image" key={media.id} src={media.signed_url} alt={media.alt_text || 'Photo shared with the community'} loading="lazy" />)}
                 <div className="feed-post-footer">
                   <button className={reactions.some((item) => item.post_id === post.id && item.user_id === user?.id) ? 'feed-like-button is-liked' : 'feed-like-button'} type="button" onClick={() => void handleToggleLike(post.id)} aria-pressed={reactions.some((item) => item.post_id === post.id && item.user_id === user?.id)}>
                     <span aria-hidden="true">♥</span> {reactions.filter((item) => item.post_id === post.id && item.reaction === 'like').length} likes
