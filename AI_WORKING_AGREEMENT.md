@@ -77,6 +77,21 @@ VISITME is a safety-first social discovery product. Repository product and safet
 - Treat auth, age assurance, guardian relationships, private media, reports/blocks, messaging, and in-person meeting workflows as high-risk: require additional security review and tests.
 - Never call a safety feature production-ready based only on a UI prototype.
 
+### Comment and user-generated content protection — mandatory
+
+- Check every comment on the trusted server side **before it becomes visible to other users**. A client-side warning or post-publication report is not an adequate publication safeguard.
+- Block comments that contain credible threats, targeted harassment, bullying, hate or demeaning abuse, obscene or sexually explicit material, grooming or sexual exploitation content, or other content prohibited by the product's safety policy.
+- Design detection for multilingual content and common evasion patterns, including spelling variations, transliteration, code-switching, deliberate misspellings, spacing, symbols, and attempts to disguise prohibited terms. Do not assume English-only keyword lists are sufficient.
+- Combine context-aware automated classification with deterministic policy checks and abuse-pattern/rate signals where appropriate. Do not rely on a single keyword list or a single model score.
+- Use clear moderation outcomes: **allow** only when the content meets policy; **block** when prohibited content is detected; and **hold for review** when confidence is insufficient or context is ambiguous. Uncertain content must not be published while awaiting review.
+- Enforce the decision in trusted server-side code or database-backed controls. Prevent direct API, alternate-client, replay, or modified-request paths from bypassing moderation. Apply authorization and rate limits independently of the user interface.
+- Give users a clear, respectful explanation when a comment is blocked or held, without exposing sensitive detection rules that would make evasion easier.
+- Provide reporting, moderator queues, audit trails, appropriate escalation, and proportionate enforcement. Protect reporters and affected users from retaliation and unnecessary exposure of report details.
+- Provide a practical route to human review and appeal, especially for disputed blocks and false positives. Record moderation reasons and outcomes, restrict access to sensitive review data, and retain only what is necessary under the product's privacy policy.
+- Test with representative benign and harmful examples across supported languages, dialects, code-switching, misspellings, and adversarial bypass attempts. Include both allowed and denied cases, and verify that blocked/held content never appears in feeds, notifications, search, or other downstream surfaces.
+- Treat automated moderation as fallible. Monitor false positives and false negatives, support policy updates, and never claim perfect detection. Keep safety-sensitive publishing disabled until server-side enforcement, review operations, and bypass tests are implemented and verified.
+
+
 ## 7. Verification and quality gates
 
 Use scripts that actually exist in package.json; do not invent commands. Documented checks include:
