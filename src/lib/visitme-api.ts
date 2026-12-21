@@ -379,9 +379,9 @@ export async function recordPostImpression(postId: string) {
   if (error) throw error;
 }
 
-export async function getMyPostImpressionCounts(postIds: string[]) {
+export async function getPostImpressionCounts(postIds: string[]) {
   if (!postIds.length) return [];
-  const { data, error } = await requireSupabase().rpc('get_my_post_impression_counts', { _post_ids: postIds });
+  const { data, error } = await requireSupabase().rpc('get_post_impression_counts', { _post_ids: postIds });
   if (error) throw error;
   return data ?? [];
 }
