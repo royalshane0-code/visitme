@@ -155,7 +155,7 @@ export function ProfileView({ userId, email, onShowToast }: Props) {
     if (!composer.trim() && !postImage) { onShowToast('Write something or attach a photo first.'); return; }
     setPosting(true);
     try {
-      const post = await createPost({ body: composer.trim() || 'Shared a photo', category: 'personal', visibility: postVisibility, place_id: null, group_id: null });
+      const post = await createPost({ body: composer.trim() || 'Shared a photo', visibility: postVisibility });
       if (postImage) {
         try { await uploadPostMedia(userId, post.id, await compressProfilePhoto(postImage), 'Photo shared on VisitMe'); }
         catch (uploadError) { await deletePost(post.id); throw uploadError; }
