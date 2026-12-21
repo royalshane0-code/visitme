@@ -346,3 +346,15 @@ export async function deletePost(postId: string) {
   const { error } = await requireSupabase().from('posts').delete().eq('id', postId);
   if (error) throw error;
 }
+
+export async function recordPostImpression(postId: string) {
+  const { error } = await requireSupabase().rpc('record_post_impression', { _post_id: postId });
+  if (error) throw error;
+}
+
+export async function getMyPostImpressionCounts(postIds: string[]) {
+  if (!postIds.length) return [];
+  const { data, error } = await requireSupabase().rpc('get_my_post_impression_counts', { _post_ids: postIds });
+  if (error) throw error;
+  return data ?? [];
+}
