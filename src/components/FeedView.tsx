@@ -6,7 +6,7 @@ import {
   editPost,
   deletePost,
   recordPostImpression,
-  getMyPostImpressionCounts,
+  getPostImpressionCounts,
   compressPostImage,
   getFeed,
   getPostComments,
@@ -68,7 +68,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       const [nextComments, nextReactions, nextCounts] = await Promise.all([
         postIds.length ? getPostComments(postIds) : Promise.resolve([]),
         postIds.length ? getPostReactions(postIds) : Promise.resolve([]),
-        getMyPostImpressionCounts(postIds),
+        getPostImpressionCounts(postIds),
       ]);
       setComments(nextComments);
       setReactions(nextReactions);
@@ -348,7 +348,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                     <span aria-hidden="true">♥</span> {reactions.filter((item) => item.post_id === post.id && item.reaction === 'like').length} likes
                   </button>
                   <span><MessageCircle size={15} /> {postComments.length} {postComments.length === 1 ? 'comment' : 'comments'}</span>
-                  {post.author_id === user?.id && <span className="feed-impression-count" title="Unique signed-in members who viewed at least half of this post. Your own views are not counted."><Eye size={14} /> {impressionCounts[post.id] ?? 0} unique views</span>}
+                  {<span className="feed-impression-count" title="Unique signed-in members who viewed at least half of this post. Your own views are not counted."><Eye size={14} /> {impressionCounts[post.id] ?? 0} unique views</span>}
                 </div>
                 <div className="feed-comments">
                   {postComments.filter((comment) => !comment.parent_comment_id).map((comment) => (
