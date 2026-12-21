@@ -111,7 +111,15 @@ Deno.serve(async (req: Request) => {
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  let anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  if (!anonKey) {
+    try {
+      const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}");
+      anonKey = publishableKeys.default ?? Object.values(publishableKeys)[0] as string | undefined;
+    } catch {
+      anonKey = undefined;
+    }
+  }
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const openAiKey = Deno.env.get("OPENAI_API_KEY");
 
@@ -191,16 +199,14 @@ Deno.serve(async (req: Request) => {
     }
 
     const since = new Date(Date.now() - RATE_LIMIT_WINDOW_MINUTES * 60_000).toISOString();
-    const { count, error: rateError } = await admin
-      .schema("private")
-      .from("comment_moderation_events")
-      .select("id", { count: "exact", head: true })
-      .eq("actor_id", user.id)
-      .gte("created_at", since);
-    if (rateError) {
+    const { data: recentCount, error: rateError } = await admin.rpc("get_comment_moderation_count", {
+      _actor_id: user.id,
+      _since: since,
+    });
+    if (rateError || typeof recentCount !== "number") {
       return respond(origin, { error: "Comment protection could not verify the rate limit. Please retry shortly." }, 503);
     }
-    if ((count ?? 0) >= RATE_LIMIT_MAX) {
+    if (recentCount >= RATE_LIMIT_MAX) {
       return respond(origin, { error: "You have submitted comments too quickly. Please wait a few minutes." }, 429);
     }
 
@@ -246,23 +252,18 @@ Deno.serve(async (req: Request) => {
     }
 
     // Record the decision without storing rejected raw text in the audit log.
-    const { data: event, error: auditError } = await admin
-      .schema("private")
-      .from("comment_moderation_events")
-      .insert({
-        post_id: postId,
-        actor_id: user.id,
-        decision,
-        categories,
-        score,
-        provider,
-        model,
-        ruleset_version: RULESET_VERSION,
-        reason,
-      })
-      .select("id")
-      .single();
-    if (auditError || !event) {
+    const { data: eventId, error: auditError } = await admin.rpc("record_comment_moderation_event", {
+      _post_id: postId,
+      _actor_id: user.id,
+      _decision: decision,
+      _categories: categories,
+      _score: score,
+      _provider: provider,
+      _model: model,
+      _ruleset_version: RULESET_VERSION,
+      _reason: reason,
+    });
+    if (auditError || typeof eventId !== "string") {
       return respond(origin, { error: "Comment protection could not record its safety decision. Your comment has not been published." }, 503);
     }
 
@@ -296,9 +297,14 @@ Deno.serve(async (req: Request) => {
       return respond(origin, { error: "The comment could not be saved. Nothing has been published." }, 500);
     }
 
-    await admin.schema("private").from("comment_moderation_events")
-      .update({ comment_id: write.data.id })
-      .eq("id", event.id);
+    const { error: linkError } = await admin.rpc("link_comment_moderation_event", {
+      _event_id: eventId,
+      _comment_id: write.data.id,
+    });
+    if (linkError) {
+      // The comment's moderation decision is still enforced. The event exists
+      // even if linking the resulting comment ID needs later reconciliation.
+    }
 
     if (decision === "review") {
       return respond(origin, {
