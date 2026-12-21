@@ -88,16 +88,31 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   useEffect(() => {
     if (!user || !posts.length) return;
     const seen = new Set<string>();
+    const pending = new Set<string>();
+    // Long feed cards can be taller than the screen. Requiring 50% of the
+    // entire card to be visible would make an impression impossible to record.
+    // Count only after a meaningful visible area: 160px, or half of a short card.
+    const thresholds = Array.from({ length: 21 }, (_, index) => index / 20);
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (!entry.isIntersecting || entry.intersectionRatio < 0.5) return;
+        if (!entry.isIntersecting) return;
+        const visibleHeight = entry.intersectionRect.height;
+        const requiredHeight = Math.min(160, entry.boundingClientRect.height * 0.5);
+        if (visibleHeight < requiredHeight) return;
         const postId = (entry.target as HTMLElement).dataset.postId;
-        if (!postId || seen.has(postId)) return;
-        seen.add(postId);
-        observer.unobserve(entry.target);
-        void recordPostImpression(postId).catch(() => undefined);
+        if (!postId || seen.has(postId) || pending.has(postId)) return;
+        pending.add(postId);
+        void recordPostImpression(postId)
+          .then(() => {
+            seen.add(postId);
+            observer.unobserve(entry.target);
+          })
+          .catch((error) => {
+            console.warn('VISITME could not record this post view:', error);
+          })
+          .finally(() => pending.delete(postId));
       });
-    }, { threshold: 0.5 });
+    }, { threshold: thresholds });
     document.querySelectorAll<HTMLElement>('.feed-post-card[data-post-id]').forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, [posts, user]);
