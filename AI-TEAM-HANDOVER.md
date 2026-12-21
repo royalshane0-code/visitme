@@ -248,3 +248,12 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Render production service `srv-dcju3a56e07s73e7pnbg` reports deploy `dep-dckkid7gffes73a0nnjg` for this commit as `live`.
 - Connected browser inspection confirms the live page contains the Community heading, Smart Share composer, image upload, audience selector and existing posts/comments; this is a DOM/content check, not a pixel-by-pixel screenshot comparison against the supplied guide.
 - CSS-only visual scope remains unchanged; no database, Storage, Edge Function, authentication or post workflow changes. Owner visual comparison on their own devices remains the final subjective sign-off.
+
+
+## 2026-12-21 — Responsive and orientation adaptation pass
+- Updated only `src/index.css` with a responsive override layer for large desktop displays, compact laptops, tablets, small phones and landscape phones.
+- Added viewport-height fallbacks (`100vh`, `100svh`, `100dvh`), horizontal overflow protection, flexible topbar sizing, constrained media/form controls, responsive grid reflow, safe-area insets and touch interaction tuning.
+- Added explicit `orientation: landscape` rules for short phone screens. CSS media queries automatically recalculate on device rotation; no reload or orientation lock is required.
+- Portrait remains the natural default; the same layout reflows when the viewport rotates to landscape and returns when rotated back.
+- Preserved the approved VISITME Community reference styling and all component behavior, routes, feed/auth/profile functions, APIs, database, Storage and Edge Functions. CSS-only.
+- Commit: `556b316c9b75f16697076a2180da40325c6102a6`. CI and Render deployment are pending. Automated checks should cover desktop, tablet, narrow phone, and landscape phone sizes; real-device rotation and touch testing remain recommended.
