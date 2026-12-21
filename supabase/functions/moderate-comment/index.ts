@@ -319,7 +319,7 @@ Deno.serve(async (req: Request) => {
       comment: write.data,
       message: "Your comment has been checked and published.",
     });
-  } catch (_error) {
+  } catch {
     // Never echo raw input or provider error details to the client or logs.
     return respond(origin, { error: "Comment protection encountered a temporary error. Your comment has not been published." }, 503);
   }
