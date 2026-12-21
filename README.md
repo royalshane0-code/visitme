@@ -4,29 +4,30 @@
 
 VISITME is a friendly, safety-first social discovery experience for finding people, places and shared interests. This repository currently contains the responsive Stage 1 application foundation.
 
+> **AI/team coordination:** Before changing shared features, read [AI-TEAM-HANDOVER.md](./AI-TEAM-HANDOVER.md). It records the current implementation, shared files, production database/Edge Function contracts, security boundaries, testing notes and the required coordination process. This handover is the current implementation reference; older setup notes below may describe the initial demo baseline.
+
 ## Current status
 
-### Operational in demo mode
+This repository has progressed beyond the initial demo baseline. The current working branch includes connected Supabase authentication, a production-backed Home feed, server-protected post/comment workflows and unique post views. See [AI-TEAM-HANDOVER.md](./AI-TEAM-HANDOVER.md) for the precise current feature map and safety contracts.
 
-- Responsive Home, People, Places and Connections areas
-- VISITME visual identity using the supplied brand mark
-- Desktop sidebar, mobile navigation and compact-screen layouts
-- Search across sample people and places
-- Interest and place-type filters
-- Demo connection and saved-place interactions
-- Notification, account and safety feedback states
-- Accessible focus treatment, readable contrast and reduced-motion support
+### Connected and implemented
 
-### Not connected yet
+- Supabase email/password authentication and persistent sessions
+- Home-integrated feed with text and compressed image posts
+- Server-side post publishing/edit moderation and idempotent retry protection
+- Likes, comments and threaded replies through protected workflows
+- Moderation-backed comment/post submission and private audit records
+- Unique post views, visible to signed-in members who can access each post
+- Private post-media storage and signed delivery for visible posts
+- Responsive Home, People, Places and Connections areas, with some discovery/profile workflows still being developed
 
-- Supabase Authentication and persistent sessions
-- Real profile creation and editing
-- Guardian-linked child accounts and age verification
-- Database-backed connections, visits, reports and blocks
-- Private media storage and moderation workflows
-- Verified place data or maps
+### Still requires implementation or end-to-end verification
 
-Sample interactions are intentionally local to the browser session and are not presented as saved production data.
+- Complete database-backed profile, connection, group, visit, report and block workflows across every screen
+- Full messaging and group experience testing with multiple real accounts
+- Guardian-linked child accounts and age verification, if retained in final product scope
+- Verified place data, maps and any external place-provider integration
+- Full end-to-end responsive testing across a range of real phones and tablets
 
 ## Getting started
 
