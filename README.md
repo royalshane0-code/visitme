@@ -56,4 +56,4 @@ Member discovery, connection workflows, group membership, messaging invitations 
 
 The first release keeps the primary navigation deliberately small: Home, People, Places and Connections. Visit requests will be introduced as a controlled workflow with approval and safety states rather than unrestricted meeting or messaging.
 
-See the supporting documents for product scope, architecture, database planning, safety decisions, testing and deployment preparation.
+See the supporting documents for product scope, architecture, database planning, safety decisions, testing and deployment preparation. Contributors and AI coding agents must also read [docs/TEAM_HANDOFF.md](docs/TEAM_HANDOFF.md) before changing profile, feed, navigation, shared API helpers, or related backend contracts.
