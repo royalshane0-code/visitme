@@ -99,14 +99,48 @@ export async function createPost(input: Pick<TablesInsert<'posts'>, 'author_id' 
   return data;
 }
 
-export async function addComment(input: Pick<TablesInsert<'comments'>, 'post_id' | 'author_id' | 'body' | 'parent_comment_id'>) {
-  const { data, error } = await requireSupabase()
-    .from('comments')
-    .insert(input)
-    .select()
-    .single();
+export async function addComment(input: Pick<TablesInsert<'comments'>, 'post_id' | 'body' | 'parent_comment_id'>) {
+  const { data, error } = await requireSupabase().functions.invoke('moderate-comment', {
+    body: {
+      mode: 'create',
+      post_id: input.post_id,
+      body: input.body,
+      parent_comment_id: input.parent_comment_id ?? null,
+    },
+  });
   if (error) throw error;
-  return data;
+  if (data?.decision === 'warn') {
+    throw new Error(data.message || 'Please review and rephrase your comment before posting.');
+  }
+  if (!data?.comment) {
+    throw new Error(data?.message || 'Your comment could not be submitted.');
+  }
+  return data.comment;
+}
+
+export async function editComment(input: {
+  commentId: string;
+  postId: string;
+  body: string;
+  parentCommentId?: string | null;
+}) {
+  const { data, error } = await requireSupabase().functions.invoke('moderate-comment', {
+    body: {
+      mode: 'edit',
+      comment_id: input.commentId,
+      post_id: input.postId,
+      body: input.body,
+      parent_comment_id: input.parentCommentId ?? null,
+    },
+  });
+  if (error) throw error;
+  if (data?.decision === 'warn') {
+    throw new Error(data.message || 'Please review and rephrase your comment before saving.');
+  }
+  if (!data?.comment) {
+    throw new Error(data?.message || 'Your comment could not be saved.');
+  }
+  return data.comment;
 }
 
 export async function reactToPost(input: TablesInsert<'post_reactions'>) {
