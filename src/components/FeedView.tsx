@@ -115,7 +115,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   };
   const handleAddComment = async (event: FormEvent<HTMLFormElement>, postId: string, parentCommentId: string | null = null) => {
     event.preventDefault();
-    const cleanBody = (commentDrafts[postId] ?? '').trim();
+    const cleanBody = (parentCommentId ? replyDrafts[parentCommentId] : commentDrafts[postId] ?? '').trim();
     if (!user) {
       onRequireAuth();
       return;
