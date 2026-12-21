@@ -32,8 +32,9 @@
 - Loads the signed-in member's posts and associated media.
 - Creates posts through the existing `create-post` Edge Function.
 - Optional image attachment upload to `post-media`; profile photo uploads are compressed before upload.
-- Likes/reactions use the existing `post_reactions` table.
-- Comments are submitted through the existing `moderate-comment` Edge Function.
+- Likes/reactions use the existing `post_reactions` table. Engagement controls are withheld while a post is awaiting review.
+- Comments are submitted through the existing `moderate-comment` Edge Function. Pending-review comments are clearly marked as visible only to their author, and the profile composer prevents duplicate comment submissions while moderation is running.
+- Post and comment moderation outcomes are reflected in the UI; posts/comments held for review are not presented as published.
 - The owner can delete their own post; the helper also attempts to remove associated Storage objects.
 - Comments are loaded on demand when a post's comments panel is opened.
 
@@ -112,6 +113,7 @@ The profile editor only saves interest names that already exist in the `interest
 
 - **Profile Page feature branch:** added My Profile navigation, profile editor and media, interests, profile timeline, reactions, moderated comments, and owner post deletion.
 - **CI contract fixes:** aligned FeedView and ProfileView post creation calls with the `body` + `visibility` Edge Function contract.
+- **Profile moderation UX hardening:** show private-review states, suppress engagement controls for held posts, prevent duplicate comment submissions, align the comment length limit with the Edge Function, and revoke temporary post-image preview URLs when replaced or cleared.
 
 ---
 
