@@ -91,3 +91,5 @@
 .feed-edit-form textarea { width: 100%; min-height: 100px; padding: 12px; border: 1px solid var(--neutral-200); border-radius: 10px; font: inherit; resize: vertical; }
 .feed-edit-form > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .feed-edit-form select { min-height: 34px; padding: 0 9px; border: 1px solid var(--neutral-200); border-radius: 8px; background: white; font-size: 11px; }
+
+.feed-impression-count { display: inline-flex; align-items: center; gap: 5px; color: var(--neutral-500); }
