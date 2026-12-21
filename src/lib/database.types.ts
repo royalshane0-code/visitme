@@ -23,6 +23,14 @@ export type Database = {
           parent_comment_id: string | null
           post_id: string
           updated_at: string
+          moderation_status: string
+          moderation_categories: string[]
+          moderation_score: number | null
+          moderation_provider: string | null
+          moderation_model: string | null
+          moderation_ruleset_version: string | null
+          moderation_reason: string | null
+          moderated_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -33,6 +41,14 @@ export type Database = {
           parent_comment_id?: string | null
           post_id: string
           updated_at?: string
+          moderation_status?: string
+          moderation_categories?: string[]
+          moderation_score?: number | null
+          moderation_provider?: string | null
+          moderation_model?: string | null
+          moderation_ruleset_version?: string | null
+          moderation_reason?: string | null
+          moderated_at?: string | null
         }
         Update: {
           author_id?: string
@@ -42,6 +58,14 @@ export type Database = {
           parent_comment_id?: string | null
           post_id?: string
           updated_at?: string
+          moderation_status?: string
+          moderation_categories?: string[]
+          moderation_score?: number | null
+          moderation_provider?: string | null
+          moderation_model?: string | null
+          moderation_ruleset_version?: string | null
+          moderation_reason?: string | null
+          moderated_at?: string | null
         }
         Relationships: [
           {
