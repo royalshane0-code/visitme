@@ -264,3 +264,10 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Used a single CSS gradient layer over the existing image. No image edits, duplicate assets, blur filters, additional network requests, JavaScript, component logic, routes, feed behavior, authentication, APIs, database, Storage or Edge Functions were changed.
 - The overlay is a lightweight composited CSS background and inherits the existing responsive/orientation behavior; the same treatment applies across screen sizes.
 - Commit: 05d6e2895f1ad32cdd2ae4460e3f63da5ef3c091. CI and Render deployment verification pending; check desktop, tablet, phone and landscape after deployment.
+
+
+## 2026-12-21 — Background scaling correction
+- Owner reported that the background photograph appeared badly stretched/zoomed across device sizes. The earlier page-container background sizing allowed the image's visual scale/crop to vary with the growing feed height.
+- Moved the image and warm-brown overlay to a single fixed viewport pseudo-element behind app content. The image keeps its intrinsic aspect ratio under `background-size: cover`; only proportional cropping is used to fill each viewport, never independent horizontal/vertical stretching.
+- Kept the original `public/BACKGROUND IMAGE.jpg`, the lightweight warm overlay, and CSS-only implementation. No new asset requests, blur, JavaScript, app logic, data, authentication or API changes.
+- Verify desktop, tablet, narrow phone and landscape screenshot outputs plus CI and Render deployment before declaring complete. Real-device review remains recommended.
