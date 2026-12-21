@@ -851,7 +851,12 @@ body { overflow-x: clip; }
   .app-shell::before { background-position: center calc(16% + clamp(48px, 9vh, 76px)); }
 }
 @media (max-width: 510px) {
-  .app-shell::before { background-position: center calc(16% + clamp(46px, 8vh, 66px)); }
+  .app-shell::before {
+    /* On narrow portrait screens, fit the whole photo to the viewport width
+       instead of letting cover zoom deeply into the image. */
+    background-size: 100% auto;
+    background-position: center top;
+  }
 }
 @media (max-width: 900px) and (orientation: landscape) {
   .app-shell::before { background-position: center calc(16% + clamp(42px, 12vh, 64px)); }
