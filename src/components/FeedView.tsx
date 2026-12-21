@@ -83,10 +83,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     try {
       const result = await createPost({
         body: cleanBody,
-        category: 'general',
         visibility,
-        place_id: null,
-        group_id: null,
       });
       setBody('');
       await refreshFeed(true);
