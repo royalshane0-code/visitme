@@ -57,6 +57,7 @@ type Place = {
 
 const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'Home', icon: Home },
+  { id: 'profile', label: 'My Profile', icon: UserRound },
   { id: 'people', label: 'People', icon: Users },
   { id: 'places', label: 'Places', icon: Compass },
   { id: 'connections', label: 'Connections', icon: Heart },
