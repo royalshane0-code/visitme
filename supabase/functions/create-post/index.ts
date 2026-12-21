@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
     if (mediaPath) {
       const prefix = `${user.id}/staging/`;
       const filename = mediaPath.split("/").pop() ?? "";
-      if (!mediaPath.startsWith(prefix) || !/^[a-zA-Z0-9-]+\\.webp$/.test(filename)) {
+      if (!mediaPath.startsWith(prefix) || !/^[a-zA-Z0-9-]+\.webp$/.test(filename)) {
         return respond(origin, { error: "The selected image could not be verified." }, 400);
       }
       const { data: files, error: fileError } = await admin.storage.from("post-media").list(`${user.id}/staging`, { search: filename, limit: 2 });
