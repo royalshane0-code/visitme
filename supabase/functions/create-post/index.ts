@@ -103,12 +103,12 @@ Deno.serve(async (req: Request) => {
     }
 
     const since = new Date(Date.now() - RATE_LIMIT_WINDOW_MINUTES * 60_000).toISOString();
-    const { count, error: countError } = await admin.from("post_moderation_events")
-      .select("id", { count: "exact", head: true })
-      .eq("actor_id", user.id)
-      .gte("created_at", since);
-    if (countError || count === null) return respond(origin, { error: "Post protection could not verify the rate limit. Please retry." }, 503);
-    if (count >= RATE_LIMIT_MAX) return respond(origin, { error: "You have published too frequently. Please wait a few minutes." }, 429);
+    const { data: recentCount, error: countError } = await admin.rpc("get_post_moderation_count", {
+      _actor_id: user.id,
+      _since: since,
+    });
+    if (countError || typeof recentCount !== "number") return respond(origin, { error: "Post protection could not verify the rate limit. Please retry." }, 503);
+    if (recentCount >= RATE_LIMIT_MAX) return respond(origin, { error: "You have published too frequently. Please wait a few minutes." }, 429);
 
     let decision: "allow" | "warn" | "review" = "allow";
     let categories: string[] = [];
@@ -145,17 +145,17 @@ Deno.serve(async (req: Request) => {
       model = typeof moderationJson.model === "string" ? moderationJson.model : MODEL;
     }
 
-    const { data: event, error: eventError } = await admin.from("post_moderation_events").insert({
-      actor_id: user.id,
-      decision,
-      categories,
-      score,
-      provider,
-      model,
-      ruleset_version: RULESET_VERSION,
-      reason,
-    }).select("id").single();
-    if (eventError || !event) return respond(origin, { error: "Post protection could not record its safety decision. Your post has not been published." }, 503);
+    const { data: eventId, error: eventError } = await admin.rpc("record_post_moderation_event", {
+      _actor_id: user.id,
+      _decision: decision,
+      _categories: categories,
+      _score: score,
+      _provider: provider,
+      _model: model,
+      _ruleset_version: RULESET_VERSION,
+      _reason: reason,
+    });
+    if (eventError || typeof eventId !== "string") return respond(origin, { error: "Post protection could not record its safety decision. Your post has not been published." }, 503);
 
     if (decision === "warn") {
       return respond(origin, { decision, message: reason }, 200);
@@ -180,7 +180,10 @@ Deno.serve(async (req: Request) => {
 
     if (insertError || !post) return respond(origin, { error: "The post could not be saved. Nothing has been published." }, 500);
 
-    const { error: linkError } = await admin.from("post_moderation_events").update({ post_id: post.id }).eq("id", event.id);
+    const { error: linkError } = await admin.rpc("link_post_moderation_event", {
+      _event_id: eventId,
+      _post_id: post.id,
+    });
     if (linkError) {
       await admin.from("posts").delete().eq("id", post.id).eq("author_id", user.id);
       return respond(origin, { error: "Post protection could not finish its audit record. Nothing has been published." }, 503);

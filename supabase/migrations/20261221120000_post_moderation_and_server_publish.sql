@@ -82,3 +82,75 @@ DROP POLICY IF EXISTS posts_update_author ON public.posts;
 REVOKE INSERT, UPDATE ON TABLE public.posts FROM anon, authenticated;
 GRANT SELECT, DELETE ON TABLE public.posts TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.posts TO service_role;
+
+
+-- Expose narrowly scoped audit operations only to the Edge Function service role.
+CREATE OR REPLACE FUNCTION public.get_post_moderation_count(_actor_id uuid, _since timestamptz)
+RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  event_count bigint;
+BEGIN
+  IF current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'service_role required' USING ERRCODE = '42501';
+  END IF;
+  SELECT count(*) INTO event_count
+  FROM private.post_moderation_events
+  WHERE actor_id = _actor_id AND created_at >= _since;
+  RETURN event_count;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.record_post_moderation_event(
+  _actor_id uuid,
+  _decision text,
+  _categories text[],
+  _score numeric,
+  _provider text,
+  _model text,
+  _ruleset_version text,
+  _reason text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  new_event_id uuid;
+BEGIN
+  IF current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'service_role required' USING ERRCODE = '42501';
+  END IF;
+  INSERT INTO private.post_moderation_events
+    (actor_id, decision, categories, score, provider, model, ruleset_version, reason)
+  VALUES
+    (_actor_id, _decision, COALESCE(_categories, ARRAY[]::text[]), _score, _provider, _model, _ruleset_version, _reason)
+  RETURNING id INTO new_event_id;
+  RETURN new_event_id;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.link_post_moderation_event(_event_id uuid, _post_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF current_setting('request.jwt.claim.role', true) IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'service_role required' USING ERRCODE = '42501';
+  END IF;
+  UPDATE private.post_moderation_events SET post_id = _post_id WHERE id = _event_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_post_moderation_count(uuid, timestamptz) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.record_post_moderation_event(uuid, text, text[], numeric, text, text, text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.link_post_moderation_event(uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_post_moderation_count(uuid, timestamptz) TO service_role;
+GRANT EXECUTE ON FUNCTION public.record_post_moderation_event(uuid, text, text[], numeric, text, text, text, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.link_post_moderation_event(uuid, uuid) TO service_role;
