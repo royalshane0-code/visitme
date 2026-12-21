@@ -176,7 +176,7 @@ function App() {
   const renderView = () => {
     switch (activeView) {
       case 'profile':
-        return <ProfileView email={user?.email ?? null} onShowToast={showToast} />;
+        return <ProfileView userId={user?.id ?? null} email={user?.email ?? null} onShowToast={showToast} />;
       case 'people':
         return (
           <PeopleView
