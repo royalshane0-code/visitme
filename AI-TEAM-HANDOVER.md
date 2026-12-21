@@ -1,0 +1,176 @@
+# VISITME — AI Team Handover & Shared Implementation Notes
+
+**Last updated:** 21 December 2026  
+**Repository:** `royalshane0-code/visitme`  
+**Active working branch:** `work/initial-source-import`  
+**Production URL:** https://visitme-7sy3.onrender.com  
+**Supabase project ref:** `eoglvwystpfmvmcyxjgk` (eu-west-1)
+
+> **Read this before changing code, database objects, Edge Functions, or shared UI.** This document is the coordination point for every AI/team soldier working on VISITME. It records the implementation contracts and safety boundaries that prevent one worker from accidentally breaking another worker's feature.
+
+## 1. Working agreements — mandatory
+
+1. **Do not touch `main`.** Work on `work/initial-source-import` unless the project owner explicitly changes this instruction. Do not reset, merge, force-push, or rewrite `main`.
+2. **Inspect before editing.** Read this handover, inspect the current branch and the latest version of every file you plan to change, and check recent commits/deployments. The notes here are a map, not a substitute for the current source.
+3. **Preserve other workers' changes.** Do not replace whole files from an old snapshot, revert another worker's commit, or overwrite uncommitted work. Make the smallest targeted change. If two workers are editing the same component/API/migration, coordinate first.
+4. **One task at a time.** Keep changes scoped, test the affected workflow, and report exact files, migration names, commit SHA, and deployment status.
+5. **No paid services or spending.** The project is being built under a strict $0 policy. Do not add paid APIs, subscriptions, billing, or usage-based services without explicit owner approval. Do not ask the owner to paste secrets into chat.
+6. **Protect production data and security.** Never disable RLS, weaken authorization, expose service-role/secret keys, bypass moderation, or run destructive data/schema changes without a reviewed migration and explicit owner authorization.
+7. **Do not seed fake members or fake engagement.** Real account activity and real post metrics only.
+8. **Keep the established BASE V1 design and working behavior.** Do not redesign unrelated screens or alter routes/navigation unless the task asks for it.
+9. **Deploy only the intended branch.** Render's production service is configured to build from `work/initial-source-import`. Confirm the exact commit and deploy result; never assume a commit is live just because it was pushed.
+
+## 2. Product architecture at a glance
+
+- **Frontend:** React + TypeScript + Vite.
+- **UI:** `src/App.tsx`, feature components under `src/components/`, component styles alongside them.
+- **Data/API layer:** `src/lib/visitme-api.ts`; shared Supabase client in `src/lib/supabase.ts`; authentication context in `src/lib/AuthContext.tsx`.
+- **Database types:** `src/lib/database.types.ts`. Update when schema changes require new generated/manual types; inspect current conventions first.
+- **Backend:** Supabase Postgres with RLS, Storage, and Edge Functions.
+- **Production hosting:** Render static site `srv-dcju3a56e07s73e7pnbg`, https://visitme-7sy3.onrender.com.
+- **Supabase:** project `eoglvwystpfmvmcyxjgk`, region `eu-west-1`.
+- **Local development:** Vite normally runs at `http://localhost:5173`.
+
+The database contains core tables for profiles, interests, connections/blocks, places, posts/media/comments/reactions, groups/members, conversations/messages, notifications and reports. Verify the live schema before assuming a table or column is unchanged.
+
+## 3. Implemented systems and ownership map
+
+### A. Home and feed
+
+- The Home view renders `FeedView` before the existing discovery/showcase content. Feed is integrated into Home; do not add another primary navigation item for it without approval.
+- Main component: `src/components/FeedView.tsx`; styles: `src/components/FeedView.css`.
+- API functions: `src/lib/visitme-api.ts`.
+- Feed fetches visible posts, author display details, media signed URLs, comments, reactions and unique-view counts.
+- Keep Home discovery/showcase, People, Places and Connections intact when changing the feed.
+
+### B. Posts / Smart Share
+
+- Text posts and one-image posts share the same feed composer.
+- Posts require a caption; composer supports public or connections visibility.
+- Images are client-compressed to WebP, maximum 1600 px dimension and maximum 1 MiB (1,048,576 bytes), then stored in the private `post-media` bucket.
+- Image objects use the member's own staging path before the trusted `create-post` Edge Function validates and attaches them.
+- Create/edit moderation and publishing are handled by `supabase/functions/create-post/index.ts`; do not reintroduce direct browser writes that bypass this function.
+- Edit and delete are owner-only. Edits are re-moderated. Deletion removes related media where possible.
+- Publishing has a client request UUID and database uniqueness protection. The same request is reused for retries to prevent duplicate posts after network errors. Do not remove this idempotency contract.
+- On successful publish the composer clears immediately and secondary feed refresh runs in the background. Preserve this responsive behavior.
+
+### C. Comments and replies — protected workflow
+
+- Comment UI and threaded replies are in `FeedView.tsx`.
+- Comment create/edit goes through `supabase/functions/moderate-comment/index.ts`; direct authenticated insert/update to the comments table is intentionally blocked.
+- Moderation outcomes include allow, warn, review and block semantics; ambiguous/high-risk content is held for review rather than silently published.
+- Rate limiting and audit events are handled server-side. Raw rejected text is not written to the moderation audit.
+- Suspected child sexual exploitation text is screened locally and is not sent to the external moderation provider.
+- **Private messages are not sent to the comment/post moderation provider.**
+- The OpenAI moderation secret is configured as a Supabase Edge Function secret by the owner. Its value is not available to client code and must never be requested or committed.
+
+### D. Unique post views / impressions — current shared contract
+
+- UI is in `src/components/FeedView.tsx`; API is in `src/lib/visitme-api.ts`.
+- A view is recorded for a signed-in member when a meaningful portion of a post is visible: at least 160 px of the post card, or half of a shorter card.
+- The author's own view is excluded. A unique constraint on `(post_id, viewer_id)` means the same member contributes at most one view per post.
+- The feed displays **unique views** alongside likes and comments. The count is now visible to any signed-in member who is authorized to view that post, not just the author.
+- Post visibility remains enforced: public posts can be seen by signed-in members; connections-only posts require an accepted connection; group posts require active group membership. Do not make private post content or counts accessible to users who cannot view the post.
+- Count reads use `public.get_post_impression_counts(uuid[])`, which calls a private helper. The public wrapper is SECURITY DEFINER with a fixed empty search_path; the private helper is not executable by authenticated/anon directly. Do not expose the `post_impressions` table or grant direct table reads to the client.
+- Count visibility was added in migration `make_unique_post_views_visible_to_members`; private helper execution was tightened in `lock_down_public_post_view_count_rpc`.
+- The observer fix for long/tall cards was committed as `f6e2c94b6cfb5265e3fb2752a725149f6f8f5d81` (“Fix impressions for long feed posts”).
+- **Terminology:** “public views” here means visible to all signed-in members who can access the post. It does not mean exposing post metrics or private content to anonymous/unauthenticated visitors.
+
+### E. Authentication and profile basics
+
+- Supabase email/password sign-in and registration are connected.
+- Registration collects full name; the Auth profile trigger writes `profiles.display_name`.
+- Password show/hide eye control is included.
+- “Forgot password?” uses Supabase Auth reset flow. Do not add a Confirm Password field unless the owner changes the requirement.
+- Do not change profile privacy defaults or discovery rules without reviewing RLS and the product safety requirements.
+
+### F. Messaging security
+
+- Conversation membership and message RLS were hardened in:
+  - `20261221051210_secure_conversation_membership_and_messages_rls`
+  - `20261221051306_resolve_messaging_rls_policy_recursion`
+- Membership checks must be tied to the actual conversation; never use tautological self-comparisons such as `cm.conversation_id = cm.conversation_id`.
+- Only the conversation creator can create the initial membership rows; identity fields cannot be reassigned by ordinary members. Read receipts are limited to `last_read_at`.
+- Do not loosen conversation membership policies to “fix” a client query. Test cross-conversation access and arbitrary membership insertion when changing this area.
+
+## 4. Important production migrations already applied
+
+These are known completed migrations. Check Supabase migration history and live definitions before creating a duplicate or editing history.
+
+| Migration | Purpose |
+|---|---|
+| `20261221051210_secure_conversation_membership_and_messages_rls` | Harden conversation membership and message access |
+| `20261221051306_resolve_messaging_rls_policy_recursion` | Resolve messaging RLS recursion |
+| `20261221051645_comment_moderation_enforcement_foundation` | Comment moderation fields, audit table and protected write path |
+| `20261221051745_comment_moderation_service_role_audit_rpcs` | Service-role-only comment moderation audit RPCs |
+| `20261221091823_remove_legacy_jwt_claim_guard_from_post_moderation_rpcs` | Remove obsolete JWT role-claim guard from post moderation RPCs while preserving ACLs |
+| `20261221093623_post_publish_idempotency_key` | Idempotent post publishing |
+| `20261221094200_remove_legacy_jwt_guard_from_comment_moderation_rpcs` | Remove obsolete JWT role-claim guard from comment moderation RPCs while preserving ACLs |
+| `20261221120000_post_moderation_and_server_publish` | Server-side post moderation and publishing |
+| `20261221124500_post_media_authenticated_read_visible` | Authenticated media access for visible posts |
+| `20261221130000_post_impressions` | Unique post-view storage and counting foundation |
+| `20261221131000_harden_post_impression_rpc` | Move impression helpers behind protected RPC boundary |
+| `20261221143000_make_unique_post_views_visible_to_members` | Allow authorized members to read unique-view counts for posts they can see |
+| `lock_down_public_post_view_count_rpc` | Keep private impression helper inaccessible; expose only authenticated public wrapper |
+
+Some migration filenames may use timestamps not shown in this summary. Always inspect the actual `supabase/migrations/` directory and Supabase migration history before applying schema changes. Never edit an already-applied migration to try to change production; add a new forward migration.
+
+## 5. Shared files — coordinate before touching
+
+These files are shared by multiple features and are common conflict points:
+
+- `src/App.tsx` — Home composition, routing/navigation and global view state.
+- `src/components/FeedView.tsx` and `FeedView.css` — composer, post cards, likes, comments, replies, view tracking and count display.
+- `src/lib/visitme-api.ts` — shared data access for many features, not only the feed.
+- `src/lib/database.types.ts` — schema contract used by client features.
+- `src/lib/AuthContext.tsx` and `src/lib/supabase.ts` — session/client behavior.
+- `supabase/functions/create-post/` — post publishing/editing and media attachment.
+- `supabase/functions/moderate-comment/` — comment creation/edit moderation.
+- `supabase/migrations/` — production schema, policies and RPC contracts.
+
+If a task requires one of these files, first inspect the current file and recent commits. Keep changes narrow, preserve exports/function signatures used by other components, and tell the other worker what changed.
+
+## 6. Verification checklist before reporting “done”
+
+For frontend changes:
+- Run the existing project typecheck, lint and production build scripts (inspect `package.json` for exact script names first).
+- Test the affected flow at desktop and narrow mobile widths.
+- Check browser console/network errors.
+- Verify the actual signed-in user flow, not just a static/demo state.
+
+For database/security changes:
+- Use a forward-only migration with a clear name.
+- Verify function/table grants and RLS policies after applying it.
+- Check that unauthenticated users cannot call authenticated-only RPCs.
+- Check that a member cannot read a post, media, comments or metrics outside their post visibility.
+- Run Supabase security advisors and review new findings.
+
+For deployment:
+- Confirm the commit belongs to `work/initial-source-import`.
+- Confirm Render service is still configured for that branch.
+- Wait for the exact deploy to become `live`; a commit alone is not proof of deployment.
+- Report deploy ID/status and any tests not yet performed.
+
+## 7. Current known testing notes
+
+- User has confirmed that normal post creation, edit/delete, likes and comments work after the recent feed fixes.
+- User confirmed the duplicate-post/retry behavior was improved.
+- The long-post impression tracker fix is deployed.
+- Public unique-view count support is deployed. The owner confirmed the count appeared on PC; mobile layout/visibility should still be checked after refresh on the phone.
+- Do not treat a single desktop check as proof of mobile success.
+
+## 8. How every worker should update this handover
+
+When you add/change a feature that could interact with another system, update this file in the same task/commit with:
+- feature behavior and user-visible scope;
+- exact frontend/API/Edge Function files touched;
+- database migrations, RLS policies, RPCs or storage changes;
+- authorization and privacy boundaries;
+- tests run and gaps remaining;
+- commit SHA and deployment status.
+
+Append a dated entry to the change log below. Do not delete older entries; correct outdated statements explicitly and explain why.
+
+## 9. Change log
+
+- **2026-12-21 — Feed and social interactions:** documented Smart Share, compressed private post images, post publishing idempotency, edit/delete, reactions, comments/replies, moderation paths and unique views. Added member-visible view counts while preserving post visibility rules. Latest handover update commit: to be recorded by the commit that adds this document.
