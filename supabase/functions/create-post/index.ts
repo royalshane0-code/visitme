@@ -98,6 +98,20 @@ Deno.serve(async (req: Request) => {
     const payload = await req.json();
     const body = typeof payload?.body === "string" ? payload.body.trim() : "";
     const visibility = payload?.visibility === "connections" ? "connections" : "public";
+    const mediaPath = typeof payload?.media_path === "string" ? payload.media_path : null;
+    const altText = typeof payload?.alt_text === "string" ? payload.alt_text.trim().slice(0, 300) : null;
+    if (mediaPath) {
+      const prefix = `${user.id}/staging/`;
+      const filename = mediaPath.split("/").pop() ?? "";
+      if (!mediaPath.startsWith(prefix) || !/^[a-zA-Z0-9-]+\\.webp$/.test(filename)) {
+        return respond(origin, { error: "The selected image could not be verified." }, 400);
+      }
+      const { data: files, error: fileError } = await admin.storage.from("post-media").list(`${user.id}/staging`, { search: filename, limit: 2 });
+      const file = files?.find((item) => item.name === filename);
+      if (fileError || !file || Number(file.metadata?.size ?? 0) > 1_048_576 || file.metadata?.mimetype !== "image/webp") {
+        return respond(origin, { error: "Images must be verified WebP files no larger than 1 MB." }, 400);
+      }
+    }
     if (!body || body.length > MAX_BODY_LENGTH) {
       return respond(origin, { error: `Posts must contain between 1 and ${MAX_BODY_LENGTH} characters.` }, 400);
     }
@@ -187,6 +201,22 @@ Deno.serve(async (req: Request) => {
     if (linkError) {
       await admin.from("posts").delete().eq("id", post.id).eq("author_id", user.id);
       return respond(origin, { error: "Post protection could not finish its audit record. Nothing has been published." }, 503);
+    }
+
+    if (mediaPath) {
+      const { error: mediaError } = await admin.from("post_media").insert({
+        post_id: post.id,
+        uploader_id: user.id,
+        bucket_id: "post-media",
+        object_path: mediaPath,
+        media_type: "image",
+        alt_text: altText,
+      });
+      if (mediaError) {
+        await admin.from("posts").delete().eq("id", post.id).eq("author_id", user.id);
+        await admin.storage.from("post-media").remove([mediaPath]);
+        return respond(origin, { error: "The image could not be attached. Your post was not published." }, 500);
+      }
     }
 
     if (decision === "review") {
