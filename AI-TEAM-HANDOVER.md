@@ -210,3 +210,13 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Profile visibility is described accurately: avatar and cover image URLs still use the existing public Storage buckets and are not made private by the profile visibility selector.
 - Added only profile-specific API helpers and CSS selectors. Existing FeedView and its image/idempotency workflow were not replaced.
 - Corrected the generated Supabase RPC type map to include the already-deployed `get_post_impression_counts` function used by the current API helper. This resolves the existing TypeScript type mismatch without changing the RPC or database.
+
+
+## 2026-12-21 — Reference-matched global app atmosphere
+- Reused the existing repository assets `public/BACKGROUND IMAGE.jpg` and `public/BACKGROUND IMAGE2.jpg`; no duplicate assets or uploads were added.
+- Applied the primary background image to the app shell with a light readability overlay and fixed desktop / scrolling mobile behavior.
+- Restyled the shared desktop sidebar as a turquoise/ocean navigation rail with a bright frosted active state; retained existing labels, routes, handlers and navigation structure.
+- Refined topbar and existing feed/profile surfaces with translucent white glass styling.
+- Secondary `BACKGROUND IMAGE2.jpg` remains available for a later targeted community section; it is not forced into unrelated screens.
+- CSS-only visual change in `src/index.css`; no component logic, APIs, database, Storage, authentication, or post workflows changed.
+- Validation and deployment must be recorded after CI and visual responsive checks complete.
