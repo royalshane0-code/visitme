@@ -949,3 +949,24 @@ button, a, input, select, textarea { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+
+/* Keep the background image tied to the viewport, not the full feed height.
+   The fixed layer preserves the source aspect ratio and avoids page-length zoom/cropping. */
+.app-shell {
+  position: relative;
+  isolation: isolate;
+  background-image: none;
+  background-color: #f7f7f4;
+}
+.app-shell::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(110deg, rgba(139,91,52,.20), rgba(177,125,76,.16)), url('/BACKGROUND%20IMAGE.jpg');
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
