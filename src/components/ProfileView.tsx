@@ -130,9 +130,6 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
       const url = await uploadProfileImage(userId, compressed, kind);
       if (kind === 'avatar') setAvatarUrl(url);
       else setCoverUrl(url);
-      setProfile((current) => current
-        ? { ...current, [kind === 'avatar' ? 'avatar_path' : 'cover_path']: compressed.name }
-        : current);
       onShowToast(kind === 'avatar' ? 'Profile photo updated.' : 'Cover photo updated.');
     } catch (error) {
       onShowToast(error instanceof Error ? error.message : 'The image could not be uploaded.');
