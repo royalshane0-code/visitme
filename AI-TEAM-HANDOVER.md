@@ -278,3 +278,11 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Removed all background-attachment declarations and responsive overrides, including the mobile scroll/fixed toggles. Background rendering is no longer altered by device breakpoint or scroll mode.
 - Kept one authoritative viewport background: .app-shell::before paints the existing /BACKGROUND%20IMAGE.jpg once with the existing warm-brown gradient, centered and proportionally covered. .app-shell establishes the stacking context and fallback color. No feed, authentication, navigation, API, database, Storage or Edge Function code changed.
 - CSS commit: 80e0df85c7c152c881748e77d6f3a6c1184215db. Run CI and confirm the production Render deploy before calling the cleanup verified live; inspect desktop, tablet, phone and landscape views after deployment.
+
+
+## 2026-12-21 — Final app-shell background CSS consolidation
+- Moved the single fixed viewport background layer into the base `.app-shell` definition, alongside its stacking context and fallback color; removed the trailing duplicate app-shell/background block.
+- Kept responsive `.app-shell` sizing and overflow rules in their existing responsive section; they do not redefine the photograph, overlay, position, or attachment behavior.
+- Confirmed the stylesheet contains exactly one reference to `/BACKGROUND%20IMAGE.jpg` and zero `background-attachment` declarations. The separate profile-cover and decorative card gradients are component surfaces, not competing page backgrounds, and were left intact.
+- Preserved the original background asset, warm tint, centered proportional cover behavior, and all page/component appearance outside the shell background. No feed, navigation, authentication, profile, API, database, Storage, or Edge Function code changed.
+- CSS commit: `1f64c8e64102c3f83f68697dc99bdf4ef93939e4`. CI and Render verification pending; inspect automated desktop/tablet/phone screenshots before calling the final cleanup verified.
