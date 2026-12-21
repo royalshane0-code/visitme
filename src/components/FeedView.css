@@ -59,3 +59,15 @@
 .feed-smart-hint { display: flex; align-items: center; gap: 8px; margin: 4px 0 13px 53px; color: var(--neutral-600); font-size: 10px; line-height: 1.5; }
 .feed-smart-hint svg { flex: 0 0 auto; color: var(--primary-600); }
 .home-community-view > .feed-view .page-header { margin-bottom: 12px; }
+
+.feed-post-footer { gap: 18px; }
+.feed-like-button, .feed-post-footer > span { display: inline-flex; align-items: center; gap: 7px; border: 0; padding: 5px 0; color: var(--neutral-600); background: transparent; font: inherit; font-size: 10px; }
+.feed-like-button { cursor: pointer; }
+.feed-like-button span { color: #9aa9b6; font-size: 15px; }
+.feed-like-button.is-liked { color: #bd3c59; font-weight: 800; }
+.feed-like-button.is-liked span { color: #d84968; }
+.feed-comment-thread { display: flex; flex-direction: column; gap: 9px; }
+.feed-comment-thread > .feed-comment-reply { margin-left: 37px; }
+.feed-comment-reply > div { background: #f8fbfd; }
+.feed-reply-link { display: inline-block; margin-top: 6px; padding: 0; border: 0; color: var(--primary-700); background: transparent; font-size: 10px; font-weight: 700; cursor: pointer; }
+.feed-reply-form { margin-left: 37px; }
