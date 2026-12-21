@@ -331,3 +331,18 @@ export async function removePostReaction(postId: string, userId: string) {
   const { error } = await requireSupabase().from('post_reactions').delete().eq('post_id', postId).eq('user_id', userId);
   if (error) throw error;
 }
+
+export async function editPost(input: { postId: string; body: string; visibility: 'public' | 'connections' }) {
+  const { data, error } = await requireSupabase().functions.invoke('create-post', {
+    body: { mode: 'edit', post_id: input.postId, body: input.body, visibility: input.visibility },
+  });
+  if (error) throw error;
+  if (data?.decision === 'warn') throw new Error(data.message || 'Please review and rephrase your post.');
+  if (!data?.post) throw new Error(data?.message || 'Your post could not be updated.');
+  return data.post as Tables<'posts'>;
+}
+
+export async function deletePost(postId: string) {
+  const { error } = await requireSupabase().from('posts').delete().eq('id', postId);
+  if (error) throw error;
+}
