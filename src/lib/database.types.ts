@@ -863,6 +863,10 @@ export type Database = {
         Args: { _post_ids: string[] }
         Returns: { post_id: string; impression_count: number }[]
       }
+      get_post_impression_counts: {
+        Args: { _post_ids: string[] }
+        Returns: { post_id: string; impression_count: number }[]
+      }
       record_post_impression: {
         Args: { _post_id: string }
         Returns: undefined
