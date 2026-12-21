@@ -5,8 +5,8 @@ import {
 } from 'lucide-react';
 import {
   addComment, createPost, deletePost, getMyConnections, getMyProfile,
-  getPostComments, getPostReactions, getProfilePosts, getPublicProfileImage,
-  removePostReaction, reactToPost, updateMyProfile, uploadPostMedia, uploadProfileImage,
+  getMyProfileInterests, getPostComments, getPostReactions, getProfilePosts, getPublicProfileImage,
+  removePostReaction, reactToPost, saveMyProfileInterests, updateMyProfile, uploadPostMedia, uploadProfileImage,
   type FeedComment, type FeedPost, type VisitMeProfile,
 } from '@/lib/visitme-api';
 
@@ -52,6 +52,8 @@ export function ProfileView({ userId, email, onShowToast }: Props) {
   const [bio, setBio] = useState('');
   const [city, setCity] = useState('');
   const [countryCode, setCountryCode] = useState('');
+  const [interests, setInterests] = useState<string[]>([]);
+  const [interestDraft, setInterestDraft] = useState('');
   const [visibility, setVisibility] = useState('private');
   const [discoverable, setDiscoverable] = useState(false);
   const [composer, setComposer] = useState('');
@@ -66,8 +68,8 @@ export function ProfileView({ userId, email, onShowToast }: Props) {
     if (!userId) { setLoading(false); return; }
     setLoading(true);
     try {
-      const [myProfile, myPosts, myConnections] = await Promise.all([
-        getMyProfile(userId), getProfilePosts(userId, 50), getMyConnections(userId),
+      const [myProfile, myPosts, myConnections, myInterests] = await Promise.all([
+        getMyProfile(userId), getProfilePosts(userId, 50), getMyConnections(userId), getMyProfileInterests(userId),
       ]);
       if (!myProfile) throw new Error('Your VisitMe profile is not ready yet. Please sign out and back in.');
       setProfile(myProfile);
@@ -78,6 +80,8 @@ export function ProfileView({ userId, email, onShowToast }: Props) {
       setCountryCode(myProfile.country_code ?? '');
       setVisibility(myProfile.profile_visibility ?? 'private');
       setDiscoverable(Boolean(myProfile.is_discoverable));
+      setInterests(myInterests);
+      setInterestDraft(myInterests.join(', '));
       setPosts(myPosts);
       setConnections(myConnections);
       const [avatar, cover, postReactions] = await Promise.all([
@@ -127,6 +131,8 @@ export function ProfileView({ userId, email, onShowToast }: Props) {
         city: city.trim() || null, country_code: countryCode.trim().toUpperCase() || null,
         profile_visibility: visibility, is_discoverable: discoverable,
       });
+      const savedInterests = await saveMyProfileInterests(userId, interestDraft.split(','));
+      setInterests(savedInterests);
       setProfile(updated);
       setEditing(false);
       onShowToast('Your profile has been saved securely.');
@@ -238,6 +244,7 @@ export function ProfileView({ userId, email, onShowToast }: Props) {
             <label className="profile-edit-wide">Bio<textarea value={bio} onChange={(event) => setBio(event.target.value)} maxLength={240} rows={3} placeholder="A few words about you…" /><small>{bio.length}/240</small></label>
             <label>City / region<input value={city} onChange={(event) => setCity(event.target.value)} maxLength={80} placeholder="City or region only" /></label>
             <label>Country code<input value={countryCode} onChange={(event) => setCountryCode(event.target.value.toUpperCase().slice(0,2))} maxLength={2} placeholder="e.g. ZM" /></label>
+            <label className="profile-edit-wide">Interests<input value={interestDraft} onChange={(event) => setInterestDraft(event.target.value)} maxLength={240} placeholder="Choose from VisitMe interests, separated by commas" /><small>Use interest names available in VisitMe · up to 12</small></label>
             <label>Profile visibility<select value={visibility} onChange={(event) => setVisibility(event.target.value)}><option value="private">Private</option><option value="public">Public</option></select></label>
             <label className="profile-discoverable"><input type="checkbox" checked={discoverable} onChange={(event) => setDiscoverable(event.target.checked)} /> Allow my profile to appear in People discovery</label>
           </div>
@@ -250,7 +257,7 @@ export function ProfileView({ userId, email, onShowToast }: Props) {
             <div className="profile-composer"><div className="profile-composer-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : <UserRound size={20} />}</div><div className="profile-composer-main"><textarea value={composer} onChange={(event) => setComposer(event.target.value)} rows={2} maxLength={5000} placeholder="Share a thought or a moment with your community…" /><div className="profile-composer-bottom"><div className="profile-compose-tools"><label className="profile-attach-button"><Image size={16} /> Photo<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={choosePostImage} /></label><select value={postVisibility} onChange={(event) => setPostVisibility(event.target.value as 'public' | 'connections')} aria-label="Post audience"><option value="connections">Connections</option><option value="public">Everyone</option></select></div><small>{composer.length}/5000</small><button className="button button-primary button-small" type="button" onClick={() => void publishPost()} disabled={posting}>{posting ? 'Checking…' : <><Plus size={15} /> Share post</>}</button></div>{postImagePreview && <div className="profile-image-preview"><img src={postImagePreview} alt="Selected post preview" /><button type="button" aria-label="Remove selected photo" onClick={() => { setPostImage(null); setPostImagePreview(''); }}><X size={15} /></button></div>}</div></div>
             {posts.length ? posts.map((post) => { const liked = reactions.some((item) => item.post_id === post.id && item.user_id === userId); const likeCount = reactions.filter((item) => item.post_id === post.id).length; return <article className="profile-post" key={post.id}><div className="profile-post-head"><div className="profile-composer-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : <UserRound size={20} />}</div><div><strong>{profile.display_name}</strong><small>@{profile.username || 'member'} · {formatDate(post.created_at)}</small></div><button className="icon-button subtle" type="button" aria-label="Delete post" onClick={() => void removeOwnPost(post.id)}><Trash2 size={16} /></button></div>{post.body && <p>{post.body}</p>}{post.media?.map((media) => media.media_type === 'image' ? <img key={media.id} className="profile-post-image" src={media.signed_url} alt={media.alt_text || 'Shared photo'} /> : null)}<div className="profile-post-actions"><button className={liked ? 'is-liked' : ''} type="button" onClick={() => void toggleLike(post)}>♡ {likeCount} Like</button><button type="button" onClick={() => void toggleComments(post.id)}><MessageCircle size={15} /> Comment</button><span>{post.visibility === 'public' ? <Globe2 size={13} /> : <Users size={13} />} {post.visibility === 'public' ? 'Everyone' : 'Connections'}</span></div>{openComments.includes(post.id) && <div className="profile-comments">{(comments[post.id] ?? []).map((comment) => <div className="profile-comment" key={comment.id}><strong>{comment.author?.display_name || 'VisitMe member'}</strong><p>{comment.body}</p></div>)}<div className="profile-comment-compose"><input value={commentDrafts[post.id] ?? ''} onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a thoughtful comment…" maxLength={2000} /><button type="button" onClick={() => void submitComment(post.id)}>Reply</button></div></div>}</article>; }) : <div className="profile-empty"><div><MessageCircle size={25} /></div><h3>Your story starts here</h3><p>Share your first thought or photo with the VisitMe community.</p></div>}
           </div>}
-          {tab === 'About' && <div className="profile-about-grid"><div><span>ABOUT ME</span><p>{profile.bio || 'Add a short introduction to your profile.'}</p></div><div><span>LOCATION</span><p>{[profile.city, profile.country_code].filter(Boolean).join(', ') || 'Not shared'}</p></div><div><span>USERNAME</span><p>@{profile.username || 'Not set'}</p></div><div><span>MEMBER SINCE</span><p>{formatDate(profile.created_at)}</p></div><div><span>PROFILE VISIBILITY</span><p><LockKeyhole size={14} /> {profile.profile_visibility}</p></div><div><span>DISCOVERY</span><p>{profile.is_discoverable ? 'Shown in People discovery' : 'Not listed in discovery'}</p></div></div>}
+          {tab === 'About' && <div className="profile-about-grid"><div><span>ABOUT ME</span><p>{profile.bio || 'Add a short introduction to your profile.'}</p></div><div><span>INTERESTS</span><p>{interests.length ? interests.map((interest) => <b key={interest}>{interest}</b>) : 'Add interests to help people discover shared passions.'}</p></div><div><span>LOCATION</span><p>{[profile.city, profile.country_code].filter(Boolean).join(', ') || 'Not shared'}</p></div><div><span>USERNAME</span><p>@{profile.username || 'Not set'}</p></div><div><span>MEMBER SINCE</span><p>{formatDate(profile.created_at)}</p></div><div><span>PROFILE VISIBILITY</span><p><LockKeyhole size={14} /> {profile.profile_visibility}</p></div><div><span>DISCOVERY</span><p>{profile.is_discoverable ? 'Shown in People discovery' : 'Not listed in discovery'}</p></div></div>}
           {tab === 'Photos' && <div className="profile-photo-grid">{photoPosts.flatMap((post) => (post.media ?? []).filter((media) => media.media_type === 'image').map((media) => <figure key={media.id}><img src={media.signed_url} alt={media.alt_text || 'Your shared photo'} /><figcaption>{formatDate(post.created_at)}</figcaption></figure>))}{!photoPosts.length && <div className="profile-empty"><div><Image size={25} /></div><h3>Your photo moments</h3><p>Photos you share in your posts will be collected here.</p><button className="button button-outline button-small" type="button" onClick={() => setTab('Posts')}>Share a photo</button></div>}</div>}
           {tab === 'Connections' && <div className="profile-empty"><div><Users size={25} /></div><h3>{acceptedConnections} accepted connections</h3><p>Your connection list is private by default. Manage requests and discover members from the Connections and People areas.</p></div>}
         </section>
