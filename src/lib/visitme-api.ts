@@ -5,6 +5,7 @@ export type VisitMeProfile = Tables<'profiles'>;
 export type VisitMePost = Tables<'posts'>;
 export type FeedPost = Tables<'posts'> & {
   author: { display_name: string; username: string | null } | null;
+  media?: Array<Tables<'post_media'> & { signed_url: string }>;
 };
 export type FeedComment = Tables<'comments'> & {
   author: { display_name: string; username: string | null } | null;
@@ -86,13 +87,21 @@ export async function respondToConnection(connectionId: string, status: 'accepte
 
 export async function getFeed(limit = 30): Promise<FeedPost[]> {
   const safeLimit = Math.min(Math.max(limit, 1), 50);
-  const { data, error } = await requireSupabase()
-    .from('posts')
+  const client = requireSupabase();
+  const { data, error } = await client.from('posts')
     .select('*, author:profiles!posts_author_id_fkey(display_name, username)')
-    .order('created_at', { ascending: false })
-    .limit(safeLimit);
+    .order('created_at', { ascending: false }).limit(safeLimit);
   if (error) throw error;
-  return (data ?? []) as unknown as FeedPost[];
+  const posts = (data ?? []) as unknown as FeedPost[];
+  if (!posts.length) return posts;
+  const { data: mediaRows, error: mediaError } = await client.from('post_media').select('*').in('post_id', posts.map((post) => post.id));
+  if (mediaError) throw mediaError;
+  const mediaWithUrls = await Promise.all((mediaRows ?? []).map(async (media) => {
+    const { data: signed, error: signedError } = await client.storage.from('post-media').createSignedUrl(media.object_path, 3600);
+    if (signedError) return null;
+    return { ...media, signed_url: signed.signedUrl };
+  }));
+  return posts.map((post) => ({ ...post, media: mediaWithUrls.filter((media) => media?.post_id === post.id) as FeedPost['media'] }));
 }
 
 export async function getPostComments(postIds: string[]): Promise<FeedComment[]> {
@@ -106,21 +115,55 @@ export async function getPostComments(postIds: string[]): Promise<FeedComment[]>
   return (data ?? []) as unknown as FeedComment[];
 }
 
-export async function createPost(input: Pick<TablesInsert<'posts'>, 'body' | 'category' | 'visibility' | 'place_id' | 'group_id'>) {
-  const { data, error } = await requireSupabase().functions.invoke('create-post', {
-    body: {
-      body: input.body,
-      visibility: input.visibility,
-    },
-  });
-  if (error) throw error;
-  if (data?.decision === 'warn') {
-    throw new Error(data.message || 'Please review and rephrase your post before publishing.');
+export async function compressPostImage(file: File): Promise<File> {
+  if (!file.type.startsWith('image/')) throw new Error('Choose an image file.');
+  const bitmap = await createImageBitmap(file);
+  try {
+    let scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    for (let attempt = 0; attempt < 14; attempt += 1) {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Your browser could not prepare this image.');
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const quality = [0.84, 0.76, 0.68, 0.60][attempt % 4];
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+      if (!blob || blob.type !== 'image/webp') throw new Error('This browser cannot convert images to the required WebP format.');
+      if (blob.size <= 1_048_576) {
+        return new File([blob], `visitme-${crypto.randomUUID()}.webp`, { type: 'image/webp', lastModified: Date.now() });
+      }
+      if (attempt % 4 === 3) scale *= 0.82;
+    }
+    throw new Error('This image could not be compressed below 1 MB. Please choose a smaller image.');
+  } finally {
+    bitmap.close();
   }
-  if (!data?.post) {
-    throw new Error(data?.message || 'Your post could not be published.');
+}
+
+export async function createPost(input: Pick<TablesInsert<'posts'>, 'body' | 'category' | 'visibility' | 'place_id' | 'group_id'> & { image?: File | null; altText?: string }) {
+  const client = requireSupabase();
+  let mediaPath: string | null = null;
+  if (input.image) {
+    if (input.image.type !== 'image/webp' || input.image.size > 1_048_576) throw new Error('Post images must be compressed WebP files no larger than 1 MB.');
+    const { data: authData, error: authError } = await client.auth.getUser();
+    if (authError || !authData.user) throw new Error('Sign in before sharing an image.');
+    mediaPath = `${authData.user.id}/staging/${crypto.randomUUID()}.webp`;
+    const { error: uploadError } = await client.storage.from('post-media').upload(mediaPath, input.image, { cacheControl: '3600', upsert: false, contentType: 'image/webp' });
+    if (uploadError) throw uploadError;
   }
-  return data.post as Tables<'posts'>;
+  try {
+    const { data, error } = await client.functions.invoke('create-post', {
+      body: { body: input.body, visibility: input.visibility, media_path: mediaPath, alt_text: input.altText ?? null },
+    });
+    if (error) throw error;
+    if (data?.decision === 'warn') throw new Error(data.message || 'Please review and rephrase your post before publishing.');
+    if (!data?.post) throw new Error(data?.message || 'Your post could not be published.');
+    return data.post as Tables<'posts'>;
+  } catch (error) {
+    if (mediaPath) await client.storage.from('post-media').remove([mediaPath]);
+    throw error;
+  }
 }
 
 export async function addComment(input: Pick<TablesInsert<'comments'>, 'post_id' | 'body' | 'parent_comment_id'>) {
