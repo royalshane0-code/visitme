@@ -203,6 +203,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
     if (!publishAttempt.current || publishAttempt.current.fingerprint !== fingerprint) {
       publishAttempt.current = { fingerprint, requestId: crypto.randomUUID() };
     }
+    const requestId = publishAttempt.current.requestId;
     setPosting(true);
     try {
       const image = selectedImage ? await compressPostImage(selectedImage) : null;
@@ -213,7 +214,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
         place_id: null,
         group_id: null,
         image,
-        requestId: publishAttempt.current.requestId,
+        requestId,
       });
       publishAttempt.current = null;
       setComposer('');
