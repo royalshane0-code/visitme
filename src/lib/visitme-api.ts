@@ -348,6 +348,11 @@ export async function getMyProfileInterests(profileId: string): Promise<string[]
 export async function saveMyProfileInterests(profileId: string, names: string[]): Promise<string[]> {
   const client = requireSupabase();
   const cleanNames = [...new Set(names.map((name) => name.trim()).filter(Boolean))].slice(0, 12);
+  if (!cleanNames.length) {
+    const { error } = await client.from('profile_interests').delete().eq('profile_id', profileId);
+    if (error) throw error;
+    return [];
+  }
   const { data: available, error: lookupError } = await client.from('interests')
     .select('id,name').in('name', cleanNames);
   if (lookupError) throw lookupError;
