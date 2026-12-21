@@ -4,9 +4,9 @@ import {
   Pencil, Plus, RefreshCw, ShieldCheck, Trash2, UserRound, Users, X,
 } from 'lucide-react';
 import {
-  addComment, compressPostImage, createPost, deletePost, getMyConnections, getMyProfile,
+  addComment, createPost, deletePost, getMyConnections, getMyProfile,
   getPostComments, getPostReactions, getProfilePosts, getPublicProfileImage,
-  removePostReaction, reactToPost, updateMyProfile, uploadProfileImage,
+  removePostReaction, reactToPost, updateMyProfile, uploadPostMedia, uploadProfileImage,
   type FeedComment, type FeedPost, type VisitMeProfile,
 } from '@/lib/visitme-api';
 
@@ -14,6 +14,26 @@ type Props = { userId: string | null; email: string | null; onShowToast: (messag
 type Tab = 'Posts' | 'About' | 'Photos' | 'Connections';
 
 const formatDate = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value));
+
+async function compressProfilePhoto(file: File): Promise<File> {
+  if (!file.type.startsWith('image/')) throw new Error('Choose an image file.');
+  const bitmap = await createImageBitmap(file);
+  try {
+    let scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Your browser could not process this image.');
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', Math.max(.48, .88 - attempt * .035)));
+      if (blob && blob.size <= 1_000_000) return new File([blob], 'visitme-photo.webp', { type: 'image/webp' });
+      scale *= .84;
+    }
+    throw new Error('This image could not be compressed below the 1 MB upload limit. Try a smaller photo.');
+  } finally { bitmap.close(); }
+}
 
 export function ProfileView({ userId, email, onShowToast }: Props) {
   const [tab, setTab] = useState<Tab>('Posts');
@@ -129,8 +149,11 @@ export function ProfileView({ userId, email, onShowToast }: Props) {
     if (!composer.trim() && !postImage) { onShowToast('Write something or attach a photo first.'); return; }
     setPosting(true);
     try {
-      const image = postImage ? await compressPostImage(postImage) : null;
-      await createPost({ body: composer.trim(), category: 'personal', visibility: postVisibility, place_id: null, group_id: null, image });
+      const post = await createPost({ body: composer.trim() || 'Shared a photo', category: 'personal', visibility: postVisibility, place_id: null, group_id: null });
+      if (postImage) {
+        try { await uploadPostMedia(userId, post.id, await compressProfilePhoto(postImage), 'Photo shared on VisitMe'); }
+        catch (uploadError) { await deletePost(post.id); throw uploadError; }
+      }
       setComposer(''); setPostImage(null); setPostImagePreview('');
       await refresh();
       onShowToast('Your post has been submitted for VisitMe safety checks.');
