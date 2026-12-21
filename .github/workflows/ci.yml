@@ -5,9 +5,11 @@ on:
     branches:
       - main
       - work/initial-source-import
+      - 'feature/**'
   pull_request:
     branches:
       - main
+      - work/initial-source-import
   workflow_dispatch:
 
 permissions:
@@ -15,7 +17,7 @@ permissions:
 
 concurrency:
   group: visitme-ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   quality:
