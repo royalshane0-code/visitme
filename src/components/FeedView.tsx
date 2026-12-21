@@ -3,6 +3,8 @@ import { MessageCircle, RefreshCw, Send, ShieldCheck, UserRound, ImagePlus, Spar
 import {
   addComment,
   createPost,
+  editPost,
+  deletePost,
   compressPostImage,
   getFeed,
   getPostComments,
@@ -38,6 +40,10 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   const [posting, setPosting] = useState(false);
   const [commentingOn, setCommentingOn] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
+  const [editingPostId, setEditingPostId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [editVisibility, setEditVisibility] = useState<'public' | 'connections'>('public');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const refreshFeed = useCallback(async (quiet = false) => {
     if (!user) {
@@ -110,6 +116,35 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       setErrorMessage(error instanceof Error ? error.message : 'Your post could not be published.');
     } finally {
       setPosting(false);
+    }
+  };
+
+
+  const handleSaveEdit = async (event: FormEvent<HTMLFormElement>, postId: string) => {
+    event.preventDefault();
+    const cleanBody = editDraft.trim();
+    if (!cleanBody) { onShowToast('A post needs a caption or message.'); return; }
+    setSavingEdit(true);
+    try {
+      const updated = await editPost({ postId, body: cleanBody, visibility: editVisibility });
+      setPosts((current) => current.map((post) => post.id === postId ? { ...post, ...updated } : post));
+      setEditingPostId(null);
+      onShowToast(updated.moderation_status === 'review' ? 'Your edit is held privately for review.' : 'Your post has been updated.');
+    } catch (error) {
+      onShowToast(error instanceof Error ? error.message : 'Your post could not be updated.');
+    } finally { setSavingEdit(false); }
+  };
+
+  const handleDeletePost = async (postId: string) => {
+    if (!window.confirm('Delete this post? This cannot be undone.')) return;
+    try {
+      await deletePost(postId);
+      setPosts((current) => current.filter((post) => post.id !== postId));
+      setComments((current) => current.filter((comment) => comment.post_id !== postId));
+      setReactions((current) => current.filter((reaction) => reaction.post_id !== postId));
+      onShowToast('Your post has been deleted.');
+    } catch (error) {
+      onShowToast(error instanceof Error ? error.message : 'Your post could not be deleted.');
     }
   };
 
@@ -241,8 +276,14 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                   <span className="feed-avatar"><UserRound size={19} /></span>
                   <div className="feed-post-author"><strong>{author}</strong><small>{new Date(post.created_at).toLocaleString()} · {post.visibility === 'public' ? 'Everyone' : 'Connections'}</small></div>
                   {post.moderation_status === 'review' && <span className="feed-review-label">Awaiting review</span>}
+                  {post.author_id === user?.id && <div className="feed-post-actions"><button type="button" onClick={() => { setEditingPostId(post.id); setEditDraft(post.body); setEditVisibility(post.visibility === 'connections' ? 'connections' : 'public'); }}>Edit</button><button type="button" onClick={() => void handleDeletePost(post.id)}>Delete</button></div>}
                 </div>
-                <p className="feed-post-body">{post.body}</p>
+                {editingPostId === post.id ? (
+                  <form className="feed-edit-form" onSubmit={(event) => void handleSaveEdit(event, post.id)}>
+                    <textarea value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={5000} rows={4} disabled={savingEdit} />
+                    <div><select value={editVisibility} onChange={(event) => setEditVisibility(event.target.value as 'public' | 'connections')} disabled={savingEdit}><option value="public">Everyone</option><option value="connections">My connections</option></select><button className="button button-primary" type="submit" disabled={savingEdit || !editDraft.trim()}>{savingEdit ? 'Checking…' : 'Save edit'}</button><button className="button button-outline" type="button" onClick={() => setEditingPostId(null)} disabled={savingEdit}>Cancel</button></div>
+                  </form>
+                ) : <p className="feed-post-body">{post.body}</p>}
                 {post.media?.filter((media) => media.media_type === 'image').map((media) => <img className="feed-post-image" key={media.id} src={media.signed_url} alt={media.alt_text || 'Photo shared with the community'} loading="lazy" />)}
                 <div className="feed-post-footer">
                   <button className={reactions.some((item) => item.post_id === post.id && item.user_id === user?.id) ? 'feed-like-button is-liked' : 'feed-like-button'} type="button" onClick={() => void handleToggleLike(post.id)} aria-pressed={reactions.some((item) => item.post_id === post.id && item.user_id === user?.id)}>
