@@ -59,12 +59,22 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(33, 141, 225
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-image: linear-gradient(110deg, rgba(139,91,52,.60), rgba(177,125,76,.56)), url('/BACKGROUND%20IMAGE.jpg');
-  /* Keep the full-width community photo proportional, but lower its focal area
-     so the people’s heads sit clear of the sticky top bar on every viewport. */
+  background-image: url('/BACKGROUND%20IMAGE.jpg');
+  /* Keep the photo proportional while allowing its focal position to vary
+     independently from the viewport-wide warm overlay. */
   background-position: center calc(16% + clamp(48px, 8vh, 84px));
   background-size: cover;
   background-repeat: no-repeat;
+}
+.app-shell::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* Keep the warm overlay pinned to every viewport edge, including the top,
+     even when the photograph is shifted down to protect heads on phones. */
+  background: linear-gradient(110deg, rgba(139,91,52,.60), rgba(177,125,76,.56));
 }
 .topbar { position: sticky; top: 0; z-index: 20; height: 78px; border-bottom: 1px solid rgba(18, 59, 96, .10); background: rgba(255, 255, 255, .92); backdrop-filter: blur(18px); }
 .topbar-inner { height: 100%; max-width: 1480px; margin: 0 auto; padding: 0 36px; display: flex; align-items: center; gap: 32px; }
@@ -855,7 +865,7 @@ body { overflow-x: clip; }
     /* On narrow portrait screens, fit the whole photo to the viewport width
        instead of letting cover zoom deeply into the image. */
     background-size: 100% auto;
-    background-position: center top;
+    background-position: center 18px;
   }
 }
 @media (max-width: 900px) and (orientation: landscape) {
