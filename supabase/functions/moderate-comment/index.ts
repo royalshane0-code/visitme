@@ -54,22 +54,9 @@ function decide(result: ModerationResult): {
     .map(([name]) => name);
   const score = Math.max(0, ...Object.values(scores).filter(Number.isFinite));
 
-  // BLOCK only a narrow set of high-confidence, severe threat categories.
-  // This blocks this submission only; it never applies account penalties.
-  const severeThreatScore = Math.max(
-    scores["harassment/threatening"] ?? 0,
-    scores["hate/threatening"] ?? 0,
-    scores["illicit/violent"] ?? 0,
-  );
-  if (severeThreatScore >= 0.92) {
-    return {
-      decision: "block",
-      categories,
-      score: severeThreatScore,
-      reason: "A high-confidence threat or violent-harm signal requires this submission to be blocked.",
-    };
-  }
-
+  // The model is a signal, not the sole authority for a hard block.
+  // Serious or ambiguous signals are held for human review. BLOCK is reserved
+  // for a future, separately validated deterministic rule set.
   if (result.flagged || categories.length > 0 || score >= 0.70) {
     return {
       decision: "review",
