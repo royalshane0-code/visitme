@@ -141,7 +141,7 @@ export async function compressPostImage(file: File): Promise<File> {
   }
 }
 
-export async function createPost(input: Pick<TablesInsert<'posts'>, 'body' | 'category' | 'visibility' | 'place_id' | 'group_id'> & { image?: File | null; altText?: string }) {
+export async function createPost(input: Pick<TablesInsert<'posts'>, 'body' | 'category' | 'visibility' | 'place_id' | 'group_id'> & { image?: File | null; altText?: string; requestId: string }) {
   const client = requireSupabase();
   let mediaPath: string | null = null;
   if (input.image) {
@@ -152,18 +152,37 @@ export async function createPost(input: Pick<TablesInsert<'posts'>, 'body' | 'ca
     const { error: uploadError } = await client.storage.from('post-media').upload(mediaPath, input.image, { cacheControl: '3600', upsert: false, contentType: 'image/webp' });
     if (uploadError) throw uploadError;
   }
-  try {
-    const { data, error } = await client.functions.invoke('create-post', {
-      body: { body: input.body, visibility: input.visibility, media_path: mediaPath, alt_text: input.altText ?? null },
-    });
-    if (error) throw error;
+
+  const { data, error } = await client.functions.invoke('create-post', {
+    body: {
+      body: input.body,
+      visibility: input.visibility,
+      media_path: mediaPath,
+      alt_text: input.altText ?? null,
+      client_request_id: input.requestId,
+    },
+  });
+  if (error || !data?.post) {
+    // A timeout/non-2xx response does not prove the database write failed.
+    // Reconcile by the same idempotency key before reporting an error.
+    const { data: savedPost, error: lookupError } = await client.from('posts')
+      .select('*')
+      .eq('client_request_id', input.requestId)
+      .maybeSingle();
+    if (savedPost) {
+      if (mediaPath) await client.storage.from('post-media').remove([mediaPath]);
+      return savedPost as Tables<'posts'>;
+    }
+    if (!lookupError && mediaPath) {
+      // The request is confirmed absent; the staging object was not attached.
+      await client.storage.from('post-media').remove([mediaPath]);
+    }
     if (data?.decision === 'warn') throw new Error(data.message || 'Please review and rephrase your post before publishing.');
-    if (!data?.post) throw new Error(data?.message || 'Your post could not be published.');
-    return data.post as Tables<'posts'>;
-  } catch (error) {
-    if (mediaPath) await client.storage.from('post-media').remove([mediaPath]);
-    throw error;
+    if (lookupError) throw new Error('We could not confirm whether your post was saved. Press Share again with the same text; this attempt is protected against duplicates.');
+    throw new Error(data?.message || error?.message || 'Your post could not be confirmed. You can safely retry this same attempt.');
   }
+  if (data?.decision === 'warn') throw new Error(data.message || 'Please review and rephrase your post before publishing.');
+  return data.post as Tables<'posts'>;
 }
 
 export async function addComment(input: Pick<TablesInsert<'comments'>, 'post_id' | 'body' | 'parent_comment_id'>) {
