@@ -271,3 +271,10 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Moved the image and warm-brown overlay to a single fixed viewport pseudo-element behind app content. The image keeps its intrinsic aspect ratio under `background-size: cover`; only proportional cropping is used to fill each viewport, never independent horizontal/vertical stretching.
 - Kept the original `public/BACKGROUND IMAGE.jpg`, the lightweight warm overlay, and CSS-only implementation. No new asset requests, blur, JavaScript, app logic, data, authentication or API changes.
 - Verify desktop, tablet, narrow phone and landscape screenshot outputs plus CI and Render deployment before declaring complete. Real-device review remains recommended.
+
+
+## 2026-12-21 — Consolidated authoritative app background
+- Removed obsolete app-shell background image/gradient declarations from the base stylesheet and earlier VISITME theme blocks. The original global .app-shell rule now only provides its minimum height; responsive .app-shell rules retain layout sizing/overflow only.
+- Removed all background-attachment declarations and responsive overrides, including the mobile scroll/fixed toggles. Background rendering is no longer altered by device breakpoint or scroll mode.
+- Kept one authoritative viewport background: .app-shell::before paints the existing /BACKGROUND%20IMAGE.jpg once with the existing warm-brown gradient, centered and proportionally covered. .app-shell establishes the stacking context and fallback color. No feed, authentication, navigation, API, database, Storage or Edge Function code changed.
+- CSS commit: 80e0df85c7c152c881748e77d6f3a6c1184215db. Run CI and confirm the production Render deploy before calling the cleanup verified live; inspect desktop, tablet, phone and landscape views after deployment.
