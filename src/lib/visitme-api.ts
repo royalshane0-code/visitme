@@ -331,3 +331,38 @@ export async function deletePost(postId: string) {
     if (cleanupError) throw new Error('Your post was deleted, but its photo cleanup needs attention.');
   }
 }
+
+
+export async function getMyProfileInterests(profileId: string): Promise<string[]> {
+  const client = requireSupabase();
+  const { data: links, error: linksError } = await client.from('profile_interests')
+    .select('interest_id').eq('profile_id', profileId);
+  if (linksError) throw linksError;
+  const ids = (links ?? []).map((item) => item.interest_id);
+  if (!ids.length) return [];
+  const { data, error } = await client.from('interests').select('id,name').in('id', ids).order('name');
+  if (error) throw error;
+  return (data ?? []).map((item) => item.name);
+}
+
+export async function saveMyProfileInterests(profileId: string, names: string[]): Promise<string[]> {
+  const client = requireSupabase();
+  const cleanNames = [...new Set(names.map((name) => name.trim()).filter(Boolean))].slice(0, 12);
+  const { data: available, error: lookupError } = await client.from('interests')
+    .select('id,name').in('name', cleanNames);
+  if (lookupError) throw lookupError;
+  if (available.length !== cleanNames.length) {
+    const accepted = new Set((available ?? []).map((item) => item.name.toLowerCase()));
+    const unknown = cleanNames.filter((name) => !accepted.has(name.toLowerCase()));
+    if (unknown.length) throw new Error(`These interests are not in the VisitMe list yet: ${unknown.join(', ')}`);
+  }
+  const { error: deleteError } = await client.from('profile_interests').delete().eq('profile_id', profileId);
+  if (deleteError) throw deleteError;
+  if (available.length) {
+    const { error: insertError } = await client.from('profile_interests').insert(
+      available.map((item) => ({ profile_id: profileId, interest_id: item.id })),
+    );
+    if (insertError) throw insertError;
+  }
+  return (available ?? []).map((item) => item.name);
+}
