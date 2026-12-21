@@ -371,3 +371,25 @@ export async function saveMyProfileInterests(profileId: string, names: string[])
   }
   return (available ?? []).map((item) => item.name);
 }
+
+export async function editPost(input: { postId: string; body: string; visibility: 'public' | 'connections' }) {
+  const { data, error } = await requireSupabase().functions.invoke('create-post', {
+    body: { mode: 'edit', post_id: input.postId, body: input.body, visibility: input.visibility },
+  });
+  if (error) throw error;
+  if (data?.decision === 'warn') throw new Error(data.message || 'Please review and rephrase your post.');
+  if (!data?.post) throw new Error(data?.message || 'Your post could not be updated.');
+  return data.post as Tables<'posts'>;
+}
+
+export async function recordPostImpression(postId: string) {
+  const { error } = await requireSupabase().rpc('record_post_impression', { _post_id: postId });
+  if (error) throw error;
+}
+
+export async function getMyPostImpressionCounts(postIds: string[]) {
+  if (!postIds.length) return [];
+  const { data, error } = await requireSupabase().rpc('get_my_post_impression_counts', { _post_ids: postIds });
+  if (error) throw error;
+  return data ?? [];
+}
