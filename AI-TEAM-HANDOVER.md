@@ -190,3 +190,11 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Preserved hero copy, CTA destinations, image source, dimensions, responsive layout, existing background treatment, and all app functionality.
 - No global tokens, navigation, feed, showcase, authentication, database, or production data changed.
 - Render auto-deploy status is recorded after the commit; visual verification on phone and desktop remains with the owner.
+
+
+## 2026-12-21 — Global VISITME theme foundation
+- Updated the shared CSS design tokens in `src/index.css` to the approved VISITME palette: navy/ocean/turquoise/cyan, gold, green, slate and light neutral values.
+- Updated shared app-shell, top bar, search field, sidebar divider and active navigation treatment to use the official white/frosted/sky environment and restrained turquoise accents.
+- Kept typography, component structure, routes, spacing, interaction behavior, feed, welcome gallery, authentication and data contracts unchanged.
+- This is the first global token pass, not a claim that every hard-coded legacy color on every page has been fully normalized. Continue page-by-page after owner visual checks.
+- No database/schema/storage changes.
