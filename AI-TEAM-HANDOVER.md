@@ -300,3 +300,9 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Shifted the visible photo focal area downward by a responsive viewport-based offset so the heads/faces are less likely to sit behind the sticky top bar. Added tuned offsets for large desktop, phone, small phone, landscape, and short-landscape viewports.
 - This is a framing adjustment only: no image asset edits, duplicated background declarations, component logic, feed, navigation, authentication, API, database, Storage, or Edge Function changes.
 - CSS commit: `c6e7584f0d7a35f219e0e0956e5679511e1e71d9`. CI, Render deployment and responsive screenshot review are pending; real-device checks are still recommended.
+
+
+## 2026-12-21 — Increase warm background overlay transparency setting
+- Updated the single authoritative app-shell background gradient in `src/index.css`: first side opacity `.20` → `.40` (60% transparent); second side opacity `.16` → `.36` (64% transparent).
+- Original photo, framing offsets, responsive rules, and all app functionality remain unchanged.
+- CSS commit: `88ba586dd2f95287ded141f96dba98e00b9626f4`. CI and Render deployment pending.
