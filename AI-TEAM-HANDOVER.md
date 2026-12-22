@@ -340,3 +340,12 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Changed only the existing narrow-phone portrait override in `src/index.css`: kept `background-size: 100% auto` and moved the photo from `background-position: center 18px` to `center 82px`. This places the top of the photo below the 78px sticky topbar so faces and upper bodies can be seen instead of sitting behind the opaque header.
 - Desktop/tablet focal positions, full-viewport warm overlay, requested 40% / 44% transparency, image asset, and all application functionality remain unchanged.
 - CSS commit: 24ed02687425941e7fb9f2d1872a81c97a4e76b7. CI and Render deployment verification pending; check a narrow phone screenshot and confirm desktop remains unchanged.
+
+
+## 6. Welcome cover and login entry screens — 22 December 2026
+
+- The unauthenticated entry flow now starts with a dedicated VISITME welcome cover in `src/App.tsx`. “Get started” opens the full-page sign-in screen; “Explore as a guest” preserves the public guest-browsing route.
+- The full-page login presentation is implemented as a page variant of the existing `src/components/AuthPanel.tsx`, retaining Supabase email/password sign-in, sign-up, password visibility, password recovery, and account feedback. It includes a route back to the welcome cover and a guest continuation.
+- The screen styling is scoped in `src/index.css` under `visitme-welcome` and `auth-page-*` selectors.
+- The CSS currently expects the owner's two exact uploaded image assets at `public/welcome-cover.webp` (welcome photograph) and `public/login-background.webp` (login visual). These binary assets still need to be added to the repository before this work is considered complete or deployed. Do not substitute other stock/generated imagery.
+- Do not change Supabase auth, RLS, database schema, or protected `main` for this screen work. Verify both images load, test guest bypass and the complete sign-in/sign-up/recovery flow, and run the production build before treating the entry-screen work as ready.
