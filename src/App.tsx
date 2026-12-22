@@ -8,20 +8,14 @@ import { ProfileView } from '@/components/ProfileView';
 import { useAuth } from '@/lib/AuthContext';
 import {
   ArrowRight,
-  Bell,
   Check,
   ChevronDown,
-  ChevronRight,
   Compass,
   Heart,
   Home,
   MapPin,
   Menu,
-  MessageCircle,
-  MoreHorizontal,
   Search,
-  ShieldCheck,
-  Sparkles,
   Users,
   UserRound,
   X,
@@ -186,9 +180,6 @@ function App() {
             )}
           </div>
           <div className="topbar-actions">
-            <button className="icon-button notification-button" type="button" onClick={() => showToast('Notifications will appear here when account services are connected.')} aria-label="Notifications (preview)">
-              <Bell size={20} />
-            </button>
             <div className="account-wrap">
               <button className="account-button" type="button" onClick={() => setAccountOpen((current) => !current)} aria-expanded={accountOpen}>
                 <span className="account-avatar-placeholder"><UserRound size={18} /></span>
@@ -198,12 +189,10 @@ function App() {
               {accountOpen && (
                 <div className="account-menu" role="status">
                   {user ? <>
-                    <p>Signed in as {user.email}. Your account session is managed securely by Supabase.</p>
                     <button type="button" onClick={() => openView('profile')}><UserRound size={16} /> My Profile</button>
                     <div className="menu-divider" />
                     <button type="button" onClick={() => { void signOut().then(() => { setAccountOpen(false); showToast('You have signed out.'); }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Sign out failed.')); }}>Sign out</button>
                   </> : <>
-                    <p>Preview your profile, or sign in to begin using your personal VISITME account.</p>
                     <button type="button" onClick={() => openView('profile')}><UserRound size={16} /> Preview profile</button>
                     <button type="button" onClick={() => { setAccountOpen(false); setAuthOpen(true); }}>Sign in / Create account</button>
                   </>}
@@ -241,17 +230,10 @@ function App() {
             })}
           </nav>
           <div className="sidebar-spacer" />
-          <div className="safety-card">
-            <div className="safety-icon"><ShieldCheck size={18} /></div>
-            <strong>Stay in control</strong>
-            <p>Your privacy and comfort come first.</p>
-            <button type="button" onClick={() => showToast('Safety controls will be available with your account.')}>View safety guide <ArrowRight size={14} /></button>
-          </div>
-          <div className="demo-status"><span className="status-dot" /> Preview mode <span>•</span> Example destinations</div>
+          <div className="demo-status"><span className="status-dot" /> Example destinations</div>
         </aside>
 
         <main className="main-content">
-          <div className="mobile-demo-banner"><span className="status-dot" /> Preview mode · example destinations</div>
           {renderView()}
         </main>
       </div>
