@@ -588,3 +588,12 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Removed the obsolete showcase/demo CSS and sidebar “Example destinations” status styling. The locked Home Feed hero, Welcome Cover, Login/AuthPanel, live Discover categories, member-generated discovery backend, music section and social footer were not changed.
 - No database rows, member content, authentication, Supabase schema, or production user data were deleted or modified. No dummy records were added.
 - Run the full CI build/lint/typecheck/dependency checks and responsive browser screenshot job against the resulting commit before claiming validation. Physical-device testing remains separate.
+
+
+### Remove standalone Places page and navigation — 22 December 2026
+- Removed the Places item from the shared navigation list, which removes it from the desktop sidebar, mobile menu, and mobile bottom navigation together.
+- Removed the standalone Places page component and its route rendering from `src/App.tsx`, including the old “Explore somewhere new” banner and empty-state panel.
+- Removed the now-unused Places-page CSS for the banner, destination cards, image treatments, save controls, and responsive overrides from `src/index.css`. Kept the shared profile-name styling that had previously shared one selector with a Places-only title row.
+- The existing Home Feed hero remains visually unchanged. Its legacy “Explore places” action is safely routed back to Home rather than opening a page that no longer exists. Member Places data and the live Discover Places & Travel category/backend remain intact; no database rows, profile data, or saved member content were deleted.
+- Files changed: `src/App.tsx`, `src/index.css`, and this handover.
+- Validate typecheck, lint, production build, and responsive browser checks against the final commit. Physical-device testing is separate.
