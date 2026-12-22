@@ -20,19 +20,6 @@
   text-align: center;
 }
 
-.royalty-social-footer::before {
-  content: 'STAY CONNECTED';
-  display: block;
-  width: 100%;
-  margin: 0 0 8px;
-  color: rgba(255, 246, 232, .94);
-  text-align: center;
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: .2em;
-  text-shadow: 0 1px 5px rgba(40, 24, 14, .55);
-}
-
 .royalty-social-footer > .royalty-social-icons {
   display: flex;
   flex: 0 0 auto;
