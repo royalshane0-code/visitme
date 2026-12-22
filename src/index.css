@@ -350,7 +350,6 @@ h3 { margin-bottom: 5px; font-size: 15px; line-height: 1.25; }
 .discover-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
 .discover-heading h2 { margin-bottom: 7px; font-size: 23px; }
 .discover-heading p { max-width: 550px; margin: 0; color: var(--neutral-600); font-size: 12px; line-height: 1.55; }
-.demo-badge { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; padding: 7px 10px; border: 1px solid #cbe8d8; border-radius: 99px; color: var(--success-700); background: var(--success-100); font-size: 10px; font-weight: 700; }
 .gallery-filter { display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 5px; scrollbar-width: thin; }
 .gallery-filter button { min-height: 34px; flex: 0 0 auto; padding: 0 12px; border: 1px solid #d7e6f1; border-radius: 99px; color: var(--neutral-600); background: rgba(255,255,255,.72); font-size: 10px; font-weight: 600; transition: color .2s, background .2s, border-color .2s, transform .2s; }
 .gallery-filter button:hover, .gallery-filter button.active { color: var(--primary-700); border-color: #8cc9ec; background: var(--primary-100); transform: translateY(-1px); }
@@ -655,7 +654,6 @@ h3 { margin-bottom: 5px; font-size: 15px; line-height: 1.25; }
 .nav-item.active { color:#07516c; background:linear-gradient(110deg,#fff,#dffaff); box-shadow:0 5px 16px rgba(4,72,95,.16); }
 .nav-item.active svg { color:#00a9bd; }
 .safety-card { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.92); box-shadow:0 8px 22px rgba(4,72,95,.12); }
-.demo-status { color:rgba(255,255,255,.88); }
 .main-content { background:rgba(247,252,253,.30); }
 .feed-composer,.feed-post-card,.feed-empty,.profile-v2-card,.profile-v2-editor,.profile-v2-tabs,.profile-v2-posts,.profile-v2-about,.profile-v2-photo-grid,.profile-v2-connections,.profile-v2-signin { background-color:rgba(255,255,255,.94); border-color:rgba(255,255,255,.82); box-shadow:0 12px 30px rgba(18,59,96,.09); backdrop-filter:blur(16px); }
 @media(max-width:800px){.sidebar{background:transparent}.main-content{background:rgba(247,252,253,.20)}}
@@ -727,7 +725,6 @@ h3 { margin-bottom: 5px; font-size: 15px; line-height: 1.25; }
 }
 .nav-item.active svg { color: #0787a8; }
 .safety-card { background: rgba(255,255,255,.86); }
-.demo-status { color: #536477; }
 .main-content {
   min-width: 0;
   flex: 1;
