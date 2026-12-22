@@ -214,7 +214,7 @@ function App() {
           />
         );
       default:
-        return <HomeView user={user} userEmail={user?.email ?? null} onOpenView={openView} onShowToast={showToast} onOpenShowcase={setSelectedShowcase} onOpenAuth={() => setAuthOpen(true)} onRequireAuth={() => setAuthOpen(true)} />;
+        return <HomeView user={user} onOpenView={openView} onShowToast={showToast} onOpenShowcase={setSelectedShowcase} onRequireAuth={() => setAuthOpen(true)} />;
     }
   };
 
@@ -361,51 +361,27 @@ function PageHeader({ eyebrow, title, description, action }: { eyebrow: string; 
   );
 }
 
-function HomeView({ user, userEmail, onOpenView, onShowToast, onOpenShowcase, onOpenAuth, onRequireAuth }: { user: ReturnType<typeof useAuth>['user']; userEmail: string | null; onOpenView: (view: View) => void; onShowToast: (message: string) => void; onOpenShowcase: (item: ShowcaseItem) => void; onOpenAuth: () => void; onRequireAuth: () => void }) {
+function HomeView({ user, onOpenView, onShowToast, onOpenShowcase, onRequireAuth }: { user: ReturnType<typeof useAuth>['user']; onOpenView: (view: View) => void; onShowToast: (message: string) => void; onOpenShowcase: (item: ShowcaseItem) => void; onRequireAuth: () => void }) {
   return (
     <div className="view-stack home-community-view">
-      <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
       <section className="hero-card">
         <img className="hero-background-image" src="/LOGO.webp" alt="" aria-hidden="true" />
         <div className="hero-content">
-          <div className="eyebrow hero-eyebrow"><span className="eyebrow-line" /> A little closer to the world</div>
           <h1>Welcome to <span>VisitMe.</span></h1>
           <p>Find people, places and experiences that make your world feel bigger.</p>
           <div className="hero-actions">
-            
             <button className="button button-light" type="button" onClick={() => onOpenView('people')}><Users size={17} /> Discover people <ArrowRight size={16} /></button>
             <button className="button button-ghost-light" type="button" onClick={() => onOpenView('places')}><Compass size={17} /> Explore places</button>
           </div>
         </div>
-        <div className="hero-footnote"><ShieldCheck size={15} /> Thoughtful discovery, at your pace</div>
       </section>
 
+      <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
       <StoryGallery />
       <ShowcaseGallery onOpenShowcase={onOpenShowcase} />
-
-      <section className="section-heading"><div><span className="section-kicker">Your world, your way</span><h2>What are you curious about?</h2></div><button className="text-button" type="button" onClick={() => onShowToast('More interests will be available when your profile is connected.')}>See all interests <ChevronRight size={16} /></button></section>
-      <div className="interest-grid">
-        <button className="interest-card interest-blue" type="button" onClick={() => onOpenView('people')}><span className="interest-symbol">◌</span><strong>Meet curious people</strong><small>Find shared sparks</small><ArrowRight size={17} /></button>
-        <button className="interest-card interest-cyan" type="button" onClick={() => onOpenView('places')}><span className="interest-symbol">⌖</span><strong>Explore somewhere new</strong><small>Save a place for later</small><ArrowRight size={17} /></button>
-        <button className="interest-card interest-sand" type="button" onClick={() => onShowToast('Visit invitations will open after account safety setup.')}><span className="interest-symbol">✦</span><strong>Plan a safe visit</strong><small>Always mutually agreed</small><ArrowRight size={17} /></button>
-      </div>
-
-      <section className="dashboard-grid">
-        <div className="dashboard-card activity-card">
-          <div className="card-heading"><div><span className="section-kicker">Your updates</span><h2>Recent activity</h2></div></div>
-          <div className="activity-empty"><p>Your activity will appear here when you have an account and start connecting, saving places and exploring.</p></div>
-          <button className="text-button activity-link" type="button" onClick={() => onOpenView('connections')}>View connections <ArrowRight size={15} /></button>
-        </div>
-        <div className="dashboard-card snapshot-card">
-          <div className="snapshot-top"><div className="profile-mini"><span className="avatar avatar-user"><UserRound size={19} /></span><div><strong>{userEmail ?? "Personal account"}</strong><span>{userEmail ? "Connected to Supabase" : "Not connected"}</span></div></div></div>
-          <div className="profile-progress"><p>{userEmail ? "Your account is signed in. Profile editing and saved activity will be connected in the next integration step." : "Your profile, preferences and saved activity will be available here after secure account setup."}</p></div>
-          <button className="button button-outline full-width" type="button" onClick={userEmail ? () => onShowToast("Profile settings are the next integration step.") : onOpenAuth}>{userEmail ? "Profile settings coming next" : "Sign in / create account"} <ArrowRight size={16} /></button>
-        </div>
-      </section>
     </div>
   );
 }
-
 
 function PeopleView({ profiles: visibleProfiles, connectionIds, selectedInterest, onSelectInterest, onToggleConnection, onShowToast, onOpenShowcase, onOpenPlaces }: { profiles: Profile[]; connectionIds: string[]; selectedInterest: string; onSelectInterest: (interest: string) => void; onToggleConnection: (id: string, name: string) => void; onShowToast: (message: string) => void; onOpenShowcase: (item: ShowcaseItem) => void; onOpenPlaces: () => void }) {
   return (
