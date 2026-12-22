@@ -1016,34 +1016,61 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .visitme-welcome-guest { min-height: 48px; margin-left: 14px; padding: 0 16px; border: 1px solid rgba(255,255,255,.55); border-radius: 999px; color: #fff; background: rgba(255,255,255,.12); backdrop-filter: blur(10px); font-size: 14px; font-weight: 700; cursor: pointer; }
 .visitme-welcome-footer { position: absolute; right: clamp(20px,4vw,60px); bottom: 28px; color: rgba(255,255,255,.86); font-size: 12px; letter-spacing: .04em; }
 .auth-page-backdrop { z-index: 100; padding: clamp(12px,3vw,36px); background: #dce2eb url('/images/visitme-story/Screenshot%202026-12-22%20033106.jpg') center center / contain no-repeat; }
-.auth-page-dialog { width: min(100%,460px); padding: 34px 38px 28px; border: 1px solid rgba(255,255,255,.72); border-radius: 30px; background: rgba(255,255,255,.78); box-shadow: 0 24px 70px rgba(38,65,92,.16); backdrop-filter: blur(18px) saturate(1.18); }
-.auth-page-dialog h2 { margin: 0 0 22px; color: #253342; text-align: center; font-size: 30px; font-weight: 500; letter-spacing: .01em; }
-.auth-page-dialog .auth-page-eyebrow { justify-content: center; margin: 0 0 12px; color: #28718f; }
-.auth-page-dialog .auth-page-eyebrow .eyebrow-line { display: none; }
-.auth-page-dialog .auth-form { gap: 10px; }
-.auth-page-dialog .auth-form label { margin-top: 5px; color: #586675; font-size: 13px; font-weight: 500; }
-.auth-page-dialog .auth-input-wrap { min-height: 48px; border: 1px solid rgba(120,145,165,.18); border-radius: 11px; background: rgba(184,197,211,.52); }
+.auth-page-backdrop {
+  z-index: 100; padding: clamp(12px,3vw,36px);
+  background-color: #dce2eb;
+  background-image: url('/images/visitme-story/Screenshot%202026-12-22%20033106.jpg');
+  background-position: center center; background-size: contain; background-repeat: no-repeat;
+}
+.auth-page-dialog {
+  position: relative; width: min(294px, calc(100vw - 52px)); padding: 0;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  backdrop-filter: none; overflow: visible;
+}
+.auth-page-dialog .auth-dialog-close,
+.auth-page-dialog .auth-page-eyebrow { display: none; }
+.auth-page-dialog h2 {
+  margin: 0 0 22px; color: #253342; text-align: center;
+  font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: .01em;
+}
+.auth-page-dialog .auth-form { display: flex; flex-direction: column; gap: 8px; }
+.auth-page-dialog .auth-form label { margin: 0 0 -3px; color: #586675; font-size: 13px; font-weight: 500; }
+.auth-page-dialog .auth-input-wrap {
+  min-height: 48px; border: 1px solid rgba(120,145,165,.12);
+  border-radius: 10px; background: rgba(184,197,211,.76);
+}
 .auth-page-dialog .auth-input-wrap input { color: #263849; }
 .auth-page-dialog .auth-input-wrap > svg { display: none; }
 .auth-page-dialog .auth-password-toggle { min-width: 38px; min-height: 38px; }
-.auth-page-dialog .auth-forgot-password { align-self: center; margin: 3px 0 0; }
-.auth-page-dialog .auth-form .button { min-height: 54px; border-radius: 999px; color: #263849; background: rgba(179,193,207,.76); box-shadow: none; font-size: 17px; font-weight: 600; }
-.auth-page-dialog .auth-form .button:hover { background: rgba(164,185,202,.9); }
-.auth-page-dialog .auth-mode-switch { margin-top: 18px; font-size: 13px; }
-.auth-page-guest { display: block; min-height: 44px; margin: 12px auto 0; padding: 0 12px; border: 0; color: #28718f; background: transparent; font-size: 13px; font-weight: 700; cursor: pointer; }
-.auth-page-backdrop .auth-dialog-close { top: 12px; right: 12px; border: 0; background: rgba(255,255,255,.6); }
+.auth-page-dialog .auth-form .button {
+  min-height: 54px; margin-top: 10px; border: 0; border-radius: 999px;
+  color: #263849; background: rgba(179,193,207,.84); box-shadow: none;
+  font-size: 17px; font-weight: 600;
+}
+.auth-page-dialog .auth-form .button:hover { background: rgba(164,185,202,.96); }
+.auth-page-dialog .auth-page-links {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  margin-top: 18px; color: #596675; font-size: 13px; white-space: nowrap;
+}
+.auth-page-dialog .auth-page-links button {
+  padding: 0; border: 0; color: #28718f; background: transparent;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.auth-page-dialog .auth-page-guest { display: block; min-height: 36px; margin: 5px auto 0; padding: 0 12px; border: 0; color: #28718f; background: transparent; font-size: 12px; font-weight: 700; cursor: pointer; }
+.auth-page-dialog .auth-feedback { margin: 5px 0; color: #28718f; font-size: 12px; line-height: 1.35; }
+.auth-page-dialog .auth-feedback-error { color: #a83232; }
+.auth-page-backdrop .auth-dialog-close { display: none; }
 @media (max-width: 600px) {
-  .visitme-welcome { align-items: flex-end; padding: 26px 22px calc(54px + env(safe-area-inset-bottom)); background-position: 48% center; }
-  .visitme-welcome-shade { background: linear-gradient(0deg,rgba(7,22,32,.78),rgba(7,22,32,.10) 88%); }
-  .visitme-welcome-logo { width: 58px; height: 58px; margin-bottom: 20px; }
-  .visitme-welcome-content h1 { max-width: 420px; font-size: clamp(38px,11vw,58px); }
-  .visitme-welcome-content p { margin: 14px 0 22px; font-size: 15px; }
-  .visitme-welcome-start { min-height: 50px; padding: 0 22px; }
-  .visitme-welcome-guest { display: block; margin: 10px 0 0; }
-  .visitme-welcome-footer { right: 20px; bottom: 14px; left: 20px; font-size: 10px; }
-  .auth-page-backdrop { align-items: center; padding: 16px; background-size: auto 100%; }
-  .auth-page-dialog { width: min(100%,410px); padding: 28px 23px 22px; border-radius: 26px; }
-  .auth-page-dialog h2 { font-size: 26px; margin-bottom: 18px; }
+  .auth-page-backdrop {
+    align-items: center; padding: 16px;
+    background-size: auto 100%;
+  }
+  .auth-page-dialog { width: min(294px, calc(100vw - 52px)); padding: 0; }
+  .auth-page-dialog h2 { font-size: 27px; margin-bottom: 19px; }
+  .auth-page-dialog .auth-input-wrap { min-height: 46px; }
+  .auth-page-dialog .auth-form .button { min-height: 50px; }
+  .auth-page-dialog .auth-page-links { gap: 10px; margin-top: 15px; font-size: 12px; }
+  .auth-page-dialog .auth-page-links button { font-size: 12px; }
 }
 @media (max-height: 650px) and (min-width: 601px) {
   .auth-page-backdrop { align-items: start; }
