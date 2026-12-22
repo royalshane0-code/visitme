@@ -36,7 +36,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
   const [tab, setTab] = useState<ProfileTab>('Posts');
   const [loading, setLoading] = useState(Boolean(userId));
   const [loadError, setLoadError] = useState('');
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState<'avatar' | 'cover' | null>(null);
   const [posting, setPosting] = useState(false);
@@ -46,7 +46,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
   const [bio, setBio] = useState('');
   const [city, setCity] = useState('');
   const [countryCode, setCountryCode] = useState('');
-  const [visibility, setVisibility] = useState('private');
+  const [visibility, setVisibility] = useState('public');
   const [discoverable, setDiscoverable] = useState(false);
   const [interests, setInterests] = useState<string[]>([]);
   const [interestDraft, setInterestDraft] = useState('');
