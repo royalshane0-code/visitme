@@ -46,6 +46,9 @@ jobs:
     name: Responsive browser smoke and screenshots
     runs-on: ubuntu-24.04
     needs: quality
+    env:
+      VITE_SUPABASE_URL: https://eoglvwystpfmvmcyxjgk.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-not-a-real-key
     steps:
       - name: Check out source
         uses: actions/checkout@v5
