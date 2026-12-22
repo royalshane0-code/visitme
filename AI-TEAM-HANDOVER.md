@@ -422,3 +422,13 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - The old `public/images/visitme-story/WELCOME PAGE.jpg` asset remains in the repository for other references; it is no longer the welcome-cover background.
 - Verify the new artwork's framing and text contrast at phone/tablet/laptop/desktop sizes in portrait and landscape before release.
 - Implementation commit: `9c850c6c41d33caa83ae5e4402042627bbe84e76`.
+
+
+### Welcome cover photo framing and stronger text contrast — 22 December 2026
+
+- Owner reported that the heads of two young people near the top of the original VISITME background were clipped, and requested substantially stronger darkening so the centered headline stands out clearly.
+- Updated only the welcome-cover styles in `src/index.css`: shifted the original `/BACKGROUND%20IMAGE.jpg` background downward with responsive offsets (larger offset on regular screens, tuned smaller offset on phones, and a compact offset for short landscape screens).
+- Strengthened the welcome-only shade to a substantially darker, even charcoal overlay (approximately 62–66% opacity) so white and warm-gold text remains legible across the center and edges while the community photo remains visible.
+- Kept the exact original image asset, centered logo, headline, buttons, and all welcome interactions. The login page, authentication UI/logic, app-shell background, feed, routes, database, Storage and Edge Functions were not changed.
+- Responsive review is required at small/large phones, tablets, laptops, desktops and wide displays in portrait and landscape; automated build/screenshot checks and physical-device viewing must be reported separately.
+- CSS implementation commit: e2d1959bc34598787e37c9264ca7004a17d84e63.
