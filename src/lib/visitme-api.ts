@@ -486,7 +486,6 @@ const discoveryCategories: Exclude<DiscoveryCategory, 'All discoveries'>[] = [
 export async function getDiscoveryItems(category: DiscoveryCategory = 'All discoveries'): Promise<DiscoveryItem[]> {
   const client = requireSupabase();
   const selectedCategories = category === 'All discoveries' ? discoveryCategories : [category];
-  const profileSelection = 'id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility';
   const [placesResult, postsResult, interestsResult] = await Promise.all([
     client.from('member_places')
       .select('id,user_id,place_name,location_label,kind,category,description,created_at,profile:profiles!member_places_user_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
