@@ -20,17 +20,17 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          moderated_at: string | null
+          moderation_categories: string[]
+          moderation_model: string | null
+          moderation_provider: string | null
+          moderation_reason: string | null
+          moderation_ruleset_version: string | null
+          moderation_score: number | null
+          moderation_status: string
           parent_comment_id: string | null
           post_id: string
           updated_at: string
-          moderation_status: string
-          moderation_categories: string[]
-          moderation_score: number | null
-          moderation_provider: string | null
-          moderation_model: string | null
-          moderation_ruleset_version: string | null
-          moderation_reason: string | null
-          moderated_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -38,34 +38,34 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          moderated_at?: string | null
+          moderation_categories?: string[]
+          moderation_model?: string | null
+          moderation_provider?: string | null
+          moderation_reason?: string | null
+          moderation_ruleset_version?: string | null
+          moderation_score?: number | null
+          moderation_status?: string
           parent_comment_id?: string | null
           post_id: string
           updated_at?: string
-          moderation_status?: string
-          moderation_categories?: string[]
-          moderation_score?: number | null
-          moderation_provider?: string | null
-          moderation_model?: string | null
-          moderation_ruleset_version?: string | null
-          moderation_reason?: string | null
-          moderated_at?: string | null
         }
         Update: {
           author_id?: string
           body?: string
           created_at?: string
           id?: string
+          moderated_at?: string | null
+          moderation_categories?: string[]
+          moderation_model?: string | null
+          moderation_provider?: string | null
+          moderation_reason?: string | null
+          moderation_ruleset_version?: string | null
+          moderation_score?: number | null
+          moderation_status?: string
           parent_comment_id?: string | null
           post_id?: string
           updated_at?: string
-          moderation_status?: string
-          moderation_categories?: string[]
-          moderation_score?: number | null
-          moderation_provider?: string | null
-          moderation_model?: string | null
-          moderation_ruleset_version?: string | null
-          moderation_reason?: string | null
-          moderated_at?: string | null
         }
         Relationships: [
           {
@@ -317,6 +317,64 @@ export type Database = {
         }
         Relationships: []
       }
+      member_places: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          id: string
+          kind: string
+          location_label: string | null
+          place_id: string | null
+          place_name: string
+          updated_at: string
+          user_id: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          description?: string
+          id?: string
+          kind: string
+          location_label?: string | null
+          place_id?: string | null
+          place_name: string
+          updated_at?: string
+          user_id: string
+          visibility?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          kind?: string
+          location_label?: string | null
+          place_id?: string | null
+          place_name?: string
+          updated_at?: string
+          user_id?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_places_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_places_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           attachment_path: string | null
@@ -473,6 +531,33 @@ export type Database = {
         }
         Relationships: []
       }
+      post_impressions: {
+        Row: {
+          post_id: string
+          viewed_at: string
+          viewer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          post_id: string
+          viewed_at?: string
+          viewer_id: string
+        }
+        Update: {
+          post_id?: string
+          viewed_at?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_impressions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_media: {
         Row: {
           alt_text: string | null
@@ -567,54 +652,62 @@ export type Database = {
           author_id: string
           body: string
           category: string
+          client_request_id: string | null
           created_at: string
           group_id: string | null
           id: string
+          moderated_at: string | null
+          moderation_categories: string[]
+          moderation_model: string | null
+          moderation_provider: string | null
+          moderation_reason: string | null
+          moderation_ruleset_version: string | null
+          moderation_score: number | null
+          moderation_status: string
           place_id: string | null
           updated_at: string
           visibility: string
-          client_request_id: string | null
-          moderation_status: string
-          moderation_categories: string[]
-          moderation_score: number | null
-          moderation_provider: string | null
-          moderation_model: string | null
-          moderation_ruleset_version: string | null
-          moderation_reason: string | null
-          moderated_at: string | null
         }
         ComputedFields: never
         Insert: {
           author_id: string
           body?: string
           category?: string
+          client_request_id?: string | null
           created_at?: string
           group_id?: string | null
           id?: string
+          moderated_at?: string | null
+          moderation_categories?: string[]
+          moderation_model?: string | null
+          moderation_provider?: string | null
+          moderation_reason?: string | null
+          moderation_ruleset_version?: string | null
+          moderation_score?: number | null
+          moderation_status?: string
           place_id?: string | null
           updated_at?: string
           visibility?: string
-          client_request_id?: string | null
-          moderation_status?: string
-          moderation_categories?: string[]
-          moderation_score?: number | null
-          moderation_provider?: string | null
-          moderation_model?: string | null
-          moderation_ruleset_version?: string | null
-          moderation_reason?: string | null
-          moderated_at?: string | null
         }
         Update: {
           author_id?: string
           body?: string
           category?: string
+          client_request_id?: string | null
           created_at?: string
           group_id?: string | null
           id?: string
+          moderated_at?: string | null
+          moderation_categories?: string[]
+          moderation_model?: string | null
+          moderation_provider?: string | null
+          moderation_reason?: string | null
+          moderation_ruleset_version?: string | null
+          moderation_score?: number | null
+          moderation_status?: string
           place_id?: string | null
           updated_at?: string
           visibility?: string
-          client_request_id?: string | null
         }
         Relationships: [
           {
@@ -859,17 +952,63 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_comment_moderation_count: {
+        Args: { _actor_id: string; _since: string }
+        Returns: number
+      }
       get_my_post_impression_counts: {
         Args: { _post_ids: string[] }
-        Returns: { post_id: string; impression_count: number }[]
+        Returns: {
+          impression_count: number
+          post_id: string
+        }[]
       }
       get_post_impression_counts: {
         Args: { _post_ids: string[] }
-        Returns: { post_id: string; impression_count: number }[]
+        Returns: {
+          impression_count: number
+          post_id: string
+        }[]
       }
-      record_post_impression: {
-        Args: { _post_id: string }
+      get_post_moderation_count: {
+        Args: { _actor_id: string; _since: string }
+        Returns: number
+      }
+      link_comment_moderation_event: {
+        Args: { _comment_id: string; _event_id: string }
+        Returns: boolean
+      }
+      link_post_moderation_event: {
+        Args: { _event_id: string; _post_id: string }
         Returns: undefined
+      }
+      record_comment_moderation_event: {
+        Args: {
+          _actor_id: string
+          _categories: string[]
+          _decision: string
+          _model: string
+          _post_id: string
+          _provider: string
+          _reason: string
+          _ruleset_version: string
+          _score: number
+        }
+        Returns: string
+      }
+      record_post_impression: { Args: { _post_id: string }; Returns: undefined }
+      record_post_moderation_event: {
+        Args: {
+          _actor_id: string
+          _categories: string[]
+          _decision: string
+          _model: string
+          _provider: string
+          _reason: string
+          _ruleset_version: string
+          _score: number
+        }
+        Returns: string
       }
     }
     Enums: {
