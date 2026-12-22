@@ -25,7 +25,6 @@ const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'profile', label: 'My Profile', icon: UserRound },
   { id: 'people', label: 'People', icon: Users },
-  { id: 'places', label: 'Places', icon: Compass },
   { id: 'connections', label: 'Connections', icon: Heart },
 ];
 
@@ -50,7 +49,8 @@ function App() {
   const showToast = (message: string) => setToast(message);
 
   const openView = (view: View) => {
-    setActiveView(view);
+    const destination = view === 'places' ? 'home' : view;
+    setActiveView(destination);
     setAccountOpen(false);
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -63,10 +63,6 @@ function App() {
       case 'people':
         return (
           <PeopleView />
-        );
-      case 'places':
-        return (
-          <PlacesView />
         );
       case 'connections':
         return (
@@ -230,19 +226,6 @@ function HomeView({ user, onOpenView, onShowToast, onRequireAuth }: { user: Retu
 
 function PeopleView() {
   return <div className="view-stack"><PageHeader title="People" /><EmptyState icon={<Users size={25} />} title="No people yet" description="Member discovery is not available yet." /></div>;
-}
-
-function PlacesView() {
-  return (
-    <div className="view-stack">
-      <PageHeader title="Places" description="Places shared by VISITME members." />
-      <div className="place-hero">
-        <div><h2>Explore somewhere new.</h2></div>
-        <div className="place-hero-orbit" aria-hidden="true"><Compass size={70} /></div>
-      </div>
-      <EmptyState icon={<Compass size={25} />} title="No public places yet" description="Places shared publicly by members will appear here." />
-    </div>
-  );
 }
 
 function ConnectionsView() {
