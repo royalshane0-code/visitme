@@ -404,3 +404,11 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Updated only the WelcomeCover markup in `src/App.tsx` and welcome-specific CSS in `src/index.css`. Login page markup, login styles, Supabase authentication, routes, database, Storage and other app features were not changed.
 - Added responsive centering, flexible headline sizing, safe-area padding, wrapping actions, and short-landscape sizing. Verify small/large phones, tablets, laptops, desktops and wide displays in portrait/landscape; confirm no clipping or horizontal overflow.
 - Commits: `c3c90d7ba70036f6e344c4be111c6d354f359cde` (welcome markup), `e9c15b42e58402763fc8aa4301f4f3c54a58c259` (welcome styles). Build/CI and Render deployment checks must be completed before calling this change live.
+
+
+### Welcome logo and headline styling refinement — 22 December 2026
+
+- Rounded the existing welcome logo presentation into a very soft, rounded-square tile (36% radius) with a clean white surface and subtle shadow; the source logo image itself was not edited.
+- Restored the reference headline's elegant lighter-weight typography and white/warm-gold contrast for the centered message: “Meet people.” in white, “Discover places.” in warm gold, and “Feel connected.” with a gold accent on “connected.”
+- Kept the exact existing welcome photo, centered placement, and working entry actions. Changes remain scoped to the WelcomeCover and welcome-specific CSS; the login page remains locked and unchanged.
+- Responsive sizes and headline wrapping continue to adapt for phones/tablets/laptops/desktops and short landscape viewports. Run current CI/build and inspect all responsive breakpoints before release.
