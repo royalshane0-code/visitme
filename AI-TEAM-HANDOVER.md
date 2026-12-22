@@ -555,3 +555,10 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Footer styling is isolated in `src/components/RoyaltySocialFooter.css`; component is `src/components/RoyaltySocialFooter.tsx`. It supports wrapping on narrow screens, keyboard focus, reduced motion, and mobile safe-area spacing.
 - The footer renders only inside the authenticated/guest app shell. The locked Welcome Cover and Login/AuthPanel are not rendered with it and were not modified. The locked Home Feed hero and its styles were not modified.
 - No Supabase schema/data, auth, navigation destinations, or member content were changed. Build, lint, typecheck, responsive browser screenshots and production deployment must be verified before claiming completion.
+
+
+### Royalty music player separation — 22 December 2026
+- Moved the Elfsight Audio Player out of the social footer into its own full-width `RoyaltyMusicSection` immediately above the footer.
+- The dedicated section contains the supplied Elfsight app instance and loads `https://elfsightcdn.com/platform.js` after the widget mount, so the embed is no longer nested in the social footer.
+- The social footer now contains only the seven clickable logo links. The section is responsive and uses its own isolated CSS.
+- No Welcome/Login/Home hero, authentication, navigation, database or member-discovery code changed. Verify the live Elfsight widget itself in a browser; third-party widget rendering still depends on Elfsight availability and the app ID/account configuration.
