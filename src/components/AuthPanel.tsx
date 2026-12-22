@@ -378,22 +378,40 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', onContinueAsGue
         {mode !== 'recovery' && (
           <div className={variant === 'page' ? 'auth-mode-switch auth-page-links' : 'auth-mode-switch'}>
             {variant === 'page' && mode === 'signin' && (
-              <button className="auth-forgot-password" type="button" onClick={handleForgotPassword} disabled={busy}>Forgot password?</button>
+              <>
+                <button className="auth-forgot-password" type="button" onClick={handleForgotPassword} disabled={busy}>Forgot password?</button>
+                <button
+                  className="auth-signup-cta"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setMode('signup');
+                    setMessage('');
+                    setErrorMessage('');
+                    setPassword('');
+                    setShowPassword(false);
+                  }}
+                >
+                  Sign up
+                </button>
+              </>
             )}
-            <span>{mode === 'signup' ? 'Already registered?' : ' '}</span>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setMode(mode === 'signup' ? 'signin' : 'signup');
-                setMessage('');
-                setErrorMessage('');
-                setPassword('');
-                setShowPassword(false);
-              }}
-            >
-              {mode === 'signup' ? 'Sign in' : 'Sign up'}
-            </button>
+            {mode === 'signup' && <span>Already registered?</span>}
+            {(variant !== 'page' || mode === 'signup') && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setMode(mode === 'signup' ? 'signin' : 'signup');
+                  setMessage('');
+                  setErrorMessage('');
+                  setPassword('');
+                  setShowPassword(false);
+                }}
+              >
+                Sign in
+              </button>
+            )}
           </div>
         )}
 
