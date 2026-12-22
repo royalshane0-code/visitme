@@ -352,9 +352,9 @@ export async function removePostReaction(postId: string, userId: string) {
   if (error) throw error;
 }
 
-export async function editPost(input: { postId: string; body: string; visibility: 'public' | 'connections' }) {
+export async function editPost(input: { postId: string; body: string; visibility: 'public' | 'connections'; category: string }) {
   const { data, error } = await requireSupabase().functions.invoke('create-post', {
-    body: { mode: 'edit', post_id: input.postId, body: input.body, visibility: input.visibility },
+    body: { mode: 'edit', post_id: input.postId, body: input.body, category: input.category, visibility: input.visibility },
   });
   if (error) throw error;
   if (data?.decision === 'warn') throw new Error(data.message || 'Please review and rephrase your post.');
