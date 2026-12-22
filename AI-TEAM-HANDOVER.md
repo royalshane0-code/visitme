@@ -450,3 +450,13 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - The welcome shade remains at the stronger 82–86% charcoal gradient. The original `/BACKGROUND%20IMAGE.jpg`, centered logo, white/gold headline and welcome actions are unchanged.
 - Only welcome-specific background positioning was adjusted. Login/authentication UI and logic, app-shell background, feed, routes, database, Storage and Edge Functions were not changed.
 - CSS commit: `b3e904a7491371cae13dec40edb997d37da34a54`. Verify phone/tablet/laptop/desktop portrait and landscape screenshots for full-bleed coverage and no top gap; automated CI and physical-device validation must be reported separately.
+
+
+### Login glass-panel circular geometry correction — 22 December 2026
+
+- Owner reopened only the previously locked login page for one narrowly scoped correction: the central translucent glass panel appeared stretched/oval.
+- Root cause: responsive rules constrained the panel's maximum height independently from its width. On shorter viewports this overrode the intended 1:1 aspect ratio.
+- Updated only the login-specific .auth-page-dialog CSS in src/index.css: width and height now use the same responsive diameter variable at base, phone, narrow-phone, landscape, short-height and large-display breakpoints. Removed independent max-height caps that could distort the circle.
+- Preserved the existing glass appearance, colours, floating spheres, typography, form controls, buttons, and all Supabase authentication behavior. No JSX, auth logic, welcome-screen CSS/markup, routes, data, or database changes.
+- Responsive sizing uses dynamic viewport units and constrains the diameter to available width and height, keeping the panel geometrically circular across portrait/landscape and varied aspect ratios. Review actual screenshots at small/large phones, tablets, compact laptops, desktops and wide displays before release.
+- CSS implementation commit: 77e5553813d327606353745c32559ee761e60fc8. Automated CI and physical-device validation are pending; do not claim those checks until run.
