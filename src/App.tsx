@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DiscoveryView } from '@/components/DiscoveryView';
 import { StoryGallery } from '@/components/StoryGallery';
 import { RoyaltySocialFooter } from '@/components/RoyaltySocialFooter';
@@ -6,6 +6,7 @@ import { RoyaltyMusicSection } from '@/components/RoyaltyMusicSection';
 import { AuthPanel } from '@/components/AuthPanel';
 import { FeedView } from '@/components/FeedView';
 import { ProfileView } from '@/components/ProfileView';
+import '@/components/PeopleDirectory.css';
 import { useAuth } from '@/lib/AuthContext';
 import { discoverPublicProfiles, getDiscoveryItems, getMyProfile, getPublicProfileImage, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import {
@@ -238,7 +239,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | nu
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
 
-  const refresh = async (quiet = false) => {
+  const refresh = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true);
     else setLoading(true);
     setError('');
@@ -267,9 +268,9 @@ function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | nu
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [userId]);
 
-  useEffect(() => { void refresh(); }, [userId]);
+  useEffect(() => { void refresh(); }, [refresh]);
 
   const term = searchTerm.trim().toLowerCase();
   const visibleMembers = useMemo(() => members.filter((member) => !term || [
