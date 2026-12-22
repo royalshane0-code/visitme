@@ -5,6 +5,7 @@ const RULESET_VERSION = "visitme-post-safety-1.0.0";
 const MAX_BODY_LENGTH = 5000;
 const RATE_LIMIT_WINDOW_MINUTES = 10;
 const RATE_LIMIT_MAX = 5;
+const POST_CATEGORIES = new Set(["general", "Places & Travel", "Art & Design", "Local Experiences", "Nature & Wildlife"]);
 const allowedOrigins = new Set([
   "https://visitme-7sy3.onrender.com",
   "http://localhost:5173",
@@ -100,6 +101,8 @@ Deno.serve(async (req: Request) => {
     const postId = typeof payload?.post_id === "string" ? payload.post_id : null;
     const body = typeof payload?.body === "string" ? payload.body.trim() : "";
     const visibility = payload?.visibility === "connections" ? "connections" : "public";
+    const category = typeof payload?.category === "string" ? payload.category : "general";
+    if (!POST_CATEGORIES.has(category)) return respond(origin, { error: "Choose a valid discovery category." }, 400);
     if (mode === "edit" && !postId) return respond(origin, { error: "The post to edit could not be identified." }, 400);
     if (mode === "edit") {
       const { data: ownedPost, error: ownedError } = await admin.from("posts").select("id,author_id").eq("id", postId).eq("author_id", user.id).maybeSingle();
@@ -135,7 +138,7 @@ Deno.serve(async (req: Request) => {
         .maybeSingle();
       if (priorError) return respond(origin, { error: "We could not confirm whether this post was already saved. Retry this same attempt; do not create a new one." }, 503);
       if (priorPost) {
-        if (priorPost.body !== body || priorPost.visibility !== visibility) {
+        if (priorPost.body !== body || priorPost.visibility !== visibility || priorPost.category !== category) {
           return respond(origin, { error: "This request ID belongs to a different post. Start a new publishing attempt." }, 409);
         }
         if (mediaPath) await admin.storage.from("post-media").remove([mediaPath]);
@@ -210,6 +213,7 @@ Deno.serve(async (req: Request) => {
     const postWrite = mode === "edit"
       ? await admin.from("posts").update({
           body,
+          category,
           visibility,
           moderation_status: decision === "allow" ? "approved" : "review",
           moderation_categories: categories,
@@ -223,7 +227,7 @@ Deno.serve(async (req: Request) => {
       : await admin.from("posts").insert({
           author_id: user.id,
           body,
-          category: "general",
+          category,
           visibility,
           group_id: null,
           place_id: null,
@@ -243,7 +247,7 @@ Deno.serve(async (req: Request) => {
       // A concurrent retry may have won the unique index race. Return that saved row.
       const { data: existingPost } = await admin.from("posts").select("*")
         .eq("author_id", user.id).eq("client_request_id", requestId).maybeSingle();
-      if (existingPost && existingPost.body === body && existingPost.visibility === visibility) {
+      if (existingPost && existingPost.body === body && existingPost.visibility === visibility && existingPost.category === category) {
         if (mediaPath) await admin.storage.from("post-media").remove([mediaPath]);
         return respond(origin, {
           decision: existingPost.moderation_status === "review" ? "review" : "allow",
