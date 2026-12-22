@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ShowcaseModal } from '@/components/ShowcaseGallery';
 import { DiscoveryView } from '@/components/DiscoveryView';
+import { RoyaltySocialFooter } from '@/components/RoyaltySocialFooter';
 import { AdventureCarousel } from '@/components/StoryGallery';
 import type { ShowcaseItem } from '@/data/showcase';
 import { AuthPanel } from '@/components/AuthPanel';
@@ -238,6 +239,8 @@ function App() {
           {renderView()}
         </main>
       </div>
+
+      <RoyaltySocialFooter />
 
       <nav className="bottom-nav" aria-label="Mobile primary navigation">
         {navItems.map((item) => {
