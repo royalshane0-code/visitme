@@ -562,3 +562,10 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - The dedicated section contains the supplied Elfsight app instance and loads `https://elfsightcdn.com/platform.js` after the widget mount, so the embed is no longer nested in the social footer.
 - The social footer now contains only the seven clickable logo links. The section is responsive and uses its own isolated CSS.
 - No Welcome/Login/Home hero, authentication, navigation, database or member-discovery code changed. Verify the live Elfsight widget itself in a browser; third-party widget rendering still depends on Elfsight availability and the app ID/account configuration.
+
+### Expanded lifestyle discovery categories — 22 December 2026
+- Expanded Discover filters and member post categories to Music, Games, Business, and Fun & Entertainment alongside Places & Travel, Art & Design, Local Experiences, and Nature & Wildlife.
+- Discovery now includes opted-in public profile interests from the existing `interests` / `profile_interests` tables, as well as public approved posts and public member places. Profile-interest changes refresh through Supabase Realtime; no duplicate interest table was introduced.
+- The existing member_places model remains specific to visited / want-to-visit physical places. New lifestyle categories use the existing categorized posts and profile-interest relations instead of misusing place records.
+- Expanded the create-post Edge Function category allowlist and added database validation/indexes plus interest-catalog entries for Music, Games, Business, and Fun & Entertainment.
+- Public discovery continues to require a public, discoverable profile; posts must be public and moderation-approved. Profile interest writes remain owner-only. No connection requests or invitations were added.
