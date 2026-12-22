@@ -46,8 +46,8 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
   const [bio, setBio] = useState('');
   const [city, setCity] = useState('');
   const [countryCode, setCountryCode] = useState('');
-  const [visibility, setVisibility] = useState('private');
-  const [discoverable, setDiscoverable] = useState(false);
+  const [visibility, setVisibility] = useState('public');
+  const [discoverable, setDiscoverable] = useState(true);
   const [interests, setInterests] = useState<string[]>([]);
   const [interestDraft, setInterestDraft] = useState('');
   const [composer, setComposer] = useState('');
