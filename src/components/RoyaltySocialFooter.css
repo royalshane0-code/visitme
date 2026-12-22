@@ -37,10 +37,10 @@
   max-width: 100%;
   margin-inline: auto;
   padding: 18px clamp(14px, 2.4vw, 24px);
-  border: 1px solid rgba(214, 164, 58, .28);
+  border: 1px solid rgba(186, 132, 0, .48);
   border-radius: 22px;
-  background: rgba(255, 252, 244, .90);
-  box-shadow: 0 8px 24px rgba(18, 59, 96, .14), inset 0 1px 0 rgba(255, 255, 255, .92);
+  background: linear-gradient(135deg, #FFE34D 0%, #FFD21F 52%, #FFC400 100%);
+  box-shadow: 0 8px 24px rgba(125, 86, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .62);
 }
 
 .royalty-social-link {
