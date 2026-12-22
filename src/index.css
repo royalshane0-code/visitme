@@ -998,7 +998,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   position: relative; isolation: isolate; display: flex; align-items: flex-end;
   width: 100%; min-height: 100vh; min-height: 100svh; min-height: 100dvh;
   overflow: hidden; padding: clamp(28px, 7vw, 104px);
-  color: #fff; background: #263b45 url('/welcome-cover.webp') center center / cover no-repeat;
+  color: #fff; background: #263b45 url('/images/visitme-story/WELCOME%20PAGE.jpg') center center / cover no-repeat;
 }
 .visitme-welcome-shade {
   position: absolute; z-index: -1; inset: 0;
@@ -1015,7 +1015,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .visitme-welcome-start:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(0,0,0,.28); }
 .visitme-welcome-guest { min-height: 48px; margin-left: 14px; padding: 0 16px; border: 1px solid rgba(255,255,255,.55); border-radius: 999px; color: #fff; background: rgba(255,255,255,.12); backdrop-filter: blur(10px); font-size: 14px; font-weight: 700; cursor: pointer; }
 .visitme-welcome-footer { position: absolute; right: clamp(20px,4vw,60px); bottom: 28px; color: rgba(255,255,255,.86); font-size: 12px; letter-spacing: .04em; }
-.auth-page-backdrop { z-index: 100; padding: clamp(12px,3vw,36px); background: #dce2eb url('/login-background.webp') center center / contain no-repeat; }
+.auth-page-backdrop { z-index: 100; padding: clamp(12px,3vw,36px); background: #dce2eb url('/images/visitme-story/Screenshot%202026-12-22%20033106.jpg') center center / contain no-repeat; }
 .auth-page-dialog { width: min(100%,460px); padding: 34px 38px 28px; border: 1px solid rgba(255,255,255,.72); border-radius: 30px; background: rgba(255,255,255,.78); box-shadow: 0 24px 70px rgba(38,65,92,.16); backdrop-filter: blur(18px) saturate(1.18); }
 .auth-page-dialog h2 { margin: 0 0 22px; color: #253342; text-align: center; font-size: 30px; font-weight: 500; letter-spacing: .01em; }
 .auth-page-dialog .auth-page-eyebrow { justify-content: center; margin: 0 0 12px; color: #28718f; }
