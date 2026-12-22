@@ -70,13 +70,52 @@ jobs:
           done
           cat /tmp/visitme-preview.log
           exit 1
-      - name: Capture desktop, tablet and phone screenshots
+      - name: Install Playwright runtime
+        run: npm install --no-save --package-lock=false playwright@1.58.2
+      - name: Verify guest Home and capture responsive screenshots
         run: |
           mkdir -p artifacts
-          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "1440,1000" --full-page http://127.0.0.1:4173/ artifacts/desktop.png
-          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "768,1024" --full-page http://127.0.0.1:4173/ artifacts/tablet.png
-          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "390,844" --full-page http://127.0.0.1:4173/ artifacts/phone.png
-          npx --yes playwright@1.58.2 screenshot --browser chromium --viewport-size "360,800" --full-page http://127.0.0.1:4173/ artifacts/small-phone.png
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true });
+          const viewports = [
+            { name: 'desktop', width: 1440, height: 1000 },
+            { name: 'laptop', width: 1280, height: 800 },
+            { name: 'tablet', width: 768, height: 1024 },
+            { name: 'phone', width: 390, height: 844 },
+            { name: 'small-phone', width: 360, height: 800 },
+            { name: 'phone-landscape', width: 844, height: 390 },
+          ];
+          try {
+            for (const viewport of viewports) {
+              const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: 1 });
+              await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+              await page.getByRole('button', { name: /Explore as a guest/i }).click();
+              await page.locator('.home-community-view .feed-view').waitFor({ state: 'visible', timeout: 15000 });
+              await page.locator('.royalty-music-section').waitFor({ state: 'visible' });
+              await page.locator('.royalty-social-footer').waitFor({ state: 'visible' });
+              const metrics = await page.evaluate(() => ({
+                viewport: window.innerWidth,
+                document: document.documentElement.scrollWidth,
+                body: document.body.scrollWidth,
+                feed: Boolean(document.querySelector('.home-community-view .feed-view')),
+                discover: Boolean(document.querySelector('.home-community-view .discovery-view, .home-community-view [class*="discovery"]')),
+                music: Boolean(document.querySelector('.royalty-music-section')),
+                footer: Boolean(document.querySelector('.royalty-social-footer')),
+              }));
+              if (metrics.document > metrics.viewport || metrics.body > metrics.viewport) {
+                throw new Error(`Horizontal overflow at ${viewport.name}: ${JSON.stringify(metrics)}`);
+              }
+              if (!metrics.feed || !metrics.music || !metrics.footer) {
+                throw new Error(`Home content missing at ${viewport.name}: ${JSON.stringify(metrics)}`);
+              }
+              await page.screenshot({ path: `artifacts/home-${viewport.name}.png`, fullPage: true });
+              await page.close();
+            }
+          } finally {
+            await browser.close();
+          }
+          NODE
       - name: Upload responsive screenshots
         if: always()
         uses: actions/upload-artifact@v4
