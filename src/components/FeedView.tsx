@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Eye, MessageCircle, RefreshCw, Send, ShieldCheck, UserRound, ImagePlus, Sparkles } from 'lucide-react';
+import { Eye, MessageCircle, RefreshCw, Send, UserRound, ImagePlus } from 'lucide-react';
 import {
   addComment,
   createPost,
@@ -251,9 +251,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     <section className="view-stack feed-view">
       <header className="page-header">
         <div>
-          <div className="eyebrow"><span className="eyebrow-line" /> Your community</div>
           <h1>Community</h1>
-          <p>Share a moment, exchange ideas and stay connected.</p>
         </div>
         <button className="button button-outline feed-refresh" type="button" onClick={() => void refreshFeed(true)} disabled={loading || refreshing}>
           <RefreshCw size={16} className={refreshing ? 'feed-spinning' : ''} /> Refresh
@@ -263,8 +261,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       <form className="feed-composer" onSubmit={handleCreatePost}>
         <div className="feed-composer-heading">
           <span className="feed-avatar"><UserRound size={19} /></span>
-          <div><span className="feed-smart-kicker"><Sparkles size={12} /> SMART SHARE</span><strong>{user?.user_metadata?.display_name || user?.email || 'Your account'}</strong><small>Share something with your community</small></div>
-          <span className="feed-safety"><ShieldCheck size={14} /> Safety checked</span>
+          <div><strong>{user?.user_metadata?.display_name || user?.email || 'Your account'}</strong></div>
         </div>
         <label className="sr-only" htmlFor="feed-post-body">Write a post</label>
         <textarea
@@ -294,7 +291,6 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
               } finally { setCompressingImage(false); }
             }} />
           </label>
-          <span className="feed-image-limit">WebP · Maximum 1 MB · compressed before upload</span>
         </div>
         {imagePreview && <div className="feed-image-preview"><img src={imagePreview} alt="Selected post preview" /><div><strong>{selectedImage?.name}</strong><small>{((selectedImage?.size ?? 0) / 1024).toFixed(0)} KB</small></div><button type="button" className="feed-image-remove" onClick={() => setSelectedImage(null)} aria-label="Remove selected photo">Remove</button></div>}
         <div className="feed-composer-footer">
@@ -304,13 +300,12 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
               <option value="public">Everyone</option>
               <option value="connections">My connections</option>
             </select>
-            <span className="feed-character-count">{body.trim() ? body.trim().split(/\s+/).length : 0} words · {body.length}/5000</span>
           </div>
           <button className="button button-primary" type="submit" disabled={!user || posting || compressingImage || !body.trim()}>
             <Send size={15} /> {posting ? 'Publishing…' : 'Share with VISITME'}
           </button>
         </div>
-        {!user && <p className="feed-signin-note">Sign in to publish a post or comment. <button type="button" onClick={onRequireAuth}>Sign in</button></p>}
+        {!user && <p className="feed-signin-note">Sign in to share. <button type="button" onClick={onRequireAuth}>Sign in</button></p>}
       </form>
 
       {errorMessage && <p className="feed-error" role="alert">{errorMessage}</p>}
@@ -320,8 +315,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       ) : posts.length === 0 ? (
         <div className="feed-empty">
           <span className="feed-empty-icon"><MessageCircle size={25} /></span>
-          <h2>The conversation starts here</h2>
-          <p>There are no posts in your feed yet. Share the first update when you are ready.</p>
+          <h2>No posts yet</h2>
         </div>
       ) : (
         <div className="feed-post-list">
@@ -333,7 +327,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                 <div className="feed-post-header">
                   <span className="feed-avatar"><UserRound size={19} /></span>
                   <div className="feed-post-author"><strong>{author}</strong><small>{new Date(post.created_at).toLocaleString()} · {post.visibility === 'public' ? 'Everyone' : 'Connections'}</small></div>
-                  {post.moderation_status === 'review' && <span className="feed-review-label">Awaiting review</span>}
+                  {post.moderation_status === 'review' && <span className="feed-review-label">In review</span>}
                   {post.author_id === user?.id && <div className="feed-post-actions"><button type="button" disabled={savingEdit} onClick={() => { setEditingPostId(post.id); setEditDraft(post.body); setEditVisibility(post.visibility === 'connections' ? 'connections' : 'public'); }}>Edit</button><button type="button" onClick={() => void handleDeletePost(post.id)}>Delete</button></div>}
                 </div>
                 {editingPostId === post.id ? (
