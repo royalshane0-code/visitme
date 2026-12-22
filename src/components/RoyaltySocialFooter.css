@@ -50,3 +50,14 @@
   box-shadow:0 8px 18px rgba(18,59,96,.14),inset 0 1px 0 rgba(255,255,255,.34);
 }
 .royalty-social-link:hover { box-shadow:0 12px 24px rgba(18,59,96,.18),inset 0 1px 0 rgba(255,255,255,.4); }
+
+
+/* Warm champagne-gold footer backdrop; preserve each social network's brand colors. */
+.royalty-social-footer {
+  border-top-color:rgba(214,164,58,.22);
+  background:linear-gradient(135deg,#fffaf0 0%,#fbf1dc 55%,#fffdf7 100%);
+  box-shadow:0 -10px 28px rgba(111,82,28,.07);
+}
+.royalty-social-footer::before { color:#946b1d; }
+.royalty-social-link { border-color:rgba(214,164,58,.30); }
+.royalty-social-link:focus-visible { outline-color:#d6a43a; }
