@@ -448,17 +448,16 @@ function WelcomeCover({ onGetStarted, onExplore }: { onGetStarted: () => void; o
       <div className="visitme-welcome-shade" />
       <div className="visitme-welcome-content">
         <img className="visitme-welcome-logo" src="/LOGO.webp" alt="VISITME" />
-        <span className="visitme-welcome-kicker">A little closer to the world</span>
-        <h1>Your world. <span>Your people.</span></h1>
-        <p>Discover places, connect with people, and make every visit meaningful.</p>
-        <button className="visitme-welcome-start" type="button" onClick={onGetStarted}>
-          Get started <ArrowRight size={19} />
-        </button>
-        <button className="visitme-welcome-guest" type="button" onClick={onExplore}>
-          Explore as a guest
-        </button>
+        <h1>Meet people. Discover places. Feel connected.</h1>
+        <div className="visitme-welcome-actions">
+          <button className="visitme-welcome-start" type="button" onClick={onGetStarted}>
+            Get started <ArrowRight size={19} />
+          </button>
+          <button className="visitme-welcome-guest" type="button" onClick={onExplore}>
+            Explore as a guest
+          </button>
+        </div>
       </div>
-      <div className="visitme-welcome-footer">Meet people. Discover places. Feel connected.</div>
     </main>
   );
 }
