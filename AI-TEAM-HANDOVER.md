@@ -460,3 +460,12 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Preserved the existing glass appearance, colours, floating spheres, typography, form controls, buttons, and all Supabase authentication behavior. No JSX, auth logic, welcome-screen CSS/markup, routes, data, or database changes.
 - Responsive sizing uses dynamic viewport units and constrains the diameter to available width and height, keeping the panel geometrically circular across portrait/landscape and varied aspect ratios. Review actual screenshots at small/large phones, tablets, compact laptops, desktops and wide displays before release.
 - CSS implementation commit: 77e5553813d327606353745c32559ee761e60fc8. Automated CI and physical-device validation are pending; do not claim those checks until run.
+
+### Prominent login Sign up button — 22 December 2026
+
+- Owner explicitly reopened the login page for a focused usability improvement: make “Sign up” large, unmistakable and a button.
+- Replaced the small Sign up text action on the full-page login screen with a full-width, high-contrast turquoise/ocean gradient button labelled “Sign up”. Increased type size/weight and tap target; added clear keyboard focus styling.
+- Kept “Forgot password?” as a separate accessible action above the button. The existing Sign up mode transition and registration logic are reused; no duplicate registration flow introduced. Signup mode continues to show the existing Sign in action.
+- Responsive styling covers phone, tablet, landscape and desktop sizes while keeping the button inside the existing circular glass panel. The panel geometry itself is unchanged.
+- Preserved the welcome screen, existing login fields, password visibility, password recovery, confirmation/resend flow, guest continuation and Supabase integration. No database/schema/auth configuration changes.
+- Files changed: src/components/AuthPanel.tsx and src/index.css. Automated checks and deployment are pending at the time of this note.
