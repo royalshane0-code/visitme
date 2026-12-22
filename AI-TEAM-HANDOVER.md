@@ -520,3 +520,12 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Positioned Discover directly after the locked Home Feed hero and adventure carousel. Removed the redundant “Community” heading from the feed toolbar while preserving the working Refresh control and all feed functionality.
 - Kept the adventure carousel and its existing destination-preview modal intact. The ShowcaseModal remains available to the carousel; the duplicate showcase cards were removed.
 - Did not modify the locked hero, Welcome Cover, Login/AuthPanel, authentication, routing, backend, Supabase data, or member profiles. Category labels remain fully responsive with horizontal scrolling on narrow screens.
+
+
+## 2026-12-22 — Live member discovery foundation
+- Added the `member_places` table with `visited` / `want_to_visit` types, category mapping, safe location labels, public/private visibility, owner-only writes, and public discovery restricted to profiles explicitly marked both public and discoverable.
+- Added indexes and registered `member_places` for Supabase Realtime. Public discovery is read-only; no connection-request actions were added.
+- Added responsive Discover layout with All discoveries, Places & Travel, Art & Design, Local Experiences, Nature & Wildlife filters, member-linked cards, profile previews, search, refresh, live subscriptions, and reconnect refresh.
+- Added My Profile place manager for members to add, edit, remove, and privately/publicly share places they have visited or want to visit.
+- Replaced the static Discover examples component with the real member discovery view. The locked Home hero markup and Welcome/Login screens were not changed.
+- Automated build, lint, responsive browser checks, Edge Function category support, and production deployment remain to be verified.
