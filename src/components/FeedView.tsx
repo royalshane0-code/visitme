@@ -33,6 +33,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   const [activeReplyTo, setActiveReplyTo] = useState<string | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [body, setBody] = useState('');
+  const [postCategory, setPostCategory] = useState<'Places & Travel' | 'Art & Design' | 'Local Experiences' | 'Nature & Wildlife'>('Places & Travel');
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [compressingImage, setCompressingImage] = useState(false);
@@ -137,6 +138,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     }
     const fingerprint = JSON.stringify({
       body: cleanBody,
+      category: postCategory,
       visibility,
       image: selectedImage ? { name: selectedImage.name, size: selectedImage.size, lastModified: selectedImage.lastModified } : null,
     });
@@ -149,7 +151,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     try {
       const result = await createPost({
         body: cleanBody,
-        category: 'general',
+        category: postCategory,
         visibility,
         place_id: null,
         group_id: null,
@@ -292,6 +294,10 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
         {imagePreview && <div className="feed-image-preview"><img src={imagePreview} alt="Selected post preview" /><div><strong>{selectedImage?.name}</strong><small>{((selectedImage?.size ?? 0) / 1024).toFixed(0)} KB</small></div><button type="button" className="feed-image-remove" onClick={() => setSelectedImage(null)} aria-label="Remove selected photo">Remove</button></div>}
         <div className="feed-composer-footer">
           <div className="feed-composer-options">
+            <label htmlFor="feed-category">Category</label>
+            <select id="feed-category" value={postCategory} onChange={(event) => setPostCategory(event.target.value as typeof postCategory)} disabled={!user || posting}>
+              <option>Places &amp; Travel</option><option>Art &amp; Design</option><option>Local Experiences</option><option>Nature &amp; Wildlife</option>
+            </select>
             <label htmlFor="feed-visibility">Who can see this?</label>
             <select id="feed-visibility" value={visibility} onChange={(event) => setVisibility(event.target.value as 'public' | 'connections')} disabled={!user || posting}>
               <option value="public">Everyone</option>
