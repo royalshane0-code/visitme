@@ -61,3 +61,16 @@
 .royalty-social-footer::before { color:#946b1d; }
 .royalty-social-link { border-color:rgba(214,164,58,.30); }
 .royalty-social-link:focus-visible { outline-color:#d6a43a; }
+
+
+
+/* Keep the social links in the same uninterrupted Home-page canvas. */
+.royalty-social-footer {
+  border-top:0;
+  background:transparent;
+  box-shadow:none;
+}
+.royalty-social-footer::before { color:#946b1d; }
+.royalty-social-icons { padding-top:20px; }
+.royalty-social-link { box-shadow:0 5px 14px rgba(18,59,96,.10); }
+.royalty-social-link:hover { box-shadow:0 9px 20px rgba(18,59,96,.15); }
