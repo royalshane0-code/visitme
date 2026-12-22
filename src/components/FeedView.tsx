@@ -33,7 +33,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   const [activeReplyTo, setActiveReplyTo] = useState<string | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [body, setBody] = useState('');
-  const [postCategory, setPostCategory] = useState<'Places & Travel' | 'Art & Design' | 'Local Experiences' | 'Nature & Wildlife'>('Places & Travel');
+  const [postCategory, setPostCategory] = useState<'Places & Travel' | 'Art & Design' | 'Local Experiences' | 'Nature & Wildlife' | 'Music' | 'Games' | 'Business' | 'Fun & Entertainment'>('Places & Travel');
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [compressingImage, setCompressingImage] = useState(false);
@@ -296,7 +296,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
           <div className="feed-composer-options">
             <label htmlFor="feed-category">Category</label>
             <select id="feed-category" value={postCategory} onChange={(event) => setPostCategory(event.target.value as typeof postCategory)} disabled={!user || posting}>
-              <option>Places &amp; Travel</option><option>Art &amp; Design</option><option>Local Experiences</option><option>Nature &amp; Wildlife</option>
+              <option>Places &amp; Travel</option><option>Art &amp; Design</option><option>Local Experiences</option><option>Nature &amp; Wildlife</option><option>Music</option><option>Games</option><option>Business</option><option>Fun &amp; Entertainment</option>
             </select>
             <label htmlFor="feed-visibility">Who can see this?</label>
             <select id="feed-visibility" value={visibility} onChange={(event) => setVisibility(event.target.value as 'public' | 'connections')} disabled={!user || posting}>
