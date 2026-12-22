@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - work/initial-source-import
   workflow_dispatch:
 
 permissions:
