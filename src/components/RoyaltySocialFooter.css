@@ -4,13 +4,12 @@
   position: relative;
   z-index: 1;
   isolation: isolate;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   width: 100%;
   box-sizing: border-box;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto;
+  margin: 0;
   padding: 18px 12px calc(20px + env(safe-area-inset-bottom));
   border: 0;
   background: transparent;
@@ -32,11 +31,11 @@
 
 .royalty-social-footer > .royalty-social-icons {
   display: flex;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  align-self: center;
-  width: fit-content;
+  justify-self: center;
+  width: max-content;
   max-width: 100%;
   min-height: 62px;
   box-sizing: border-box;
@@ -52,14 +51,16 @@
 }
 
 .royalty-social-link {
-  display: grid;
+  display: flex;
   flex: 0 0 48px;
+  align-items: center;
+  justify-content: center;
   width: 48px;
   height: 48px;
   min-width: 48px;
   min-height: 48px;
   box-sizing: border-box;
-  place-items: center;
+  margin: 0;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 13px;
@@ -71,8 +72,11 @@
 
 .royalty-social-link svg {
   display: block;
+  flex: 0 0 27px;
   width: 27px;
   height: 27px;
+  max-width: none;
+  margin: auto;
 }
 
 .royalty-social-link:hover {
@@ -114,6 +118,7 @@
   }
 
   .royalty-social-link svg {
+    flex-basis: 24px;
     width: 24px;
     height: 24px;
   }
@@ -132,6 +137,7 @@
   }
 
   .royalty-social-link svg {
+    flex-basis: 22px;
     width: 22px;
     height: 22px;
   }
