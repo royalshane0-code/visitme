@@ -295,13 +295,11 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
     return (
       <section className="view-stack profile-screen">
         <header className="page-header">
-          <div><div className="eyebrow"><span className="eyebrow-line" /> YOUR SPACE</div><h1>My Profile</h1><p>A personal space for your story, interests and shared moments.</p></div>
+          <div><h1>My Profile</h1></div>
         </header>
         <div className="profile-v2-signin">
           <div className="profile-v2-signin-icon"><UserRound size={30} /></div>
-          <span className="profile-v2-kicker">WELCOME TO VISITME</span>
-          <h2>Your profile begins with you.</h2>
-          <p>Sign in to add your photo, introduce yourself, share moments and manage your connections.</p>
+          <h2>Sign in to view your profile.</h2>
           {email && <small>Account: {email}</small>}
           <button className="button button-primary" type="button" onClick={onRequireAuth}>Sign in or create an account</button>
         </div>
@@ -313,9 +311,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
     <section className="view-stack profile-screen">
       <header className="page-header profile-v2-heading">
         <div>
-          <div className="eyebrow"><span className="eyebrow-line" /> YOUR SPACE</div>
           <h1>My Profile</h1>
-          <p>Your identity, interests and moments shared with the VisitMe community.</p>
         </div>
         <div className="profile-v2-heading-actions">
           <button className="button button-outline" type="button" onClick={() => void refresh()} disabled={loading}>
@@ -328,7 +324,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
       </header>
 
       {loading ? (
-        <div className="profile-v2-loading"><span className="profile-v2-spinner" /><p>Loading your profile…</p></div>
+        <div className="profile-v2-loading"><span className="profile-v2-spinner" /><p>Loading…</p></div>
       ) : profile ? (
         <>
           <section className="profile-v2-hero">
@@ -368,21 +364,21 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
           {editing && (
             <form className="profile-v2-editor" onSubmit={(event) => void saveProfile(event)}>
               <div className="profile-v2-section-heading">
-                <div><span className="profile-v2-kicker">PROFILE SETTINGS</span><h2>Make this space yours</h2></div>
+                <div><h2>Edit profile</h2></div>
                 <LockKeyhole size={20} />
               </div>
               <div className="profile-v2-form-grid">
                 <label>Display name<input value={name} onChange={(event) => setName(event.target.value)} maxLength={70} required /></label>
                 <label>Username<input value={username} onChange={(event) => setUsername(event.target.value.replace(/[^a-zA-Z0-9_.]/g, '').slice(0, 30))} maxLength={30} placeholder="3–30 characters" /></label>
-                <label className="profile-v2-wide">About you<textarea value={bio} onChange={(event) => setBio(event.target.value)} maxLength={240} rows={3} placeholder="A few words about yourself…" /><small>{bio.length}/240 characters</small></label>
+                <label className="profile-v2-wide">About you<textarea value={bio} onChange={(event) => setBio(event.target.value)} maxLength={240} rows={3} /><small>{bio.length}/240 characters</small></label>
                 <label>City or region<input value={city} onChange={(event) => setCity(event.target.value)} maxLength={80} placeholder="City or region" /></label>
                 <label>Country code<input value={countryCode} onChange={(event) => setCountryCode(event.target.value.toUpperCase().slice(0, 2))} maxLength={2} placeholder="e.g. ZM" /></label>
-                <label className="profile-v2-wide">Interests<input value={interestDraft} onChange={(event) => setInterestDraft(event.target.value)} maxLength={240} placeholder="Photography, music, nature…" /><small>Use existing VisitMe interest names, separated by commas · up to 12</small></label>
+                <label className="profile-v2-wide">Interests<input value={interestDraft} onChange={(event) => setInterestDraft(event.target.value)} maxLength={240} placeholder="Photography, music, nature…" /></label>
                 <label>Profile visibility<select value={visibility} onChange={(event) => setVisibility(event.target.value)}><option value="private">Private</option><option value="public">Public</option></select></label>
                 <label className="profile-v2-discoverable"><input type="checkbox" checked={discoverable} onChange={(event) => setDiscoverable(event.target.checked)} /> Allow my profile to appear in People discovery</label>
               </div>
               <div className="profile-v2-editor-footer">
-                <span><ShieldCheck size={15} /> Profile details are protected by your account permissions.</span>
+                <span><ShieldCheck size={15} /> Profile privacy does not make photos private.</span>
                 <button className="button button-primary button-small" type="submit" disabled={saving}>{saving ? 'Saving…' : <><Check size={15} /> Save profile</>}</button>
               </div>
             </form>
@@ -403,7 +399,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                 <div className="profile-v2-composer">
                   <div className="profile-v2-composer-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : <UserRound size={20} />}</div>
                   <div className="profile-v2-composer-main">
-                    <textarea value={composer} onChange={(event) => setComposer(event.target.value)} maxLength={5000} rows={3} placeholder="Share a thought or a moment with your community…" disabled={posting} />
+                    <textarea value={composer} onChange={(event) => setComposer(event.target.value)} maxLength={5000} rows={3} placeholder="Share a moment…" disabled={posting} />
                     <div className="profile-v2-composer-footer">
                       <div className="profile-v2-compose-tools">
                         <label className="profile-v2-attach"><Image size={16} /> Add photo<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={posting} onChange={chooseImage} /></label>
@@ -464,20 +460,20 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                     </article>
                   );
                 }) : (
-                  <div className="profile-v2-empty"><div><MessageCircle size={25} /></div><h3>Your story starts here</h3><p>Share your first thought or photo with the VisitMe community.</p></div>
+                  <div className="profile-v2-empty"><div><MessageCircle size={25} /></div><h3>No posts yet</h3></div>
                 )}
               </div>
             )}
 
             {tab === 'About' && (
               <div className="profile-v2-about">
-                <section><span>INTRODUCTION</span><p>{profile.bio || 'Add a short introduction to your profile.'}</p></section>
-                <section><span>INTERESTS</span><div className="profile-v2-interest-list">{interests.length ? interests.map((interest) => <b key={interest}>{interest}</b>) : <p>Add interests to help people discover shared passions.</p>}</div></section>
+                <section><span>INTRODUCTION</span><p>{profile.bio || 'Add an introduction.'}</p></section>
+                <section><span>INTERESTS</span><div className="profile-v2-interest-list">{interests.length ? interests.map((interest) => <b key={interest}>{interest}</b>) : <p>Add interests.</p>}</div></section>
                 <section><span>LOCATION</span><p>{[profile.city, profile.country_code].filter(Boolean).join(', ') || 'Not shared'}</p></section>
                 <section><span>USERNAME</span><p>@{profile.username || 'Not set'}</p></section>
                 <section><span>MEMBER SINCE</span><p>{dateLabel(profile.created_at)}</p></section>
                 <section><span>DISCOVERY</span><p>{profile.is_discoverable ? 'Appears in People discovery' : 'Not listed in People discovery'}</p></section>
-                <section className="profile-v2-privacy-note"><ShieldCheck size={17} /><p>Profile visibility controls profile discovery. Avatar and cover images use the current public Storage URLs; changing profile visibility does not make those files private.</p></section>
+                <section className="profile-v2-privacy-note"><ShieldCheck size={17} /><p>Profile visibility does not make profile photos private.</p></section>
               </div>
             )}
 
@@ -486,15 +482,14 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                 {photoPosts.flatMap((post) => (post.media ?? []).filter((media) => media.media_type === 'image').map((media) => (
                   <figure key={media.id}><img src={media.signed_url} alt={media.alt_text || 'Your shared photo'} loading="lazy" /><figcaption>{dateLabel(post.created_at)}</figcaption></figure>
                 )))}
-                {!photoPosts.length && <div className="profile-v2-empty"><div><Image size={25} /></div><h3>Your photo moments</h3><p>Photos you share with your posts will be collected here.</p><button className="button button-outline button-small" type="button" onClick={() => setTab('Posts')}>Share a photo</button></div>}
+                {!photoPosts.length && <div className="profile-v2-empty"><div><Image size={25} /></div><h3>No photos yet</h3><button className="button button-outline button-small" type="button" onClick={() => setTab('Posts')}>Share a photo</button></div>}
               </div>
             )}
 
             {tab === 'Connections' && (
               <div className="profile-v2-connections">
                 <div className="profile-v2-connection-count"><Users size={25} /><strong>{acceptedConnections}</strong><span>accepted connections</span></div>
-                <h3>Your circle, your choice.</h3>
-                <p>Your connections are managed in the Connections area. This profile shows the count without exposing other members' details.</p>
+                <p>Manage connections in Connections.</p>
               </div>
             )}
           </section>
