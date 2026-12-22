@@ -349,3 +349,11 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - The screen styling is scoped in `src/index.css` under `visitme-welcome` and `auth-page-*` selectors.
 - The owner's exact images are already present in `public/images/visitme-story/`: `WELCOME PAGE.jpg` and `Screenshot 2026-12-22 033106.jpg`. The CSS references these exact paths; do not rename, replace, crop destructively, or substitute other stock/generated imagery.
 - Do not change Supabase auth, RLS, database schema, or protected `main` for this screen work. Verify both images load, test guest bypass and the complete sign-in/sign-up/recovery flow, and run the production build before treating the entry-screen work as ready.
+
+
+### Login artwork alignment follow-up — 22 December 2026
+
+- The login reference JPG is used as the full-screen background artwork. The functional Supabase login form is now a transparent, dimension-matched overlay aligned to the reference's central login panel; it no longer adds a second frosted card on top of the screenshot.
+- The live form retains email/password, show/hide password, Sign in, Forgot password, Sign up, and guest continuation. Forgot password and Sign up links are placed beneath the sign-in button to match the supplied composition.
+- Desktop uses the full reference image contained in the viewport; small screens use height-fit centered framing so the central form remains visible. Verify on real devices and tune only if screenshots show misalignment.
+- Final checks must run against the latest branch head after these alignment commits.
