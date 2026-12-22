@@ -197,6 +197,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
     }
     const fingerprint = JSON.stringify({
       body: cleanBody || 'Shared a photo',
+      category: postCategory,
       visibility: postVisibility,
       image: selectedImage
         ? { name: selectedImage.name, size: selectedImage.size, lastModified: selectedImage.lastModified }
