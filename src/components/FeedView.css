@@ -142,3 +142,75 @@
   .feed-safety { font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) { .feed-spinning { animation: none; } }
+
+
+/* VISITME palette alignment — brighten the community feed without touching the locked Home Hero or Discover. */
+.feed-composer, .feed-post-card, .feed-empty {
+  color: #173b55;
+  border-color: rgba(8,124,165,.20);
+  background: linear-gradient(145deg,rgba(255,255,255,.98),rgba(235,249,252,.97) 58%,rgba(220,244,249,.98));
+  box-shadow: 0 14px 34px rgba(18,59,96,.10),inset 0 1px 0 rgba(255,255,255,.92);
+}
+.feed-composer::before, .feed-post-card::before {
+  background: linear-gradient(90deg,transparent,rgba(0,187,208,.78),rgba(245,181,46,.66),transparent);
+}
+.feed-composer-heading strong, .feed-post-author strong,
+.feed-empty h2, .feed-formatted-content h3, .feed-formatted-content h4,
+.feed-formatted-content h5, .feed-formatted-content strong { color:#123b60; }
+.feed-composer-heading small, .feed-post-author small, .feed-empty,
+.feed-empty p, .feed-signin-note, .feed-composer-options label { color:#527287; }
+.feed-safety { color:#168052; background:rgba(41,182,106,.10); border-color:rgba(41,182,106,.28); }
+.feed-composer textarea, .feed-comment-form input, .feed-edit-form textarea {
+  color:#173b55; background:rgba(255,255,255,.88);
+  border-color:rgba(8,124,165,.22);
+}
+.feed-composer textarea::placeholder, .feed-comment-form input::placeholder { color:#7895a5; }
+.feed-composer textarea:focus, .feed-comment-form input:focus {
+  border-color:#00aebe; box-shadow:0 0 0 3px rgba(0,187,208,.13);
+}
+.feed-image-picker { color:#087ca5; background:rgba(0,187,208,.09); border-color:rgba(8,124,165,.24); }
+.feed-image-picker:hover { background:rgba(0,187,208,.16); }
+.feed-image-preview { background:rgba(255,255,255,.78); border-color:rgba(8,124,165,.16); }
+.feed-image-preview div { color:#173b55; }
+.feed-image-preview small, .feed-image-limit { color:#688596; }
+.feed-composer-options select, .feed-edit-form select {
+  color:#173b55; background-color:#f5fcfe; border-color:rgba(8,124,165,.24);
+}
+.feed-composer .button-primary {
+  color:#fff; border:1px solid rgba(8,124,165,.18);
+  background:linear-gradient(135deg,#087ca5 0%,#00aebe 58%,#16c5e8 100%);
+  box-shadow:0 8px 18px rgba(8,124,165,.20);
+}
+.feed-composer .button-primary:hover:not(:disabled) {
+  filter:brightness(1.06); box-shadow:0 11px 22px rgba(8,124,165,.24);
+}
+.feed-composer .button:disabled {
+  opacity:.88; color:#f7fdff;
+  background:linear-gradient(135deg,#5799b1,#6bb9c7);
+  box-shadow:none; cursor:not-allowed;
+}
+.feed-refresh { color:#087ca5; background:rgba(255,255,255,.88); border-color:rgba(8,124,165,.24); }
+.feed-refresh:hover { color:#075d7e; background:#e9f8fb; }
+.feed-post-context { color:#527287; }
+.feed-category-label { color:#087ca5; background:rgba(0,187,208,.09); border-color:rgba(0,187,208,.25); }
+.feed-post-body, .feed-formatted-content > p, .feed-formatted-content li { color:#294e65; }
+.feed-formatted-content em { color:#087ca5; }
+.feed-formatted-content code { color:#087ca5; background:#eaf7fa; border-color:rgba(8,124,165,.18); }
+.feed-post-image { background:#e8f5f8; border-color:rgba(8,124,165,.18); }
+.feed-post-footer { color:#688596; border-color:rgba(8,124,165,.14); }
+.feed-post-footer svg { color:#00aebe; }
+.feed-like-button, .feed-post-footer > span, .feed-impression-count { color:#527287; }
+.feed-like-button span { color:#7895a5; }
+.feed-comments { border-color:rgba(8,124,165,.14); }
+.feed-comment > div { background:rgba(255,255,255,.78); border-color:rgba(8,124,165,.14); }
+.feed-comment strong { color:#123b60; }
+.feed-comment p { color:#527287; }
+.feed-comment-form .icon-button { color:#087ca5; background:rgba(0,187,208,.12); border-color:rgba(8,124,165,.22); }
+.feed-reply-link, .feed-signin-note button { color:#087ca5; }
+.feed-review-label { color:#91610b; background:rgba(245,181,46,.13); border-color:rgba(245,181,46,.32); }
+.feed-review-note { color:#91610b; }
+.feed-error { color:#8d3440; background:#fff1f2; border-color:rgba(220,80,96,.25); }
+.feed-avatar, .feed-comment-avatar, .feed-empty-icon {
+  color:#087ca5; background:linear-gradient(145deg,rgba(0,187,208,.14),rgba(22,197,232,.20));
+  border-color:rgba(8,124,165,.20);
+}
