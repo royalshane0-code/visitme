@@ -357,3 +357,11 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - The live form retains email/password, show/hide password, Sign in, Forgot password, Sign up, and guest continuation. Forgot password and Sign up links are placed beneath the sign-in button to match the supplied composition.
 - Desktop uses the full reference image contained in the viewport; small screens use height-fit centered framing so the central form remains visible. Verify on real devices and tune only if screenshots show misalignment.
 - Final checks must run against the latest branch head after these alignment commits.
+
+
+### Login background removal — 22 December 2026
+
+- Removed the login reference screenshot as a CSS background from `.auth-page-backdrop`. The login page now uses a clean pale blue/white gradient background with subtle ambient cyan and gold light, plus a standalone frosted-glass form card.
+- The original login reference JPG remains in `public/images/visitme-story/` as a design reference only; it is no longer rendered behind the live form. The Welcome Cover still uses its exact approved photo.
+- This also removes the visual duplication seen when the static screenshot's printed LOGIN/Email/Password/button labels appeared underneath the live form controls.
+- Verify mobile/desktop alignment and auth actions with the current branch build. Do not alter auth logic or the welcome-cover image.
