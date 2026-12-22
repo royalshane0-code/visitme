@@ -23,11 +23,9 @@ export function ShowcaseGallery({ onOpenShowcase }: ShowcaseGalleryProps) {
     <section className="discover-section" aria-labelledby="discover-heading">
       <div className="discover-heading">
         <div>
-          <span className="section-kicker">Curated for curious minds</span>
-          <h2 id="discover-heading">Explore places and experiences</h2>
-          <p>Explore illustrative destination and culture stories. These examples are not member posts or live listings.</p>
+          <h2 id="discover-heading">Discover</h2>
         </div>
-        <span className="demo-badge"><span className="status-dot" /> Destination examples</span>
+        <span className="demo-badge"><span className="status-dot" /> Examples</span>
       </div>
       <div className="gallery-filter" aria-label="Filter discoveries by category">
         {categories.map((category) => <button key={category} className={activeCategory === category ? 'active' : ''} type="button" onClick={() => setActiveCategory(category)}>{category}</button>)}
@@ -80,9 +78,7 @@ export function ShowcaseModal({ item, onClose }: ShowcaseModalProps) {
           <h2 id="showcase-modal-title">{item.title}</h2>
           <div className="modal-creator"><span className="avatar avatar-medium"><ShieldCheck size={17} /></span><div><strong>{item.source}</strong><span>{item.sourceType} · {item.location}</span></div></div>
           <p className="modal-description">{item.description}</p>
-          <div className="modal-safety"><ShieldCheck size={18} /><span>Keep discovery thoughtful. This example does not represent a real member or an available visit.</span></div>
-          <div className="modal-comments"><div className="modal-section-title"><ShieldCheck size={17} /><strong>About this example</strong></div><div className="comments-empty"><p>This is illustrative destination and culture content, not a member profile or a live listing. Check official local information before making travel plans.</p></div></div>
-          <div className="modal-actions"><button className="button button-outline" type="button" onClick={onClose}>Close destination example</button></div>
+            <div className="modal-actions"><button className="button button-outline" type="button" onClick={onClose}>Close</button></div>
         </div>
       </section>
     </div>
