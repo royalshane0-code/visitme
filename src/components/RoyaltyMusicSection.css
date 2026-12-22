@@ -51,3 +51,21 @@
   box-shadow:0 18px 42px rgba(18,59,96,.12),inset 0 1px 0 rgba(255,255,255,.95);
 }
 .royalty-music-widget::before { background:linear-gradient(90deg,transparent,#00aebe,#f5b52e,transparent); }
+
+
+/* Soft champagne-gold treatment to coordinate with the community feed. */
+.royalty-music-section {
+  border-top-color:rgba(214,164,58,.22);
+  background:radial-gradient(ellipse at 16% 0%,rgba(245,181,46,.16),transparent 42%),
+    radial-gradient(ellipse at 88% 100%,rgba(214,164,58,.12),transparent 38%),
+    linear-gradient(135deg,#fffaf0 0%,#fbf1dc 52%,#fffdf7 100%);
+}
+.royalty-music-section::before { border-color:rgba(184,135,37,.12); }
+.royalty-music-section::after { border-color:rgba(214,164,58,.20); }
+.royalty-music-kicker { color:#946b1d; }
+.royalty-music-widget {
+  border-color:rgba(214,164,58,.28);
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(255,247,229,.98));
+  box-shadow:0 18px 42px rgba(111,82,28,.10),inset 0 1px 0 rgba(255,255,255,.98);
+}
+.royalty-music-widget::before { background:linear-gradient(90deg,transparent,#d6a43a,#f5b52e,transparent); }
