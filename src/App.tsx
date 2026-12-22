@@ -13,7 +13,6 @@ import {
   Compass,
   Heart,
   Home,
-  MapPin,
   Menu,
   Search,
   Users,
@@ -41,36 +40,7 @@ const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'connections', label: 'Connections', icon: Heart },
 ];
 
-const places: Place[] = [
-  {
-    id: 'lagos-waterfront',
-    name: 'The Waterfront District',
-    type: 'Destination',
-    location: 'Lagos, Nigeria',
-    description: 'A lively shoreline area for art, food and wide-open city views.',
-    image: 'https://images.pexels.com/photos/37436144/pexels-photo-37436144.png?auto=compress&cs=tinysrgb&h=650&w=940',
-    alt: 'Waterfront city with mountains under a blue sky',
-    featured: true,
-  },
-  {
-    id: 'krka-falls',
-    name: 'Krka National Park',
-    type: 'Nature',
-    location: 'Šibenik, Croatia',
-    description: 'Waterfalls, forest paths and peaceful places to slow down.',
-    image: 'https://images.pexels.com/photos/33473073/pexels-photo-33473073.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-    alt: 'Waterfalls and lush greenery in a national park',
-  },
-  {
-    id: 'city-gallery',
-    name: 'City Arts Gallery',
-    type: 'Culture',
-    location: 'Melbourne, Australia',
-    description: 'A welcoming gallery with exhibitions, workshops and shared ideas.',
-    image: 'https://images.pexels.com/photos/13432768/pexels-photo-13432768.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-    alt: 'People exploring an art exhibition in a modern gallery',
-  },
-];
+const places: Place[] = [];
 
 const placeTypes = ['All places', 'Destination', 'Nature', 'Culture'];
 
@@ -290,10 +260,6 @@ function PeopleView() {
 
 function PlacesView({ places: visiblePlaces, selectedPlaceType, onSelectType }: { places: Place[]; selectedPlaceType: string; onSelectType: (type: string) => void }) {
   return <div className="view-stack"><PageHeader title="Places" description="Explore destinations, nature and culture." /><div className="place-hero"><div><h2>Explore somewhere new.</h2></div><div className="place-hero-orbit" aria-hidden="true"><Compass size={70} /></div></div><div className="filter-row" aria-label="Filter places by type">{placeTypes.map((type) => <button key={type} className={`filter-chip ${selectedPlaceType === type ? 'selected' : ''}`} type="button" onClick={() => onSelectType(type)}>{type}</button>)}</div>{visiblePlaces.length > 0 ? <div className="places-grid">{visiblePlaces.map((place) => <PlaceCard key={place.id} place={place} />)}</div> : <EmptyState icon={<Compass size={25} />} title="No places found" description="Try another category." actionLabel="Show all" onAction={() => onSelectType('All places')} />}</div>;
-}
-
-function PlaceCard({ place }: { place: Place }) {
-  return <article className="place-card"><div className="place-image-wrap"><img src={place.image} alt={place.alt} loading="lazy" /><span className="place-type">{place.type}</span></div><div className="place-card-body"><div className="place-title-row"><div><h3>{place.name}</h3><span><MapPin size={13} /> {place.location}</span></div></div><p>{place.description}</p></div></article>;
 }
 
 function ConnectionsView() {
