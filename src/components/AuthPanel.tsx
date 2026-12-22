@@ -32,6 +32,7 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', onContinueAsGue
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [confirmationPending, setConfirmationPending] = useState(false);
 
   useEffect(() => {
     if (passwordRecovery) {
@@ -101,9 +102,11 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', onContinueAsGue
           setMessage('Your account is ready. You are now signed in.');
           onClose();
         } else {
-          setMessage(
-            'Registration received. Check your email to confirm your account, then sign in.'
-          );
+          setConfirmationPending(true);
+          setEmail(cleanEmail);
+          setPassword('');
+          setMode('signin');
+          setMessage('Registration received. Check your inbox for a confirmation link before signing in.');
         }
       } else if (mode === 'signin') {
         const { error } = await supabase.auth.signInWithPassword({
@@ -160,9 +163,7 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', onContinueAsGue
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(
         email.trim(),
-        {
-          redirectTo: 'https://visitme-7sy3.onrender.com',
-        }
+        { redirectTo: window.location.origin }
       );
 
       if (error) throw error;
@@ -176,6 +177,25 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', onContinueAsGue
           ? error.message
           : 'We could not send the password reset email. Please try again.'
       );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    setMessage('');
+    setErrorMessage('');
+    if (!supabase || !isSupabaseConfigured || !email.trim()) {
+      setErrorMessage('Enter the email address you used to register.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() });
+      if (error) throw error;
+      setMessage('A new confirmation email has been requested. Check your inbox and spam folder.');
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'We could not resend the confirmation email. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -344,6 +364,16 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', onContinueAsGue
             <ArrowRight size={16} />
           </button>
         </form>
+
+        {confirmationPending && mode === 'signin' && (
+          <button className="auth-forgot-password" type="button" onClick={handleResendConfirmation} disabled={busy}>Resend confirmation email</button>
+        )}
+
+        {mode === 'recovery' && (
+          <div className={variant === 'page' ? 'auth-mode-switch auth-page-links' : 'auth-mode-switch'}>
+            <button type="button" disabled={busy} onClick={() => { clearPasswordRecovery(); setMode('signin'); setPassword(''); setMessage(''); setErrorMessage(''); }}>Back to Sign in</button>
+          </div>
+        )}
 
         {mode !== 'recovery' && (
           <div className={variant === 'page' ? 'auth-mode-switch auth-page-links' : 'auth-mode-switch'}>
