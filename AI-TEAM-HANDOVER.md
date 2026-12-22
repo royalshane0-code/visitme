@@ -365,3 +365,13 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - The original login reference JPG remains in `public/images/visitme-story/` as a design reference only; it is no longer rendered behind the live form. The Welcome Cover still uses its exact approved photo.
 - This also removes the visual duplication seen when the static screenshot's printed LOGIN/Email/Password/button labels appeared underneath the live form controls.
 - Verify mobile/desktop alignment and auth actions with the current branch build. Do not alter auth logic or the welcome-cover image.
+
+
+### Recreated login visual — 22 December 2026
+
+- Recreated the previously supplied login visual as native responsive UI/CSS rather than placing a static screenshot behind the form.
+- Visual elements: soft cool-grey background, large translucent circular glass panel, glossy gold and blue floating spheres, centered LOGIN title, compact grey email/password fields, rounded muted-grey Sign In button, and centered Forgot password / Sign up links.
+- Added decorative orb markup in `src/components/AuthPanel.tsx` and scoped responsive styling in `src/index.css`.
+- The login remains functional and connected to the existing Supabase Auth handlers. Password visibility, password recovery, registration, feedback, and guest continuation remain.
+- The login reference image is not used as a background. Welcome Cover image and behavior are unchanged.
+- Run latest branch CI/build and inspect desktop/mobile screenshots before production deployment.
