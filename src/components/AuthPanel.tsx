@@ -15,14 +15,16 @@ import { useAuth } from '@/lib/AuthContext';
 type AuthPanelProps = {
   isOpen: boolean;
   onClose: () => void;
+  variant?: 'dialog' | 'page';
+  onContinueAsGuest?: () => void;
 };
 
 type AuthMode = 'signin' | 'signup' | 'recovery';
 
-export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
+export function AuthPanel({ isOpen, onClose, variant = 'dialog', onContinueAsGuest }: AuthPanelProps) {
   const { passwordRecovery, clearPasswordRecovery } = useAuth();
 
-  const [mode, setMode] = useState<AuthMode>('signup');
+  const [mode, setMode] = useState<AuthMode>(variant === 'page' ? 'signin' : 'signup');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -188,14 +190,14 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
 
   return (
     <div
-      className="auth-dialog-backdrop"
+      className={variant === 'page' ? 'auth-dialog-backdrop auth-page-backdrop' : 'auth-dialog-backdrop'}
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onClose();
       }}
     >
       <section
-        className="auth-dialog"
+        className={variant === 'page' ? 'auth-dialog auth-page-dialog' : 'auth-dialog'}
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-dialog-title"
@@ -210,15 +212,13 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
           <X size={20} />
         </button>
 
-        <span className="auth-dialog-icon">
-          <LockKeyhole size={22} />
-        </span>
+        {variant !== 'page' && <span className="auth-dialog-icon"><LockKeyhole size={22} /></span>}
 
-        <div className="eyebrow">
+        <div className="eyebrow auth-page-eyebrow">
           <span className="eyebrow-line" /> Your VISITME account
         </div>
 
-        <h2 id="auth-dialog-title">{title}</h2>
+        <h2 id="auth-dialog-title">{variant === 'page' && mode === 'signin' ? 'LOGIN' : title}</h2>
 
         <p className="auth-dialog-copy">
           {mode === 'recovery'
@@ -364,10 +364,8 @@ export function AuthPanel({ isOpen, onClose }: AuthPanelProps) {
           </p>
         )}
 
-        <p className="auth-safety-note">
-          Member discovery and contact features remain restricted until their
-          safety and privacy checks are completed.
-        </p>
+        {variant !== 'page' && <p className="auth-safety-note">Member discovery and contact features remain restricted until their safety and privacy checks are completed.</p>}
+        {variant === 'page' && onContinueAsGuest && <button className="auth-page-guest" type="button" onClick={onContinueAsGuest}>Continue as a guest</button>}
       </section>
     </div>
   );
