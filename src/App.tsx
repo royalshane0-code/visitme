@@ -268,7 +268,6 @@ function HomeView({ user, onOpenView, onShowToast, onOpenShowcase, onRequireAuth
   return (
     <div className="view-stack home-community-view">
       <section className="hero-card">
-        <img className="hero-background-image" src="/LOGO.webp" alt="" aria-hidden="true" />
         <div className="hero-content">
           <h1>Welcome to <span>VisitMe.</span></h1>
           <p>Find people, places and experiences that make your world feel bigger.</p>
