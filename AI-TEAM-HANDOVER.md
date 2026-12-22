@@ -382,3 +382,14 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Every future VISITME UI change must be designed and checked across small/large phones, tablets, laptops, desktops and large displays, in portrait and landscape. Responsive behavior is part of acceptance, not deferred polish.
 - Avoid fixed screen-sized positioning that clips content. Respect safe areas and dynamic viewport height, prevent horizontal overflow, preserve readable touch targets, and make panels/forms scroll safely when a short viewport requires it.
 - Login responsive follow-up: reduced mobile glass-panel padding so the form fits inside the circle, added compact landscape layout for short-height phones/tablets, extra-small portrait tuning, and large-display sizing. Verify at representative widths/heights and both orientations before release.
+
+
+### Account-entry completion pass — 22 December 2026
+
+- `src/App.tsx`: the unauthenticated Welcome/Login decision now waits for `AuthContext.loading` to finish, preventing the Welcome screen flashing before a persisted Supabase session is restored.
+- `src/components/AuthPanel.tsx`: signup without an immediate session now exposes a Resend confirmation email action; resend uses Supabase Auth `resend({ type: 'signup', email })`.
+- Password reset redirect now uses the current origin instead of a hard-coded production URL, supporting the active deployment origin. Ensure each intended origin is allowed in Supabase Auth URL Configuration.
+- Recovery mode now offers Back to Sign in, clearing the local recovery mode and password field.
+- `src/index.css`: added a full-viewport, safe-area-aware session-check screen with dynamic viewport sizing.
+- No database schema, RLS, existing user records, or Supabase project settings were changed. Email delivery and redirect allow-list still require live end-to-end verification.
+- Re-run the full GitHub workflow on the latest branch head. Confirm signup confirmation resend, reset email, recovery callback, existing-session restoration, and mobile/tablet/laptop/desktop portrait/landscape behavior before production deployment.
