@@ -249,14 +249,11 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
 
   return (
     <section className="view-stack feed-view">
-      <header className="page-header">
-        <div>
-          <h1>Community</h1>
-        </div>
+      <div className="page-header feed-toolbar" aria-label="Feed controls">
         <button className="button button-outline feed-refresh" type="button" onClick={() => void refreshFeed(true)} disabled={loading || refreshing}>
           <RefreshCw size={16} className={refreshing ? 'feed-spinning' : ''} /> Refresh
         </button>
-      </header>
+      </div>
 
       <form className="feed-composer" onSubmit={handleCreatePost}>
         <div className="feed-composer-heading">
