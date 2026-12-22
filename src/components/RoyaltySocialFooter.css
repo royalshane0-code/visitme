@@ -1,13 +1,16 @@
-/* Premium, understated social footer. The page background remains untouched. */
+/* Premium social footer: clearly visible icons, balanced spacing, true centering. */
 .royalty-social-footer {
   position: relative;
   z-index: 1;
   isolation: isolate;
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
+  display: flex;
   width: 100%;
-  padding: 16px 12px calc(20px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 12px calc(20px + env(safe-area-inset-bottom));
+  margin-inline: auto;
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -15,52 +18,51 @@
 
 .royalty-social-footer::before {
   content: 'STAY CONNECTED';
-  position: absolute;
-  top: 0;
-  left: 0;
   display: block;
   width: 100%;
-  color: rgba(255, 246, 232, .9);
+  margin: 0 0 7px;
+  color: rgba(255, 246, 232, .94);
   text-align: center;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 750;
   letter-spacing: .2em;
-  text-shadow: 0 1px 5px rgba(40, 24, 14, .45);
+  text-shadow: 0 1px 5px rgba(40, 24, 14, .55);
 }
 
 .royalty-social-footer > .royalty-social-icons {
   display: flex;
-  flex: none;
+  flex: 0 0 auto;
   flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  justify-self: center;
+  align-self: center;
   width: max-content;
   max-width: 100%;
-  margin: 0 auto;
-  gap: 7px;
+  min-height: 62px;
   box-sizing: border-box;
-  padding: 7px 11px;
-  border: 1px solid rgba(255, 245, 230, .24);
-  border-radius: 16px;
-  background: linear-gradient(135deg, rgba(48, 34, 27, .78), rgba(92, 61, 42, .72));
-  box-shadow: 0 7px 22px rgba(43, 27, 18, .2), inset 0 1px 0 rgba(255, 255, 255, .12);
-  backdrop-filter: blur(14px) saturate(125%);
-  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  margin: 0 auto;
+  gap: 9px;
+  padding: 7px 13px;
+  border: 1px solid rgba(255, 245, 230, .3);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(48, 34, 27, .84), rgba(92, 61, 42, .8));
+  box-shadow: 0 8px 24px rgba(43, 27, 18, .25), inset 0 1px 0 rgba(255, 255, 255, .14);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
 }
 
 .royalty-social-link {
   display: grid;
   box-sizing: border-box;
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
-  flex: 0 0 40px;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  flex: 0 0 48px;
   place-items: center;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 13px;
   color: #fff;
   background: transparent;
   box-shadow: none;
@@ -69,14 +71,14 @@
 
 .royalty-social-link svg {
   display: block;
-  width: 19px;
-  height: 19px;
+  width: 27px;
+  height: 27px;
 }
 
 .royalty-social-link:hover {
   transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, .2);
-  background: rgba(255, 255, 255, .13);
+  border-color: rgba(255, 255, 255, .24);
+  background: rgba(255, 255, 255, .14);
 }
 
 .royalty-social-link:focus-visible {
@@ -94,20 +96,21 @@
 
 @media (max-width: 800px) {
   .royalty-social-footer {
-    padding: 16px 10px calc(64px + env(safe-area-inset-bottom));
+    padding: 17px 10px calc(64px + env(safe-area-inset-bottom));
   }
   .royalty-social-footer > .royalty-social-icons {
     gap: 5px;
-    padding: 6px 8px;
+    min-height: 56px;
+    padding: 6px 9px;
   }
   .royalty-social-link {
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    min-height: 40px;
-    flex-basis: 40px;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    flex-basis: 42px;
   }
-  .royalty-social-link svg { width: 18px; height: 18px; }
+  .royalty-social-link svg { width: 24px; height: 24px; }
 }
 
 @media (max-width: 380px) {
@@ -121,7 +124,7 @@
     min-width: 38px;
     flex-basis: 38px;
   }
-  .royalty-social-link svg { width: 17px; height: 17px; }
+  .royalty-social-link svg { width: 22px; height: 22px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
