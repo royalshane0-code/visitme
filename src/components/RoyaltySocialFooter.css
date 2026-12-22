@@ -2,9 +2,8 @@
   position: relative;
   z-index: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 25px;
+  justify-content: center;
   width: 100%;
   padding: 30px clamp(16px, 4vw, 44px) 34px;
   border-top: 1px solid rgba(18, 59, 96, .12);
@@ -50,10 +49,8 @@
 .royalty-social-instagram { background: linear-gradient(145deg, #7252c8, #e64c85 58%, #f7a342); }
 .royalty-social-pinterest { background: linear-gradient(145deg, #e52e43, #a80d24); }
 .royalty-social-tiktok { color: #10151c; background: linear-gradient(145deg, #f8f9fb, #dfe8f0); }
-
 @media (max-width: 800px) {
   .royalty-social-footer {
-    gap: 20px;
     padding: 25px 16px calc(94px + env(safe-area-inset-bottom));
   }
   .royalty-social-icons { gap: 12px; }
@@ -64,7 +61,7 @@
     border-radius: 18px;
   }
   .royalty-social-link svg { width: 34px; height: 34px; }
-  
+}
 @media (max-width: 380px) {
   .royalty-social-icons { gap: 10px; }
   .royalty-social-link {
