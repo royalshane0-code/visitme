@@ -456,7 +456,7 @@ export async function saveMyProfileInterests(profileId: string, names: string[])
 }
 
 
-export type DiscoveryCategory = 'All discoveries' | 'Places & Travel' | 'Art & Design' | 'Local Experiences' | 'Nature & Wildlife';
+export type DiscoveryCategory = 'All discoveries' | 'Places & Travel' | 'Art & Design' | 'Local Experiences' | 'Nature & Wildlife' | 'Music' | 'Games' | 'Business' | 'Fun & Entertainment';
 export type DiscoveryProfile = {
   id: string;
   display_name: string;
@@ -479,7 +479,7 @@ export type DiscoveryItem = {
 };
 
 const discoveryCategories: Exclude<DiscoveryCategory, 'All discoveries'>[] = [
-  'Places & Travel', 'Art & Design', 'Local Experiences', 'Nature & Wildlife',
+  'Places & Travel', 'Art & Design', 'Local Experiences', 'Nature & Wildlife', 'Music', 'Games', 'Business', 'Fun & Entertainment',
 ];
 
 export async function getDiscoveryItems(category: DiscoveryCategory = 'All discoveries'): Promise<DiscoveryItem[]> {
