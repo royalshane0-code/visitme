@@ -52,8 +52,10 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
         if (status === 'SUBSCRIBED') void refresh(true);
       });
     const handleOnline = () => { void refresh(true); };
+    const refreshInterval = window.setInterval(() => { void refresh(true); }, 60_000);
     window.addEventListener('online', handleOnline);
     return () => {
+      window.clearInterval(refreshInterval);
       window.removeEventListener('online', handleOnline);
       void client.removeChannel(channel);
     };
