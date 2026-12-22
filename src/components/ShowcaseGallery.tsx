@@ -2,10 +2,6 @@ import { useEffect } from 'react';
 import { ShieldCheck, X } from 'lucide-react';
 import type { ShowcaseItem } from '@/data/showcase';
 
-type ShowcaseGalleryProps = {
-  onOpenShowcase: (item: ShowcaseItem) => void;
-};
-
 type ShowcaseModalProps = {
   item: ShowcaseItem | null;
   onClose: () => void;
@@ -13,7 +9,7 @@ type ShowcaseModalProps = {
 
 const categories = ['All discoveries', 'Places & Travel', 'Art & Design', 'Local Experiences', 'Nature & Wildlife'];
 
-export function ShowcaseGallery(_props: ShowcaseGalleryProps) {
+export function ShowcaseGallery() {
   return (
     <section className="discover-section" aria-labelledby="discover-heading">
       <div className="discover-heading">
