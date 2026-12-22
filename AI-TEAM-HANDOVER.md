@@ -536,3 +536,13 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - The post publishing API and authenticated moderation Edge Function validate and persist the selected category, including category-preserving edits and idempotent retry matching.
 - Generated Supabase TypeScript database definitions now include the new member_places table.
 - Member Places remains private by default; public discovery requires both the entry to be public and the owner's profile to be public and discoverable.
+
+
+### Deployment and verification record — 22 December 2026
+- Latest feature commit at this verification point: `3294de038a6e1557445daadce7c411455cb48fc7` (live discovery refresh/reconnect safeguard).
+- Render production service `visitme` deployed that commit successfully: deploy `dep-dcl0q549v7es739qb6lg`, status `live`.
+- GitHub Actions run `50982942959`: locked dependency installation, TypeScript typecheck, ESLint, production build, full dependency audit and production dependency audit all passed. The separate Chromium responsive screenshot job was still running at handover update time; do not report its result until checked.
+- Supabase migration created `public.member_places` with RLS enabled, owner-only writes, private-by-default entries, and public reads only when the entry is public and its owner profile is both public and discoverable. The table is registered in `supabase_realtime`; profile eligibility changes are also published for live discovery.
+- Supabase `create-post` Edge Function is active at version 6 with validated category support. Existing moderation, authentication and idempotency protections were retained.
+- The Supabase security issue check reported two pre-existing warnings: leaked-password protection disabled and authenticated access to the existing `get_post_impression_counts` SECURITY DEFINER function. No new member_places warning was reported. These were not changed as part of this feature.
+- No physical-device testing was performed. The automated Chromium responsive job is the remaining device-layout verification.
