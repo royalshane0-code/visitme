@@ -441,3 +441,12 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Increased the welcome-only charcoal shade to approximately 82–86% opacity across the image for much stronger white/gold headline contrast. Original photo, logo, copy, buttons and functionality remain intact.
 - No login/authentication, app-shell background, feed, routes, database, Storage, or Edge Function changes.
 - Implementation commit: 84ad1a35cc84a6b7dce3cc1458a3ec15d1b0707f. Check the actual welcome cover at representative phone/tablet/laptop/desktop portrait and landscape sizes; automated CI and physical-device validation are not implied by this CSS change.
+
+
+### Welcome cover photo framing rollback — 22 December 2026
+
+- Owner reported that the larger downward focal offsets introduced a black bar/gap along the top of the welcome cover. Restored the earlier, moderate responsive offsets while keeping the stronger charcoal darkening unchanged.
+- Regular screens: `center calc(50% + clamp(52px,7vh,96px))`; phones: `center calc(50% + clamp(38px,6vh,64px))`; short landscape: `center calc(50% + 24px)`.
+- The welcome shade remains at the stronger 82–86% charcoal gradient. The original `/BACKGROUND%20IMAGE.jpg`, centered logo, white/gold headline and welcome actions are unchanged.
+- Only welcome-specific background positioning was adjusted. Login/authentication UI and logic, app-shell background, feed, routes, database, Storage and Edge Functions were not changed.
+- CSS commit: `b3e904a7491371cae13dec40edb997d37da34a54`. Verify phone/tablet/laptop/desktop portrait and landscape screenshots for full-bleed coverage and no top gap; automated CI and physical-device validation must be reported separately.
