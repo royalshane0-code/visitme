@@ -503,3 +503,12 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Replaced oversized fixed hero heights with content-sized compact card proportions, refined rounded corners, a subtle premium glass finish, a large bold headline and a larger supporting sentence. Desktop uses a slim two-column composition; tablet and phone stack naturally without becoming full-screen or excessively tall.
 - All new selectors are scoped under `.home-community-view > .hero-card`; Welcome Cover, Login/AuthPanel, authentication flows, shared global styles, routes, database and saved member data are untouched.
 - Responsive CSS covers wide screens, tablets, phones down to 320px, and narrow-width button wrapping. Automated checks and production deployment must be confirmed before calling this complete; no physical-device testing is implied.
+
+
+### Home Feed adventure carousel directly below the locked hero — 22 December 2026
+- Owner confirmed the compact premium Home hero is locked. No hero markup, content, dimensions, styling, responsive behavior or assets were changed.
+- Moved the carousel to sit immediately after the hero and before Community Feed/Smart Share.
+- Replaced the previous family/social story slideshow with a focused destination/adventure preview using existing destination showcase data and images: Victoria Falls, Lagos waterfront and Krka nature paths. Only destination, local experience and nature categories are included.
+- Each slide shows a concise destination location and title, with a working “Preview adventure” action opening the existing showcase detail modal. The 3-slide cycle completes in 20 seconds, with previous/next, direct slide selection, pause/play and reduced-motion support.
+- Updated only HomeView section ordering and the carousel component/styles. The Welcome Cover, Login/AuthPanel, locked Home hero, authentication, routing beyond the existing modal callback, database, member data and backend were not modified.
+- Verify typecheck, lint, production build, dependency audits, and responsive browser checks on the final commit. Physical-device checks are separate and must not be claimed unless performed.
