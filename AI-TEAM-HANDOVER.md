@@ -412,3 +412,13 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Restored the reference headline's elegant lighter-weight typography and white/warm-gold contrast for the centered message: “Meet people.” in white, “Discover places.” in warm gold, and “Feel connected.” with a gold accent on “connected.”
 - Kept the exact existing welcome photo, centered placement, and working entry actions. Changes remain scoped to the WelcomeCover and welcome-specific CSS; the login page remains locked and unchanged.
 - Responsive sizes and headline wrapping continue to adapt for phones/tablets/laptops/desktops and short landscape viewports. Run current CI/build and inspect all responsive breakpoints before release.
+
+
+### Welcome cover original artwork replacement — 22 December 2026
+
+- Replaced the previous welcome-cover background photograph with the exact original VISITME community artwork supplied in the Library as `visitme-background.jpg`.
+- Confirmed the supplied original artwork is already present byte-for-byte as the repository asset `public/BACKGROUND IMAGE.jpg`; no duplicate binary asset was added and no existing image was overwritten.
+- Updated only the welcome-cover background URL in `src/index.css`. Kept the centered logo, white/gold headline, welcome actions, responsive sizing, and current contrast overlay. The login page and authentication UI remain locked and untouched.
+- The old `public/images/visitme-story/WELCOME PAGE.jpg` asset remains in the repository for other references; it is no longer the welcome-cover background.
+- Verify the new artwork's framing and text contrast at phone/tablet/laptop/desktop sizes in portrait and landscape before release.
+- Implementation commit: `9c850c6c41d33caa83ae5e4402042627bbe84e76`.
