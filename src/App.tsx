@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ShowcaseModal } from '@/components/ShowcaseGallery';
 import { DiscoveryView } from '@/components/DiscoveryView';
 import { RoyaltySocialFooter } from '@/components/RoyaltySocialFooter';
 import { RoyaltyMusicSection } from '@/components/RoyaltyMusicSection';
-import { AdventureCarousel } from '@/components/StoryGallery';
-import type { ShowcaseItem } from '@/data/showcase';
 import { AuthPanel } from '@/components/AuthPanel';
 import { FeedView } from '@/components/FeedView';
 import { ProfileView } from '@/components/ProfileView';
@@ -87,7 +84,6 @@ function App() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [selectedShowcase, setSelectedShowcase] = useState<ShowcaseItem | null>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -133,7 +129,7 @@ function App() {
           <ConnectionsView />
         );
       default:
-        return <HomeView user={user} onOpenView={openView} onShowToast={showToast} onOpenShowcase={setSelectedShowcase} onRequireAuth={() => setAuthOpen(true)} />;
+        return <HomeView user={user} onOpenView={openView} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
     }
   };
 
@@ -233,7 +229,6 @@ function App() {
             })}
           </nav>
           <div className="sidebar-spacer" />
-          <div className="demo-status"><span className="status-dot" /> Example destinations</div>
         </aside>
 
         <main className="main-content">
@@ -251,7 +246,6 @@ function App() {
         })}
       </nav>
 
-      <ShowcaseModal item={selectedShowcase} onClose={() => setSelectedShowcase(null)} />
       <AuthPanel isOpen={authOpen} onClose={() => setAuthOpen(false)} />
       {toast && <div className="toast" role="status"><Check size={17} /> {toast}</div>}
     </div>
@@ -270,7 +264,7 @@ function PageHeader({ title, description, action }: { title: string; description
   );
 }
 
-function HomeView({ user, onOpenView, onShowToast, onOpenShowcase, onRequireAuth }: { user: ReturnType<typeof useAuth>['user']; onOpenView: (view: View) => void; onShowToast: (message: string) => void; onOpenShowcase: (item: ShowcaseItem) => void; onRequireAuth: () => void }) {
+function HomeView({ user, onOpenView, onShowToast, onRequireAuth }: { user: ReturnType<typeof useAuth>['user']; onOpenView: (view: View) => void; onShowToast: (message: string) => void; onRequireAuth: () => void }) {
   return (
     <div className="view-stack home-community-view">
       <section className="hero-card">
@@ -284,7 +278,6 @@ function HomeView({ user, onOpenView, onShowToast, onOpenShowcase, onRequireAuth
         </div>
       </section>
 
-      <AdventureCarousel onOpenShowcase={onOpenShowcase} />
       <DiscoveryView userId={user?.id ?? null} onRequireAuth={onRequireAuth} />
       <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
     </div>
