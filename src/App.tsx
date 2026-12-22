@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DiscoveryView } from '@/components/DiscoveryView';
+import { StoryGallery } from '@/components/StoryGallery';
 import { RoyaltySocialFooter } from '@/components/RoyaltySocialFooter';
 import { RoyaltyMusicSection } from '@/components/RoyaltyMusicSection';
 import { AuthPanel } from '@/components/AuthPanel';
@@ -217,8 +218,9 @@ function HomeView({ user, onOpenView, onShowToast, onRequireAuth }: { user: Retu
         </div>
       </section>
 
-      <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
+      <StoryGallery />
       <DiscoveryView userId={user?.id ?? null} onRequireAuth={onRequireAuth} />
+      <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
       <RoyaltyMusicSection />
     </div>
   );
