@@ -279,8 +279,8 @@ function HomeView({ user, onOpenView, onShowToast, onOpenShowcase, onRequireAuth
       </section>
 
       <AdventureCarousel onOpenShowcase={onOpenShowcase} />
-      <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
       <ShowcaseGallery onOpenShowcase={onOpenShowcase} />
+      <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
     </div>
   );
 }
