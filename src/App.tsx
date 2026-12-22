@@ -294,7 +294,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | nu
       ) : (
         <>
           <section className="people-directory-section" aria-labelledby="people-members-heading">
-            <div className="people-section-heading"><div><h2 id="people-members-heading">Members</h2><span>{visibleMembers.length} publicly discoverable {visibleMembers.length === 1 ? 'member' : 'members'}</span></div></div>
+            <div className="people-section-heading"><div><h2 id="people-members-heading">Members</h2><span>{visibleMembers.length} {visibleMembers.length === 1 ? 'member' : 'members'}</span></div></div>
             {visibleMembers.length ? (
               <div className="people-member-grid">
                 {visibleMembers.map((member) => (
@@ -312,11 +312,11 @@ function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | nu
             ) : (
               <div className="people-empty">
                 <div className="people-empty-icon"><Users size={25} /></div>
-                <h3>{term ? 'No members match this search' : 'No public members yet'}</h3>
-                <p>{term ? 'Try another name, username, city or interest.' : userId ? 'Your account is registered, but your profile is currently private and is not listed in People discovery.' : 'No members have chosen to make their profiles publicly discoverable yet.'}</p>
+                <h3>{term ? 'No members match this search' : 'No members yet'}</h3>
+                <p>{term ? 'Try another name, username, city or interest.' : userId ? 'New VISITME members appear here automatically. You can hide your profile any time in My Profile settings.' : 'Sign in to meet VISITME members and connect with people in the community.'}</p>
                 {!term && userId && (
                   <div className="people-privacy-help">
-                    <span>To appear in People, open My Profile → Edit profile, set Profile visibility to Public, and enable “Allow my profile to appear in People discovery”. This is optional and will not change automatically.</span>
+                    <span>Your profile is currently hidden from People. You can make it visible again any time in My Profile settings.</span>
                     <button className="button button-primary button-small" type="button" onClick={onOpenProfile}>Open My Profile <ArrowRight size={15} /></button>
                   </div>
                 )}
@@ -335,7 +335,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | nu
               </div>
             </section>
           )}
-          {myProfile && (!myProfile.is_discoverable || myProfile.profile_visibility !== 'public') && !term && <p className="people-private-note">Your profile remains private until you choose to make it discoverable.</p>}
+          {myProfile && (!myProfile.is_discoverable || myProfile.profile_visibility !== 'public') && !term && <p className="people-private-note">Your profile is currently hidden from People. You can make it visible again in My Profile settings.</p>}
         </>
       )}
     </div>
