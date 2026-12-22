@@ -448,7 +448,11 @@ function WelcomeCover({ onGetStarted, onExplore }: { onGetStarted: () => void; o
       <div className="visitme-welcome-shade" />
       <div className="visitme-welcome-content">
         <img className="visitme-welcome-logo" src="/LOGO.webp" alt="VISITME" />
-        <h1>Meet people. Discover places. Feel connected.</h1>
+        <h1 className="visitme-welcome-headline">
+          <span className="visitme-welcome-line">Meet people.</span>
+          <span className="visitme-welcome-line visitme-welcome-line-gold">Discover places.</span>
+          <span className="visitme-welcome-line">Feel <span className="visitme-welcome-line-gold">connected.</span></span>
+        </h1>
         <div className="visitme-welcome-actions">
           <button className="visitme-welcome-start" type="button" onClick={onGetStarted}>
             Get started <ArrowRight size={19} />
