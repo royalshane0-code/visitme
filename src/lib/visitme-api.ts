@@ -453,3 +453,105 @@ export async function saveMyProfileInterests(profileId: string, names: string[])
   }
   return found.map((item) => item.name);
 }
+
+
+export type DiscoveryCategory = 'All discoveries' | 'Places & Travel' | 'Art & Design' | 'Local Experiences' | 'Nature & Wildlife';
+export type DiscoveryProfile = {
+  id: string;
+  display_name: string;
+  username: string | null;
+  bio: string;
+  avatar_path: string | null;
+  city: string | null;
+  country_code: string | null;
+};
+export type DiscoveryItem = {
+  id: string;
+  item_type: 'place' | 'post';
+  title: string;
+  description: string;
+  category: Exclude<DiscoveryCategory, 'All discoveries'>;
+  kind: 'visited' | 'want_to_visit' | 'activity';
+  location_label: string | null;
+  created_at: string;
+  profile: DiscoveryProfile;
+};
+
+const discoveryCategories: Exclude<DiscoveryCategory, 'All discoveries'>[] = [
+  'Places & Travel', 'Art & Design', 'Local Experiences', 'Nature & Wildlife',
+];
+
+export async function getDiscoveryItems(category: DiscoveryCategory = 'All discoveries'): Promise<DiscoveryItem[]> {
+  const client = requireSupabase();
+  const selectedCategories = category === 'All discoveries' ? discoveryCategories : [category];
+  const [placesResult, postsResult] = await Promise.all([
+    client.from('member_places')
+      .select('id,user_id,place_name,location_label,kind,category,description,created_at,profile:profiles!member_places_user_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
+      .eq('visibility', 'public')
+      .eq('profile.is_discoverable', true)
+      .eq('profile.profile_visibility', 'public')
+      .in('category', selectedCategories)
+      .order('created_at', { ascending: false })
+      .limit(60),
+    client.from('posts')
+      .select('id,author_id,body,category,created_at,author:profiles!posts_author_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
+      .eq('visibility', 'public')
+      .eq('moderation_status', 'approved')
+      .is('group_id', null)
+      .eq('author.is_discoverable', true)
+      .eq('author.profile_visibility', 'public')
+      .in('category', selectedCategories)
+      .order('created_at', { ascending: false })
+      .limit(60),
+  ]);
+  if (placesResult.error) throw placesResult.error;
+  if (postsResult.error) throw postsResult.error;
+  const placeItems: DiscoveryItem[] = (placesResult.data ?? []).map((row) => ({
+    id: row.id, item_type: 'place', title: row.place_name, description: row.description,
+    category: row.category as DiscoveryItem['category'], kind: row.kind as DiscoveryItem['kind'],
+    location_label: row.location_label, created_at: row.created_at,
+    profile: row.profile as unknown as DiscoveryProfile,
+  }));
+  const postItems: DiscoveryItem[] = (postsResult.data ?? []).map((row) => ({
+    id: row.id, item_type: 'post',
+    title: row.body.length > 88 ? `${row.body.slice(0, 88).trimEnd()}…` : row.body,
+    description: row.body, category: row.category as DiscoveryItem['category'],
+    kind: 'activity', location_label: null, created_at: row.created_at,
+    profile: row.author as unknown as DiscoveryProfile,
+  }));
+  return [...placeItems, ...postItems]
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    .slice(0, 100);
+}
+
+export async function getMyMemberPlaces(userId: string) {
+  const { data, error } = await requireSupabase().from('member_places')
+    .select('*').eq('user_id', userId).order('created_at', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function saveMemberPlace(input: {
+  id?: string;
+  user_id: string;
+  place_name: string;
+  location_label: string | null;
+  kind: 'visited' | 'want_to_visit';
+  category: Exclude<DiscoveryCategory, 'All discoveries'>;
+  description: string;
+  visibility: 'public' | 'private';
+}) {
+  const client = requireSupabase();
+  const { id, ...values } = input;
+  const query = id
+    ? client.from('member_places').update(values).eq('id', id).eq('user_id', input.user_id)
+    : client.from('member_places').insert(values);
+  const { data, error } = await query.select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteMemberPlace(id: string, userId: string) {
+  const { error } = await requireSupabase().from('member_places').delete().eq('id', id).eq('user_id', userId);
+  if (error) throw error;
+}
