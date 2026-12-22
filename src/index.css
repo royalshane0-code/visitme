@@ -1308,3 +1308,29 @@ button, a, input, select, textarea { touch-action: manipulation; }
   border-color: #8cc9ec;
   background: var(--primary-100);
 }
+
+
+/* Keep the account dropdown above page content and restore a clear, reliable
+   pointer target for its actions on desktop, touch, and hybrid devices. */
+.topbar { z-index: 60; }
+.account-wrap { position: relative; z-index: 61; }
+.account-menu {
+  z-index: 62;
+  pointer-events: auto;
+  isolation: isolate;
+}
+.account-menu button {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: color .18s ease, background-color .18s ease, transform .18s ease;
+}
+.account-menu button:hover {
+  color: var(--primary-700);
+  background: var(--primary-100);
+}
+.account-menu button:focus-visible {
+  outline: 3px solid rgba(0, 187, 208, .45);
+  outline-offset: 2px;
+}
