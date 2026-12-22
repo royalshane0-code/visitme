@@ -218,8 +218,8 @@ function HomeView({ user, onOpenView, onShowToast, onRequireAuth }: { user: Retu
         </div>
       </section>
 
-      <DiscoveryView userId={user?.id ?? null} onRequireAuth={onRequireAuth} />
       <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
+      <DiscoveryView userId={user?.id ?? null} onRequireAuth={onRequireAuth} />
     </div>
   );
 }
