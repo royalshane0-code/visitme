@@ -1000,7 +1000,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   overflow-x: hidden; overflow-y: auto;
   padding: max(28px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right))
     max(28px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
-  color: #fff; background: #263b45 url('/images/visitme-story/WELCOME%20PAGE.jpg') center center / cover no-repeat;
+  color: #fff; background: #263b45 url('/BACKGROUND%20IMAGE.jpg') center center / cover no-repeat;
 }
 .visitme-welcome-shade {
   position: absolute; z-index: -1; inset: 0;
