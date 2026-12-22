@@ -1015,14 +1015,18 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .visitme-welcome-logo {
   display: block; flex: 0 0 auto; width: clamp(132px,17vw,230px); height: clamp(132px,17vw,230px);
   object-fit: contain; margin: 0 auto clamp(24px,4vh,42px);
-  filter: drop-shadow(0 8px 26px rgba(0,0,0,.28));
+  padding: clamp(7px,1vw,12px); border-radius: 36%;
+  background: rgba(255,255,255,.94);
+  box-shadow: 0 12px 34px rgba(0,0,0,.24), inset 0 1px 2px rgba(255,255,255,.95);
 }
 .visitme-welcome-content h1 {
   max-width: 1080px; margin: 0 auto; color: #fff;
-  font-size: clamp(36px,5.6vw,76px); font-weight: 800;
-  line-height: 1.08; letter-spacing: -.035em; text-wrap: balance;
-  text-shadow: 0 3px 26px rgba(0,0,0,.38);
+  font-family: inherit; font-size: clamp(38px,5.6vw,76px); font-weight: 500;
+  line-height: 1.02; letter-spacing: -.045em; text-wrap: balance;
+  text-shadow: 0 3px 24px rgba(0,0,0,.32);
 }
+.visitme-welcome-line { display: block; color: #fff; }
+.visitme-welcome-line-gold { color: #ffd47c; }
 .visitme-welcome-actions {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
   gap: 14px; margin-top: clamp(28px,4vh,42px);
@@ -1044,7 +1048,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .visitme-welcome { background-position: center center; }
   .visitme-welcome-content { padding-top: 24px; padding-bottom: 24px; }
   .visitme-welcome-logo { width: clamp(116px,32vw,156px); height: clamp(116px,32vw,156px); margin-bottom: 24px; }
-  .visitme-welcome-content h1 { max-width: 540px; font-size: clamp(32px,8.2vw,48px); line-height: 1.1; }
+  .visitme-welcome-content h1 { max-width: 540px; font-size: clamp(32px,8.2vw,48px); line-height: 1.08; }
   .visitme-welcome-actions { width: 100%; gap: 12px; margin-top: 28px; }
   .visitme-welcome-start, .visitme-welcome-guest { min-height: 50px; }
 }
