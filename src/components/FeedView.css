@@ -244,3 +244,29 @@
 }
 .feed-formatted-content em { color:#946b1d; }
 .feed-formatted-content code { color:#946b1d; background:#fff8e8; border-color:rgba(214,164,58,.24); }
+
+
+/* High-contrast owner controls on the approved warm feed cards. */
+.feed-post-actions button {
+  color: #60460f;
+  border-color: rgba(184, 135, 37, .52);
+  background: linear-gradient(180deg, #fffaf0, #f8edcf);
+  font-weight: 800;
+  opacity: 1;
+}
+.feed-post-actions button:hover:not(:disabled) {
+  color: #352607;
+  border-color: #b88725;
+  background: #f2dfad;
+}
+.feed-post-actions button:focus-visible {
+  outline: 3px solid rgba(184, 135, 37, .42);
+  outline-offset: 2px;
+}
+.feed-post-actions button:disabled {
+  color: #6f5c34;
+  background: #f5edda;
+  border-color: rgba(184, 135, 37, .30);
+  opacity: .82;
+  cursor: wait;
+}
