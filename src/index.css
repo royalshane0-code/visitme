@@ -1379,3 +1379,25 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .home-community-view > .hero-card .hero-actions { align-items: stretch; }
   .home-community-view > .hero-card .button { flex: 1 1 100%; }
 }
+
+
+/* Discover category labels are intentionally presentational until destination/profile discovery is connected. */
+.gallery-filter span {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border: 1px solid #d7e6f1;
+  border-radius: 99px;
+  color: var(--neutral-600);
+  background: rgba(255,255,255,.72);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.gallery-filter span.active {
+  color: var(--primary-700);
+  border-color: #8cc9ec;
+  background: var(--primary-100);
+}
