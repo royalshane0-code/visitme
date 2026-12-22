@@ -529,3 +529,10 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Added My Profile place manager for members to add, edit, remove, and privately/publicly share places they have visited or want to visit.
 - Replaced the static Discover examples component with the real member discovery view. The locked Home hero markup and Welcome/Login screens were not changed.
 - Automated build, lint, responsive browser checks, Edge Function category support, and production deployment remain to be verified.
+
+
+### Discovery category publishing and data wiring — 22 December 2026
+- Feed and profile post composers now let members choose Places & Travel, Art & Design, Local Experiences, or Nature & Wildlife.
+- The post publishing API and authenticated moderation Edge Function validate and persist the selected category, including category-preserving edits and idempotent retry matching.
+- Generated Supabase TypeScript database definitions now include the new member_places table.
+- Member Places remains private by default; public discovery requires both the entry to be public and the owner's profile to be public and discoverable.
