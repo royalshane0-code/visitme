@@ -1,19 +1,23 @@
-/* VISITME social footer — single source of truth. Page background is intentionally untouched. */
-
+/* VISITME social footer — isolated layout and icon alignment. */
 .royalty-social-footer {
   position: relative;
   z-index: 1;
   isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   width: 100%;
+  max-width: none;
+  min-width: 0;
   box-sizing: border-box;
   margin: 0;
   padding: 18px 12px calc(20px + env(safe-area-inset-bottom));
   border: 0;
   background: transparent;
   box-shadow: none;
+  text-align: center;
 }
 
 .royalty-social-footer::before {
@@ -32,9 +36,10 @@
 .royalty-social-footer > .royalty-social-icons {
   display: flex;
   flex: 0 0 auto;
+  flex-flow: row nowrap;
   align-items: center;
   justify-content: center;
-  justify-self: center;
+  align-self: center;
   width: max-content;
   max-width: 100%;
   min-height: 62px;
@@ -51,10 +56,10 @@
 }
 
 .royalty-social-link {
-  display: flex;
+  position: relative;
+  display: grid;
   flex: 0 0 48px;
-  align-items: center;
-  justify-content: center;
+  place-items: center;
   width: 48px;
   height: 48px;
   min-width: 48px;
@@ -71,12 +76,15 @@
 }
 
 .royalty-social-link svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   display: block;
-  flex: 0 0 27px;
   width: 27px;
   height: 27px;
   max-width: none;
-  margin: auto;
+  margin: 0;
+  transform: translate(-50%, -50%);
 }
 
 .royalty-social-link:hover {
@@ -118,7 +126,6 @@
   }
 
   .royalty-social-link svg {
-    flex-basis: 24px;
     width: 24px;
     height: 24px;
   }
@@ -137,7 +144,6 @@
   }
 
   .royalty-social-link svg {
-    flex-basis: 22px;
     width: 22px;
     height: 22px;
   }
