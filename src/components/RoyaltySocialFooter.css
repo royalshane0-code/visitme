@@ -20,7 +20,7 @@
   left: 0;
   display: block;
   width: 100%;
-  color: #946b1d;
+  color: #f1dfcf;
   text-align: center;
   font-size: 9px;
   font-weight: 900;
@@ -37,10 +37,12 @@
   max-width: 100%;
   margin-inline: auto;
   padding: 18px clamp(14px, 2.4vw, 24px);
-  border: 1px solid rgba(186, 132, 0, .48);
+  border: 1px solid rgba(255, 235, 215, .32);
   border-radius: 22px;
-  background: linear-gradient(135deg, #FFE34D 0%, #FFD21F 52%, #FFC400 100%);
-  box-shadow: 0 8px 24px rgba(125, 86, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .62);
+  background: linear-gradient(110deg, rgba(139, 91, 52, .88), rgba(177, 125, 76, .86));
+  box-shadow: 0 8px 24px rgba(54, 31, 17, .24), inset 0 1px 0 rgba(255, 255, 255, .18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .royalty-social-link {
