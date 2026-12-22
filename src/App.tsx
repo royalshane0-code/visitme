@@ -103,6 +103,7 @@ const placeTypes = ['All places', 'Destination', 'Nature', 'Culture'];
 function App() {
   const { user, signOut, loading: authLoading } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
+  const [entryScreen, setEntryScreen] = useState<'welcome' | 'login' | 'guest'>('welcome');
   const [activeView, setActiveView] = useState<View>('home');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedInterest, setSelectedInterest] = useState('All interests');
@@ -216,6 +217,19 @@ function App() {
         return <HomeView user={user} userEmail={user?.email ?? null} onOpenView={openView} onShowToast={showToast} onOpenShowcase={setSelectedShowcase} onOpenAuth={() => setAuthOpen(true)} onRequireAuth={() => setAuthOpen(true)} />;
     }
   };
+
+  if (!user && entryScreen !== 'guest') {
+    return entryScreen === 'welcome' ? (
+      <WelcomeCover onGetStarted={() => setEntryScreen('login')} onExplore={() => setEntryScreen('guest')} />
+    ) : (
+      <AuthPanel
+        isOpen
+        variant="page"
+        onClose={() => setEntryScreen('welcome')}
+        onContinueAsGuest={() => setEntryScreen('guest')}
+      />
+    );
+  }
 
   return (
     <div className="app-shell">
@@ -416,3 +430,25 @@ function EmptyState({ icon, title, description, actionLabel, onAction }: { icon:
 }
 
 export default App;
+
+
+function WelcomeCover({ onGetStarted, onExplore }: { onGetStarted: () => void; onExplore: () => void }) {
+  return (
+    <main className="visitme-welcome" aria-label="Welcome to VISITME">
+      <div className="visitme-welcome-shade" />
+      <div className="visitme-welcome-content">
+        <img className="visitme-welcome-logo" src="/LOGO.webp" alt="VISITME" />
+        <span className="visitme-welcome-kicker">A little closer to the world</span>
+        <h1>Your world. <span>Your people.</span></h1>
+        <p>Discover places, connect with people, and make every visit meaningful.</p>
+        <button className="visitme-welcome-start" type="button" onClick={onGetStarted}>
+          Get started <ArrowRight size={19} />
+        </button>
+        <button className="visitme-welcome-guest" type="button" onClick={onExplore}>
+          Explore as a guest
+        </button>
+      </div>
+      <div className="visitme-welcome-footer">Meet people. Discover places. Feel connected.</div>
+    </main>
+  );
+}
