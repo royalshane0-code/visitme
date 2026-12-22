@@ -131,14 +131,14 @@ function App() {
                 <ChevronDown size={16} />
               </button>
               {accountOpen && (
-                <div className="account-menu" role="status">
+                <div className="account-menu" role="menu" aria-label="Account menu">
                   {user ? <>
-                    <button type="button" onClick={() => openView('profile')}><UserRound size={16} /> My Profile</button>
+                    <button type="button" role="menuitem" aria-label="Open My Profile" onClick={() => openView('profile')}><UserRound size={16} /> My Profile</button>
                     <div className="menu-divider" />
-                    <button type="button" onClick={() => { void signOut().then(() => { setAccountOpen(false); showToast('You have signed out.'); }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Sign out failed.')); }}>Sign out</button>
+                    <button type="button" role="menuitem" onClick={() => { void signOut().then(() => { setAccountOpen(false); showToast('You have signed out.'); }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Sign out failed.')); }}>Sign out</button>
                   </> : <>
-                    <button type="button" onClick={() => openView('profile')}><UserRound size={16} /> Preview profile</button>
-                    <button type="button" onClick={() => { setAccountOpen(false); setAuthOpen(true); }}>Sign in / Create account</button>
+                    <button type="button" role="menuitem" onClick={() => openView('profile')}><UserRound size={16} /> Preview profile</button>
+                    <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); setAuthOpen(true); }}>Sign in / Create account</button>
                   </>}
                 </div>
               )}
@@ -314,7 +314,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | nu
               <div className="people-empty">
                 <div className="people-empty-icon"><Users size={25} /></div>
                 <h3>{term ? 'No members match this search' : 'No public members yet'}</h3>
-                <p>{term ? 'Try another name, username, city or interest.' : 'Your account is registered, but your profile is currently private and is not listed in People discovery.'}</p>
+                <p>{term ? 'Try another name, username, city or interest.' : userId ? 'Your account is registered, but your profile is currently private and is not listed in People discovery.' : 'No members have chosen to make their profiles publicly discoverable yet.'}</p>
                 {!term && userId && (
                   <div className="people-privacy-help">
                     <span>To appear in People, open My Profile → Edit profile, set Profile visibility to Public, and enable “Allow my profile to appear in People discovery”. This is optional and will not change automatically.</span>
@@ -336,7 +336,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | nu
               </div>
             </section>
           )}
-          {myProfile && !myProfile.is_discoverable && !term && <p className="people-private-note">Your profile remains private until you choose to make it discoverable.</p>}
+          {myProfile && (!myProfile.is_discoverable || myProfile.profile_visibility !== 'public') && !term && <p className="people-private-note">Your profile remains private until you choose to make it discoverable.</p>}
         </>
       )}
     </div>
