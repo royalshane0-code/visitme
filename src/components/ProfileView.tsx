@@ -51,7 +51,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
   const [interests, setInterests] = useState<string[]>([]);
   const [interestDraft, setInterestDraft] = useState('');
   const [composer, setComposer] = useState('');
-  const [postCategory, setPostCategory] = useState<'Places & Travel' | 'Art & Design' | 'Local Experiences' | 'Nature & Wildlife'>('Places & Travel');
+  const [postCategory, setPostCategory] = useState<'Places & Travel' | 'Art & Design' | 'Local Experiences' | 'Nature & Wildlife' | 'Music' | 'Games' | 'Business' | 'Fun & Entertainment'>('Places & Travel');
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
   const [postVisibility, setPostVisibility] = useState<'public' | 'connections'>('connections');
@@ -410,7 +410,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                     <div className="profile-v2-composer-footer">
                       <div className="profile-v2-compose-tools">
                         <label className="profile-v2-attach"><Image size={16} /> Add photo<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={posting} onChange={chooseImage} /></label>
-                        <select value={postCategory} onChange={(event) => setPostCategory(event.target.value as typeof postCategory)} disabled={posting} aria-label="Post category"><option>Places &amp; Travel</option><option>Art &amp; Design</option><option>Local Experiences</option><option>Nature &amp; Wildlife</option></select>
+                        <select value={postCategory} onChange={(event) => setPostCategory(event.target.value as typeof postCategory)} disabled={posting} aria-label="Post category"><option>Places &amp; Travel</option><option>Art &amp; Design</option><option>Local Experiences</option><option>Nature &amp; Wildlife</option><option>Music</option><option>Games</option><option>Business</option><option>Fun &amp; Entertainment</option></select>
                         <select value={postVisibility} onChange={(event) => setPostVisibility(event.target.value as 'public' | 'connections')} disabled={posting} aria-label="Post audience">
                           <option value="connections">My connections</option><option value="public">Everyone</option>
                         </select>
