@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { ArrowRight, ShieldCheck, X } from 'lucide-react';
-import { showcaseItems, type ShowcaseItem } from '@/data/showcase';
+import { useEffect } from 'react';
+import { ShieldCheck, X } from 'lucide-react';
+import type { ShowcaseItem } from '@/data/showcase';
 
 type ShowcaseGalleryProps = {
   onOpenShowcase: (item: ShowcaseItem) => void;
@@ -13,42 +13,21 @@ type ShowcaseModalProps = {
 
 const categories = ['All discoveries', 'Places & Travel', 'Art & Design', 'Local Experiences', 'Nature & Wildlife'];
 
-export function ShowcaseGallery({ onOpenShowcase }: ShowcaseGalleryProps) {
-  const [activeCategory, setActiveCategory] = useState('All discoveries');
-  const visibleItems = activeCategory === 'All discoveries'
-    ? showcaseItems
-    : showcaseItems.filter((item) => item.category === activeCategory);
-
+export function ShowcaseGallery(_props: ShowcaseGalleryProps) {
   return (
     <section className="discover-section" aria-labelledby="discover-heading">
       <div className="discover-heading">
         <div>
           <h2 id="discover-heading">Discover</h2>
         </div>
-        <span className="demo-badge"><span className="status-dot" /> Examples</span>
+        <span className="demo-badge">Examples</span>
       </div>
-      <div className="gallery-filter" aria-label="Filter discoveries by category">
-        {categories.map((category) => <button key={category} className={activeCategory === category ? 'active' : ''} type="button" onClick={() => setActiveCategory(category)}>{category}</button>)}
+      <div className="gallery-filter" aria-label="Discovery categories">
+        {categories.map((category, index) => (
+          <span key={category} className={index === 0 ? 'active' : ''}>{category}</span>
+        ))}
       </div>
-      {visibleItems.length > 0 ? <div className="masonry-grid">{visibleItems.map((item) => <ShowcaseCard key={item.id} item={item} onOpen={() => onOpenShowcase(item)} />)}</div> : <div className="gallery-empty">No destination examples match this category yet.</div>}
     </section>
-  );
-}
-
-function ShowcaseCard({ item, onOpen }: { item: ShowcaseItem; onOpen: () => void }) {
-  return (
-    <article className={`showcase-card showcase-${item.aspect}`}>
-      <button className="showcase-image-button" type="button" onClick={onOpen} aria-label={`Open showcase: ${item.title}`}>
-        <img src={item.image} alt={item.alt} loading="lazy" />
-        <span className="showcase-example">Example destination</span>
-      </button>
-      <div className="showcase-card-body">
-        <div className="showcase-meta"><span className={`showcase-dot ${item.accent}`} /> {item.category}</div>
-        <h3>{item.title}</h3>
-        <p>{item.description}</p>
-        <div className="showcase-footer"><span className="showcase-creator">{item.source} <small>{item.sourceType}</small></span><button className="text-button" type="button" onClick={onOpen}>Open <ArrowRight size={14} /></button></div>
-      </div>
-    </article>
   );
 }
 
@@ -78,7 +57,7 @@ export function ShowcaseModal({ item, onClose }: ShowcaseModalProps) {
           <h2 id="showcase-modal-title">{item.title}</h2>
           <div className="modal-creator"><span className="avatar avatar-medium"><ShieldCheck size={17} /></span><div><strong>{item.source}</strong><span>{item.sourceType} · {item.location}</span></div></div>
           <p className="modal-description">{item.description}</p>
-            <div className="modal-actions"><button className="button button-outline" type="button" onClick={onClose}>Close</button></div>
+          <div className="modal-actions"><button className="button button-outline" type="button" onClick={onClose}>Close</button></div>
         </div>
       </section>
     </div>
