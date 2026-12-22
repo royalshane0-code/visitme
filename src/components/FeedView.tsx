@@ -19,6 +19,51 @@ import {
 import type { User } from '@supabase/supabase-js';
 import './FeedView.css';
 
+
+function renderInlineFormatting(text: string) {
+  return text.split(/(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*|`[^`]+`)/g).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**')) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith('*') && part.endsWith('*')) return <em key={index}>{part.slice(1, -1)}</em>;
+    if (part.startsWith('`') && part.endsWith('`')) return <code key={index}>{part.slice(1, -1)}</code>;
+    return <span key={index}>{part}</span>;
+  });
+}
+
+function FormattedPostBody({ body }: { body: string }) {
+  const blocks: JSX.Element[] = [];
+  let paragraph: string[] = [];
+  let bullets: string[] = [];
+  const flushParagraph = () => {
+    if (paragraph.length) {
+      blocks.push(<p key={`p-${blocks.length}`}>{paragraph.map(renderInlineFormatting).map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}</p>);
+      paragraph = [];
+    }
+  };
+  const flushBullets = () => {
+    if (bullets.length) {
+      blocks.push(<ul key={`ul-${blocks.length}`}>{bullets.map((item, index) => <li key={index}>{renderInlineFormatting(item)}</li>)}</ul>);
+      bullets = [];
+    }
+  };
+  body.split(/\\r?\\n/).forEach((line) => {
+    const heading = line.match(/^(#{1,3})\\s+(.+)$/);
+    const bullet = line.match(/^\\s*[-*]\\s+(.+)$/);
+    if (!line.trim()) { flushParagraph(); flushBullets(); return; }
+    if (heading) {
+      flushParagraph(); flushBullets();
+      const level = heading[1].length;
+      if (level === 1) blocks.push(<h3 key={`h-${blocks.length}`}>{renderInlineFormatting(heading[2])}</h3>);
+      else if (level === 2) blocks.push(<h4 key={`h-${blocks.length}`}>{renderInlineFormatting(heading[2])}</h4>);
+      else blocks.push(<h5 key={`h-${blocks.length}`}>{renderInlineFormatting(heading[2])}</h5>);
+      return;
+    }
+    if (bullet) { flushParagraph(); bullets.push(bullet[1]); return; }
+    flushBullets(); paragraph.push(line);
+  });
+  flushParagraph(); flushBullets();
+  return <div className="feed-formatted-content">{blocks}</div>;
+}
+
 type FeedViewProps = {
   user: User | null;
   onRequireAuth: () => void;
@@ -333,12 +378,13 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                   {post.moderation_status === 'review' && <span className="feed-review-label">In review</span>}
                   {post.author_id === user?.id && <div className="feed-post-actions"><button type="button" disabled={savingEdit} onClick={() => { setEditingPostId(post.id); setEditDraft(post.body); setEditVisibility(post.visibility === 'connections' ? 'connections' : 'public'); }}>Edit</button><button type="button" onClick={() => void handleDeletePost(post.id)}>Delete</button></div>}
                 </div>
+                <div className="feed-post-context"><span className="feed-category-label">{post.category || 'Community'}</span></div>
                 {editingPostId === post.id ? (
                   <form className="feed-edit-form" onSubmit={(event) => void handleSaveEdit(event, post.id)}>
                     <textarea value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={5000} rows={4} />
                     <div><select value={editVisibility} onChange={(event) => setEditVisibility(event.target.value as 'public' | 'connections')} disabled={savingEdit}><option value="public">Everyone</option><option value="connections">My connections</option></select><button className="button button-primary" type="submit" disabled={savingEdit || !editDraft.trim()}>{savingEdit ? 'Checking…' : 'Save edit'}</button><button className="button button-outline" type="button" onClick={() => setEditingPostId(null)} disabled={savingEdit}>Cancel</button></div>
                   </form>
-                ) : <p className="feed-post-body">{post.body}</p>}
+                ) : <div className="feed-post-body"><FormattedPostBody body={post.body} /></div>}
                 {post.media?.filter((media) => media.media_type === 'image').map((media) => <img className="feed-post-image" key={media.id} src={media.signed_url} alt={media.alt_text || 'Photo shared with the community'} loading="lazy" />)}
                 <div className="feed-post-footer">
                   <button className={reactions.some((item) => item.post_id === post.id && item.user_id === user?.id) ? 'feed-like-button is-liked' : 'feed-like-button'} type="button" onClick={() => void handleToggleLike(post.id)} aria-pressed={reactions.some((item) => item.post_id === post.id && item.user_id === user?.id)}>
