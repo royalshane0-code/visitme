@@ -2,7 +2,6 @@
 .discover-live .discover-heading { align-items: center; }
 .discover-eyebrow { display: block; margin-bottom: 5px; color: #087ca5; font-size: 9px; font-weight: 800; letter-spacing: .16em; }
 .discover-live .discover-heading h2 { margin: 0; color: #123b60; font-size: clamp(23px,2vw,29px); letter-spacing: -.04em; }
-.discover-live .demo-badge { border-color: rgba(0,187,208,.22); color: #087ca5; background: #e8fafd; }
 .discover-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .discover-live .gallery-filter { flex: 1; min-width: 0; gap: 8px; }
 .discover-live .gallery-filter button { display: inline-flex; align-items: center; gap: 7px; min-height: 39px; padding: 0 14px; font-size: 11px; }
