@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DiscoveryView } from '@/components/DiscoveryView';
 import { RoyaltySocialFooter } from '@/components/RoyaltySocialFooter';
 import { RoyaltyMusicSection } from '@/components/RoyaltyMusicSection';
@@ -21,17 +21,6 @@ import {
 } from 'lucide-react';
 
 type View = 'home' | 'people' | 'places' | 'connections' | 'profile';
-type Place = {
-  id: string;
-  name: string;
-  type: string;
-  location: string;
-  description: string;
-  image: string;
-  alt: string;
-  featured?: boolean;
-};
-
 const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'profile', label: 'My Profile', icon: UserRound },
@@ -40,17 +29,12 @@ const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'connections', label: 'Connections', icon: Heart },
 ];
 
-const places: Place[] = [];
-
-const placeTypes = ['All places', 'Destination', 'Nature', 'Culture'];
-
 function App() {
   const { user, signOut, loading: authLoading } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
   const [entryScreen, setEntryScreen] = useState<'welcome' | 'login' | 'guest'>('welcome');
   const [activeView, setActiveView] = useState<View>('home');
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedPlaceType, setSelectedPlaceType] = useState('All places');
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -61,17 +45,7 @@ function App() {
     return () => window.clearTimeout(timeout);
   }, [toast]);
 
-  const filteredPlaces = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
-    return places.filter((place) => {
-      const matchesType = selectedPlaceType === 'All places' || place.type === selectedPlaceType;
-      const matchesSearch = !normalizedSearch || [place.name, place.type, place.location, place.description]
-        .join(' ')
-        .toLowerCase()
-        .includes(normalizedSearch);
-      return matchesType && matchesSearch;
-    });
-  }, [searchTerm, selectedPlaceType]);
+
 
   const showToast = (message: string) => setToast(message);
 
@@ -92,7 +66,7 @@ function App() {
         );
       case 'places':
         return (
-          <PlacesView places={filteredPlaces} selectedPlaceType={selectedPlaceType} onSelectType={setSelectedPlaceType} />
+          <PlacesView />
         );
       case 'connections':
         return (
@@ -258,8 +232,17 @@ function PeopleView() {
   return <div className="view-stack"><PageHeader title="People" /><EmptyState icon={<Users size={25} />} title="No people yet" description="Member discovery is not available yet." /></div>;
 }
 
-function PlacesView({ places: visiblePlaces, selectedPlaceType, onSelectType }: { places: Place[]; selectedPlaceType: string; onSelectType: (type: string) => void }) {
-  return <div className="view-stack"><PageHeader title="Places" description="Explore destinations, nature and culture." /><div className="place-hero"><div><h2>Explore somewhere new.</h2></div><div className="place-hero-orbit" aria-hidden="true"><Compass size={70} /></div></div><div className="filter-row" aria-label="Filter places by type">{placeTypes.map((type) => <button key={type} className={`filter-chip ${selectedPlaceType === type ? 'selected' : ''}`} type="button" onClick={() => onSelectType(type)}>{type}</button>)}</div>{visiblePlaces.length > 0 ? <div className="places-grid">{visiblePlaces.map((place) => <PlaceCard key={place.id} place={place} />)}</div> : <EmptyState icon={<Compass size={25} />} title="No places found" description="Try another category." actionLabel="Show all" onAction={() => onSelectType('All places')} />}</div>;
+function PlacesView() {
+  return (
+    <div className="view-stack">
+      <PageHeader title="Places" description="Places shared by VISITME members." />
+      <div className="place-hero">
+        <div><h2>Explore somewhere new.</h2></div>
+        <div className="place-hero-orbit" aria-hidden="true"><Compass size={70} /></div>
+      </div>
+      <EmptyState icon={<Compass size={25} />} title="No public places yet" description="Places shared publicly by members will appear here." />
+    </div>
+  );
 }
 
 function ConnectionsView() {
