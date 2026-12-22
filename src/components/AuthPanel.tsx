@@ -196,6 +196,15 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', onContinueAsGue
         if (event.target === event.currentTarget && !busy) onClose();
       }}
     >
+      {variant === 'page' && (
+        <div className="auth-page-orbs" aria-hidden="true">
+          <span className="auth-orb auth-orb-gold auth-orb-one" />
+          <span className="auth-orb auth-orb-blue auth-orb-two" />
+          <span className="auth-orb auth-orb-gold auth-orb-three" />
+          <span className="auth-orb auth-orb-blue auth-orb-four" />
+          <span className="auth-orb auth-orb-gold auth-orb-five" />
+        </div>
+      )}
       <section
         className={variant === 'page' ? 'auth-dialog auth-page-dialog' : 'auth-dialog'}
         role="dialog"
