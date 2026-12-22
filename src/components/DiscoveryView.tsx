@@ -78,7 +78,6 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
     <section className="discover-section discover-live" aria-labelledby="discover-heading">
       <div className="discover-heading">
         <div><span className="discover-eyebrow">DISCOVER · EXPLORE · EXPERIENCE</span><h2 id="discover-heading">Discover</h2></div>
-        <span className="demo-badge">Examples</span>
       </div>
       <div className="discover-toolbar">
         <div className="gallery-filter" aria-label="Discovery categories">
