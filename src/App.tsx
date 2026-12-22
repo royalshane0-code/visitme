@@ -60,7 +60,7 @@ function App() {
   const renderView = () => {
     switch (activeView) {
       case 'profile':
-        return <ProfileView userId={user?.id ?? null} email={user?.email ?? null} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
+        return <ProfileView key={user?.id ?? 'guest'} userId={user?.id ?? null} email={user?.email ?? null} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'people':
         return (
           <PeopleView />
