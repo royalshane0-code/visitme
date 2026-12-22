@@ -48,6 +48,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'member_places' }, () => { void refresh(true); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => { void refresh(true); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => { void refresh(true); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profile_interests' }, () => { void refresh(true); })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') void refresh(true);
       });
