@@ -1083,7 +1083,8 @@ button, a, input, select, textarea { touch-action: manipulation; }
 @media (max-width: 600px) {
   .auth-page-backdrop { padding: 14px; }
   .auth-page-dialog {
-    width: min(520px,94vw,78vh); max-height: 90vh; padding: clamp(62px,15vw,100px);
+    width: min(520px,94vw,78svh); max-height: 90svh;
+    padding: clamp(26px,8vw,58px);
   }
   .auth-page-dialog h2 { font-size: 27px; margin-bottom: 17px; }
   .auth-page-dialog .auth-form { width: min(100%,270px); gap: 6px; }
@@ -1109,4 +1110,33 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .auth-page-backdrop { align-items: start; }
   .auth-page-dialog { margin: 10px 0; padding-top: 24px; padding-bottom: 20px; }
   .auth-page-dialog h2 { margin-bottom: 12px; }
+}
+
+
+/* Orientation and short-viewport fit: keep the login form inside the glass panel. */
+@media (max-width: 900px) and (orientation: landscape) {
+  .auth-page-backdrop { padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  .auth-page-dialog {
+    width: min(420px, 88vw, 82svh); max-height: 88svh;
+    padding: clamp(22px, 5svh, 44px);
+  }
+  .auth-page-dialog h2 { margin-bottom: 10px; font-size: clamp(22px, 4svh, 28px); }
+  .auth-page-dialog .auth-form { gap: 4px; width: min(100%, 280px); }
+  .auth-page-dialog .auth-input-wrap { min-height: 38px; }
+  .auth-page-dialog .auth-form .button { min-height: 42px; margin-top: 5px; }
+  .auth-page-dialog .auth-page-links { margin-top: 8px; }
+  .auth-page-dialog .auth-page-guest { min-height: 26px; margin-top: 0; }
+}
+@media (max-width: 380px) and (orientation: portrait) {
+  .auth-page-backdrop { padding: 10px; }
+  .auth-page-dialog { width: min(94vw, 440px); padding: 24px; }
+  .auth-page-dialog h2 { font-size: 24px; margin-bottom: 12px; }
+  .auth-page-dialog .auth-form { gap: 5px; }
+  .auth-page-dialog .auth-input-wrap { min-height: 42px; }
+  .auth-page-dialog .auth-form .button { min-height: 44px; margin-top: 6px; }
+  .auth-page-dialog .auth-page-links { margin-top: 9px; }
+}
+@media (min-width: 1200px) {
+  .auth-page-dialog { width: min(620px, 72vh); }
+  .auth-page-dialog .auth-form { width: min(100%, 310px); }
 }
