@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import './StoryGallery.css';
 
 type StoryImage = {
@@ -52,27 +54,43 @@ const storyImages: StoryImage[] = [
   },
 ];
 
+const carouselInterval = 20_000 / storyImages.length;
+
 export function StoryGallery() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const activeStory = storyImages[activeIndex];
+
+  useEffect(() => {
+    if (paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((current) => (current + 1) % storyImages.length);
+    }, carouselInterval);
+    return () => window.clearInterval(timer);
+  }, [paused]);
+
+  const showPrevious = () => setActiveIndex((current) => (current - 1 + storyImages.length) % storyImages.length);
+  const showNext = () => setActiveIndex((current) => (current + 1) % storyImages.length);
+
   return (
-    <section className="story-gallery" aria-labelledby="story-gallery-heading">
-      <div className="story-gallery-heading">
-        <div>
-          <span className="section-kicker">A world of shared interests</span>
-          <h2 id="story-gallery-heading">Every story brings us closer.</h2>
-          <p>From family moments and culture to creativity, friendship and music, there is room for the things that make each of us unique.</p>
+    <section className="story-gallery" aria-label="VISITME community image carousel">
+      <div className="story-carousel-stage" aria-live="off">
+        <img key={activeStory.src} className="story-carousel-image" src={activeStory.src} alt={activeStory.alt} loading="lazy" decoding="async" />
+        <div className="story-carousel-shade" />
+        <div className="story-carousel-caption">
+          <span>{activeStory.category}</span>
+          <h2>{activeStory.title}</h2>
         </div>
-        <span className="story-gallery-label">People · Passions · Community</span>
-      </div>
-      <div className="story-gallery-grid">
-        {storyImages.map((story, index) => (
-          <article className={`story-tile story-tile-${index + 1}`} key={story.src}>
-            <img src={story.src} alt={story.alt} loading="lazy" decoding="async" />
-            <div className="story-tile-caption">
-              <span>{story.category}</span>
-              <h3>{story.title}</h3>
-            </div>
-          </article>
-        ))}
+        <div className="story-carousel-controls">
+          <button type="button" className="story-carousel-control" onClick={showPrevious} aria-label="Previous image"><ChevronLeft size={19} /></button>
+          <button type="button" className="story-carousel-control" onClick={() => setPaused((current) => !current)} aria-label={paused ? 'Play carousel' : 'Pause carousel'}>{paused ? <Play size={16} /> : <Pause size={16} />}</button>
+          <button type="button" className="story-carousel-control" onClick={showNext} aria-label="Next image"><ChevronRight size={19} /></button>
+        </div>
+        <div className="story-carousel-pagination" aria-label="Choose carousel image">
+          {storyImages.map((story, index) => (
+            <button key={story.src} type="button" className={index === activeIndex ? 'active' : ''} onClick={() => setActiveIndex(index)} aria-label={`Show image ${index + 1}: ${story.title}`} aria-current={index === activeIndex ? 'true' : undefined} />
+          ))}
+        </div>
       </div>
     </section>
   );
