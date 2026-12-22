@@ -569,3 +569,13 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - The existing member_places model remains specific to visited / want-to-visit physical places. New lifestyle categories use the existing categorized posts and profile-interest relations instead of misusing place records.
 - Expanded the create-post Edge Function category allowlist and added database validation/indexes plus interest-catalog entries for Music, Games, Business, and Fun & Entertainment.
 - Public discovery continues to require a public, discoverable profile; posts must be public and moderation-approved. Profile interest writes remain owner-only. No connection requests or invitations were added.
+
+### Expanded lifestyle discovery deployment and verification — 22 December 2026
+- Latest feature source commit: `7dfd185df96767f6a4140e06fc8753f05151e368`; Render production deploy `dep-dcl15klckfvc73ai5r20` reached `live`.
+- Supabase migration `expand_discovery_categories` applied successfully. Added the database allowlist constraint for the eight discovery categories plus legacy `general`, seeded Music / Games / Business / Fun & Entertainment interest tags, normalized existing Gaming and Business Ventures interest categories, and added category/query indexes.
+- Added `profile_interests` to `supabase_realtime`; Discover refreshes when a member changes their interests.
+- `create-post` Edge Function version 7 is active with Music, Games, Business and Fun & Entertainment added to its validated category allowlist. JWT verification remains enabled.
+- Discover now merges public approved categorized posts, public member places in the existing place taxonomy, and selected profile interests. Public profile visibility and discoverability remain required; no connection requests were added.
+- Database verification confirmed the new category constraint, all four interest categories seeded (7 catalog entries per category), and Realtime publication membership. There are currently no profile-interest selections in the live database, so the new interest cards will appear as members select interests.
+- Render production build/deploy succeeded. GitHub Actions run `50986398991` remained pending with no jobs at last check; the previously successful CI run `50982942959` tested an earlier commit, not this feature commit. Do not report latest typecheck, lint, dependency audit or responsive screenshot checks as passed until a new run completes.
+- No physical-device testing was performed. Welcome, Login and the locked Home Feed hero remain protected.
