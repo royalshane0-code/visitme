@@ -1000,7 +1000,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   overflow-x: hidden; overflow-y: auto;
   padding: max(28px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right))
     max(28px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
-  color: #fff; background: #263b45 url('/BACKGROUND%20IMAGE.jpg') center calc(50% + clamp(140px,18vh,210px)) / cover no-repeat;
+  color: #fff; background: #263b45 url('/BACKGROUND%20IMAGE.jpg') center calc(50% + clamp(52px,7vh,96px)) / cover no-repeat;
 }
 .visitme-welcome-shade {
   position: absolute; z-index: -1; inset: 0;
@@ -1047,7 +1047,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   backdrop-filter: blur(10px); font-size: 14px; font-weight: 700; cursor: pointer;
 }
 @media (max-width: 600px) {
-  .visitme-welcome { background-position: center calc(50% + clamp(112px,15vh,156px)); }
+  .visitme-welcome { background-position: center calc(50% + clamp(38px,6vh,64px)); }
   .visitme-welcome-content { padding-top: 24px; padding-bottom: 24px; }
   .visitme-welcome-logo { width: clamp(116px,32vw,156px); height: clamp(116px,32vw,156px); margin-bottom: 24px; }
   .visitme-welcome-content h1 { max-width: 540px; font-size: clamp(32px,8.2vw,48px); line-height: 1.08; }
@@ -1061,7 +1061,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .visitme-welcome-start, .visitme-welcome-guest { width: min(100%,280px); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .visitme-welcome { background-position: center calc(50% + 76px); padding-top: max(14px,env(safe-area-inset-top)); padding-bottom: max(14px,env(safe-area-inset-bottom)); }
+  .visitme-welcome { background-position: center calc(50% + 24px); padding-top: max(14px,env(safe-area-inset-top)); padding-bottom: max(14px,env(safe-area-inset-bottom)); }
   .visitme-welcome-content { padding: 12px 0; }
   .visitme-welcome-logo { width: clamp(72px,19vh,112px); height: clamp(72px,19vh,112px); margin-bottom: 12px; }
   .visitme-welcome-content h1 { max-width: 900px; font-size: clamp(28px,5vw,42px); }
