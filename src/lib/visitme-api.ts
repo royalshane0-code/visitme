@@ -544,10 +544,13 @@ export async function saveMemberPlace(input: {
 }) {
   const client = requireSupabase();
   const { id, ...values } = input;
-  const query = id
-    ? client.from('member_places').update(values).eq('id', id).eq('user_id', input.user_id)
-    : client.from('member_places').insert(values);
-  const { data, error } = await query.select().single();
+  if (id) {
+    const { data, error } = await client.from('member_places').update({ ...values, updated_at: new Date().toISOString() })
+      .eq('id', id).eq('user_id', input.user_id).select().single();
+    if (error) throw error;
+    return data;
+  }
+  const { data, error } = await client.from('member_places').insert(values).select().single();
   if (error) throw error;
   return data;
 }
