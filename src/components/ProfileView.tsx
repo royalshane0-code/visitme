@@ -72,41 +72,61 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
     setLoading(true);
     setLoadError('');
     try {
-      const [nextProfile, nextPosts, nextConnections, nextInterests] = await Promise.all([
-        getMyProfile(userId),
-        getProfilePosts(userId, 50),
-        getMyConnections(userId),
-        getMyProfileInterests(userId),
-      ]);
-      if (!nextProfile) throw new Error('Your profile has not been created yet. Please sign out and back in.');
-      const [nextAvatar, nextCover, nextReactions] = await Promise.all([
-        getPublicProfileImage(nextProfile.avatar_path, 'avatar'),
-        getPublicProfileImage(nextProfile.cover_path, 'cover'),
-        getPostReactions(nextPosts.map((post) => post.id)),
-      ]);
+      // Load the authenticated member's own profile first. Secondary sections
+      // must never prevent the real profile from opening.
+      const nextProfile = await getMyProfile(userId);
+      if (!nextProfile) throw new Error('Your VisitMe profile could not be found for this signed-in account.');
       setProfile(nextProfile);
-      setPosts(nextPosts);
-      setConnections(nextConnections);
-      setInterests(nextInterests);
-      setInterestDraft(nextInterests.join(', '));
-      setName(nextProfile.display_name ?? '');
+      setName(nextProfile.display_name?.trim() || email?.split('@')[0] || 'VISITME Member');
       setUsername(nextProfile.username ?? '');
       setBio(nextProfile.bio ?? '');
       setCity(nextProfile.city ?? '');
       setCountryCode(nextProfile.country_code ?? '');
       setVisibility(nextProfile.profile_visibility ?? 'private');
       setDiscoverable(Boolean(nextProfile.is_discoverable));
-      setAvatarUrl(nextAvatar);
-      setCoverUrl(nextCover);
-      setReactions(nextReactions as Reaction[]);
+
+      const [postsResult, connectionsResult, interestsResult, avatarResult, coverResult] = await Promise.allSettled([
+        getProfilePosts(userId, 50),
+        getMyConnections(userId),
+        getMyProfileInterests(userId),
+        getPublicProfileImage(nextProfile.avatar_path, 'avatar'),
+        getPublicProfileImage(nextProfile.cover_path, 'cover'),
+      ]);
+
+      const sectionErrors: string[] = [];
+      if (postsResult.status === 'fulfilled') {
+        setPosts(postsResult.value);
+        const reactionsResult = await Promise.allSettled([getPostReactions(postsResult.value.map((post) => post.id))]);
+        if (reactionsResult[0].status === 'fulfilled') setReactions(reactionsResult[0].value as Reaction[]);
+        else { setReactions([]); sectionErrors.push('post reactions'); }
+      } else { setPosts([]); setReactions([]); sectionErrors.push('posts'); }
+
+      if (connectionsResult.status === 'fulfilled') setConnections(connectionsResult.value);
+      else { setConnections([]); sectionErrors.push('connections'); }
+
+      if (interestsResult.status === 'fulfilled') {
+        setInterests(interestsResult.value);
+        setInterestDraft(interestsResult.value.join(', '));
+      } else { setInterests([]); setInterestDraft(''); sectionErrors.push('interests'); }
+
+      if (avatarResult.status === 'fulfilled') setAvatarUrl(avatarResult.value);
+      else { setAvatarUrl(null); sectionErrors.push('profile photo'); }
+
+      if (coverResult.status === 'fulfilled') setCoverUrl(coverResult.value);
+      else { setCoverUrl(null); sectionErrors.push('cover photo'); }
+
+      if (sectionErrors.length) {
+        onShowToast('Your profile is connected. Some sections need a refresh: ' + sectionErrors.join(', ') + '.');
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Your profile could not be loaded.';
+      setProfile(null);
       setLoadError(message);
       onShowToast(message);
     } finally {
       setLoading(false);
     }
-  }, [userId, onShowToast]);
+  }, [userId, email, onShowToast]);
 
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => () => {
@@ -347,7 +367,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                 </label>
               </div>
               <div className="profile-v2-identity-copy">
-                <h2>{profile.display_name || 'Your name'}</h2>
+                <h2>{profile.display_name?.trim() || email?.split('@')[0] || 'VISITME Member'}</h2>
                 <p>@{profile.username || 'username not set'}</p>
                 <div className="profile-v2-bio">{profile.bio || 'Add a short introduction so people can get to know you.'}</div>
                 <div className="profile-v2-meta">
@@ -435,7 +455,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                     <article className="profile-v2-post" key={post.id}>
                       <header className="profile-v2-post-head">
                         <div className="profile-v2-post-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : <UserRound size={18} />}</div>
-                        <div><strong>{profile.display_name || 'You'}</strong><small>@{profile.username || 'member'} · {dateLabel(post.created_at)}</small></div>
+                        <div><strong>{profile.display_name?.trim() || email?.split('@')[0] || 'You'}</strong><small>@{profile.username || 'member'} · {dateLabel(post.created_at)}</small></div>
                         <button className="profile-v2-delete" type="button" aria-label="Delete your post" onClick={() => void removeOwnPost(post.id)}><Trash2 size={16} /></button>
                       </header>
                       {post.moderation_status === 'review' && <div className="profile-v2-review"><ShieldCheck size={14} /> This post is visible only to you while awaiting review.</div>}
