@@ -393,3 +393,14 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - `src/index.css`: added a full-viewport, safe-area-aware session-check screen with dynamic viewport sizing.
 - No database schema, RLS, existing user records, or Supabase project settings were changed. Email delivery and redirect allow-list still require live end-to-end verification.
 - Re-run the full GitHub workflow on the latest branch head. Confirm signup confirmation resend, reset email, recovery callback, existing-session restoration, and mobile/tablet/laptop/desktop portrait/landscape behavior before production deployment.
+
+
+### Welcome cover center-alignment refinement — 22 December 2026
+
+- Used the owner's annotated welcome-cover reference image to clarify the intended hierarchy: the VISITME logo is enlarged and centered; the main centered headline is now “Meet people. Discover places. Feel connected.”
+- Removed the former large “Your world. Your people.” headline and removed “A little closer to the world” / “CLOSER TO THE WORLD” wording completely.
+- Moved the existing “Meet people. Discover places. Feel connected.” message from the bottom-right footer into the center as the prominent large headline.
+- Kept the exact approved welcome background image (`public/images/visitme-story/WELCOME PAGE.jpg`), existing logo asset (`/LOGO.webp`), and both working actions (Get started and Explore as a guest).
+- Updated only the WelcomeCover markup in `src/App.tsx` and welcome-specific CSS in `src/index.css`. Login page markup, login styles, Supabase authentication, routes, database, Storage and other app features were not changed.
+- Added responsive centering, flexible headline sizing, safe-area padding, wrapping actions, and short-landscape sizing. Verify small/large phones, tablets, laptops, desktops and wide displays in portrait/landscape; confirm no clipping or horizontal overflow.
+- Commits: `c3c90d7ba70036f6e344c4be111c6d354f359cde` (welcome markup), `e9c15b42e58402763fc8aa4301f4f3c54a58c259` (welcome styles). Build/CI and Render deployment checks must be completed before calling this change live.
