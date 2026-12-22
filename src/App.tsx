@@ -28,23 +28,6 @@ import {
 } from 'lucide-react';
 
 type View = 'home' | 'people' | 'places' | 'connections' | 'profile';
-type AgeGroup = 'Adult' | 'Teen-safe' | 'Child-safe';
-
-type Profile = {
-  id: string;
-  name: string;
-  initials: string;
-  role: string;
-  location: string;
-  ageGroup: AgeGroup;
-  interests: string[];
-  introduction: string;
-  accent: string;
-  showcaseImage: string;
-  showcaseAlt: string;
-  avatarImage: string;
-};
-
 type Place = {
   id: string;
   name: string;
@@ -63,8 +46,6 @@ const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'places', label: 'Places', icon: Compass },
   { id: 'connections', label: 'Connections', icon: Heart },
 ];
-
-const profiles: Profile[] = [];
 
 const places: Place[] = [
   {
@@ -97,7 +78,6 @@ const places: Place[] = [
   },
 ];
 
-const interestOptions = ['All interests', 'Photography', 'Coding', 'Music', 'Nature', 'Travel'];
 const placeTypes = ['All places', 'Destination', 'Nature', 'Culture'];
 
 function App() {
@@ -106,10 +86,7 @@ function App() {
   const [entryScreen, setEntryScreen] = useState<'welcome' | 'login' | 'guest'>('welcome');
   const [activeView, setActiveView] = useState<View>('home');
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedInterest, setSelectedInterest] = useState('All interests');
   const [selectedPlaceType, setSelectedPlaceType] = useState('All places');
-  const [connectionIds, setConnectionIds] = useState<string[]>([]);
-  const [savedPlaceIds, setSavedPlaceIds] = useState<string[]>([]);
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -120,18 +97,6 @@ function App() {
     const timeout = window.setTimeout(() => setToast(null), 3200);
     return () => window.clearTimeout(timeout);
   }, [toast]);
-
-  const filteredProfiles = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
-    return profiles.filter((profile) => {
-      const matchesInterest = selectedInterest === 'All interests' || profile.interests.includes(selectedInterest);
-      const matchesSearch = !normalizedSearch || [profile.name, profile.role, profile.location, ...profile.interests]
-        .join(' ')
-        .toLowerCase()
-        .includes(normalizedSearch);
-      return matchesInterest && matchesSearch;
-    });
-  }, [searchTerm, selectedInterest]);
 
   const filteredPlaces = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
@@ -154,64 +119,21 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const toggleConnection = (profileId: string, profileName: string) => {
-    setConnectionIds((current) => {
-      if (current.includes(profileId)) {
-        showToast(`${profileName} is no longer in your connections.`);
-        return current.filter((id) => id !== profileId);
-      }
-      showToast(`Connection request sent to ${profileName}.`);
-      return [...current, profileId];
-    });
-  };
-
-  const toggleSavedPlace = (placeId: string, placeName: string) => {
-    setSavedPlaceIds((current) => {
-      if (current.includes(placeId)) {
-        showToast(`${placeName} was removed from this preview session.`);
-        return current.filter((id) => id !== placeId);
-      }
-      showToast(`${placeName} was saved for this preview session.`);
-      return [...current, placeId];
-    });
-  };
-
   const renderView = () => {
     switch (activeView) {
       case 'profile':
         return <ProfileView userId={user?.id ?? null} email={user?.email ?? null} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'people':
         return (
-          <PeopleView
-            profiles={filteredProfiles}
-            connectionIds={connectionIds}
-            selectedInterest={selectedInterest}
-            onSelectInterest={setSelectedInterest}
-            onToggleConnection={toggleConnection}
-            onShowToast={showToast}
-            onOpenShowcase={setSelectedShowcase}
-            onOpenPlaces={() => openView('places')}
-          />
+          <PeopleView />
         );
       case 'places':
         return (
-          <PlacesView
-            places={filteredPlaces}
-            savedPlaceIds={savedPlaceIds}
-            selectedPlaceType={selectedPlaceType}
-            onSelectType={setSelectedPlaceType}
-            onToggleSaved={toggleSavedPlace}
-            onShowToast={showToast}
-          />
+          <PlacesView places={filteredPlaces} selectedPlaceType={selectedPlaceType} onSelectType={setSelectedPlaceType} />
         );
       case 'connections':
         return (
-          <ConnectionsView
-            connectionIds={connectionIds}
-            onOpenPeople={() => openView('people')}
-            onToggleConnection={toggleConnection}
-            onShowToast={showToast}
-          />
+          <ConnectionsView />
         );
       default:
         return <HomeView user={user} onOpenView={openView} onShowToast={showToast} onOpenShowcase={setSelectedShowcase} onRequireAuth={() => setAuthOpen(true)} />;
@@ -382,34 +304,24 @@ function HomeView({ user, onOpenView, onShowToast, onOpenShowcase, onRequireAuth
   );
 }
 
-function PeopleView({ profiles: visibleProfiles, connectionIds, selectedInterest, onSelectInterest, onToggleConnection, onShowToast, onOpenShowcase, onOpenPlaces }: { profiles: Profile[]; connectionIds: string[]; selectedInterest: string; onSelectInterest: (interest: string) => void; onToggleConnection: (id: string, name: string) => void; onShowToast: (message: string) => void; onOpenShowcase: (item: ShowcaseItem) => void; onOpenPlaces: () => void }) {
-  return (
-    <div className="view-stack">
-      <PageHeader title="People" />
-      {visibleProfiles.length > 0 ? <div className="people-grid">{visibleProfiles.map((profile) => <ProfileCard key={profile.id} profile={profile} isConnected={connectionIds.includes(profile.id)} onToggle={() => onToggleConnection(profile.id, profile.name)} onShowToast={onShowToast} onOpenShowcase={() => onOpenShowcase({ id: `profile-${profile.id}`, title: `${profile.name}'s showcase`, description: profile.introduction, category: profile.interests[0] ?? 'Creative work', source: profile.name, sourceType: profile.role, location: profile.location, image: profile.showcaseImage, alt: profile.showcaseAlt, aspect: 'portrait', accent: 'blue' })} />)}</div> : <EmptyState icon={<Users size={25} />} title="No people to show yet" description="Member discovery is coming soon." actionLabel="Explore places" onAction={onOpenPlaces} />}
-    </div>
-  );
+function PeopleView() {
+  return <div className="view-stack"><PageHeader title="People" /><EmptyState icon={<Users size={25} />} title="No people yet" description="Member discovery is not available yet." /></div>;
 }
 
-function ProfileCard({ profile, isConnected, onToggle, onShowToast, onOpenShowcase }: { profile: Profile; isConnected: boolean; onToggle: () => void; onShowToast: (message: string) => void; onOpenShowcase: () => void }) {
-  return <article className="profile-card"><button className={`profile-card-top ${profile.accent}`} type="button" onClick={onOpenShowcase} aria-label={`Open ${profile.name}'s showcase`}><img src={profile.showcaseImage} alt={profile.showcaseAlt} loading="lazy" /><span className="profile-pattern" aria-hidden="true" /><img className="profile-avatar-image" src={profile.avatarImage} alt="" loading="lazy" /><span className="profile-card-open">View showcase <ArrowRight size={13} /></span><span className="profile-safe"><ShieldCheck size={13} /> {profile.ageGroup}</span></button><div className="profile-card-body"><div className="profile-name-row"><div><h3>{profile.name}</h3><span>{profile.role}</span></div><button className="icon-button subtle" type="button" onClick={() => onShowToast('More profile options will be available after sign in.')} aria-label={`More options for ${profile.name}`}><MoreHorizontal size={18} /></button></div><p className="profile-intro">{profile.introduction}</p><div className="profile-location"><MapPin size={14} /> {profile.location}</div><div className="tag-row">{profile.interests.map((interest) => <span key={interest} className="tag">{interest}</span>)}</div><button className={`button ${isConnected ? 'button-connected' : 'button-outline'} full-width`} type="button" onClick={onToggle}>{isConnected ? <><Check size={16} /> Connected</> : <><Users size={16} /> Connect</>}</button></div></article>;
+function PlacesView({ places: visiblePlaces, selectedPlaceType, onSelectType }: { places: Place[]; selectedPlaceType: string; onSelectType: (type: string) => void }) {
+  return <div className="view-stack"><PageHeader title="Places" description="Explore destinations, nature and culture." /><div className="place-hero"><div><h2>Explore somewhere new.</h2></div><div className="place-hero-orbit" aria-hidden="true"><Compass size={70} /></div></div><div className="filter-row" aria-label="Filter places by type">{placeTypes.map((type) => <button key={type} className={`filter-chip ${selectedPlaceType === type ? 'selected' : ''}`} type="button" onClick={() => onSelectType(type)}>{type}</button>)}</div>{visiblePlaces.length > 0 ? <div className="places-grid">{visiblePlaces.map((place) => <PlaceCard key={place.id} place={place} />)}</div> : <EmptyState icon={<Compass size={25} />} title="No places found" description="Try another category." actionLabel="Show all" onAction={() => onSelectType('All places')} />}</div>;
 }
 
-function PlacesView({ places: visiblePlaces, savedPlaceIds, selectedPlaceType, onSelectType, onToggleSaved, onShowToast }: { places: Place[]; savedPlaceIds: string[]; selectedPlaceType: string; onSelectType: (type: string) => void; onToggleSaved: (id: string, name: string) => void; onShowToast: (message: string) => void }) {
-  return <div className="view-stack"><PageHeader title="Places" description="Explore destinations, nature and culture." /><div className="place-hero"><div><h2>Explore somewhere new.</h2></div><div className="place-hero-orbit" aria-hidden="true"><Compass size={70} /></div></div><div className="filter-row" aria-label="Filter places by type">{placeTypes.map((type) => <button key={type} className={`filter-chip ${selectedPlaceType === type ? 'selected' : ''}`} type="button" onClick={() => onSelectType(type)}>{type}</button>)}</div>{visiblePlaces.length > 0 ? <div className="places-grid">{visiblePlaces.map((place) => <PlaceCard key={place.id} place={place} isSaved={savedPlaceIds.includes(place.id)} onToggleSaved={() => onToggleSaved(place.id, place.name)} onShowToast={onShowToast} />)}</div> : <EmptyState icon={<Compass size={25} />} title="No places found yet" description="Try another place type or clear the search to keep exploring." actionLabel="Show all places" onAction={() => onSelectType('All places')} />}</div>;
+function PlaceCard({ place }: { place: Place }) {
+  return <article className="place-card"><div className="place-image-wrap"><img src={place.image} alt={place.alt} loading="lazy" /><span className="place-type">{place.type}</span></div><div className="place-card-body"><div className="place-title-row"><div><h3>{place.name}</h3><span><MapPin size={13} /> {place.location}</span></div></div><p>{place.description}</p></div></article>;
 }
 
-function PlaceCard({ place, isSaved, onToggleSaved, onShowToast }: { place: Place; isSaved: boolean; onToggleSaved: () => void; onShowToast: (message: string) => void }) {
-  return <article className="place-card"><div className="place-image-wrap"><img src={place.image} alt={place.alt} loading="lazy" /><span className="place-type">{place.type}</span><button className={`save-button ${isSaved ? 'saved' : ''}`} type="button" onClick={onToggleSaved} aria-label={`${isSaved ? 'Remove' : 'Save'} ${place.name}`}><Heart size={17} fill={isSaved ? 'currentColor' : 'none'} /></button></div><div className="place-card-body"><div className="place-title-row"><div><h3>{place.name}</h3><span><MapPin size={13} /> {place.location}</span></div></div><p>{place.description}</p></div></article>;
+function ConnectionsView() {
+  return <div className="view-stack"><PageHeader title="Connections" /><EmptyState icon={<Heart size={25} />} title="No connections yet" description="Your connections will appear here." /></div>;
 }
 
-function ConnectionsView({ connectionIds, onOpenPeople, onToggleConnection, onShowToast }: { connectionIds: string[]; onOpenPeople: () => void; onToggleConnection: (id: string, name: string) => void; onShowToast: (message: string) => void }) {
-  const connectedProfiles = profiles.filter((profile) => connectionIds.includes(profile.id));
-  return <div className="view-stack"><PageHeader title="Connections" description="Your people, in one place." />{connectedProfiles.length > 0 ? <div className="connection-list">{connectedProfiles.map((profile) => <div className="connection-row" key={profile.id}><img className={`avatar avatar-photo avatar-medium ${profile.accent}`} src={profile.avatarImage} alt="" loading="lazy" /><div className="connection-person"><strong>{profile.name}</strong><span>{profile.role} · {profile.location}</span></div><span className="connection-status"><Check size={14} /> Connected</span><button className="button button-small button-outline" type="button" onClick={() => onToggleConnection(profile.id, profile.name)}>Remove</button></div>)}</div> : <EmptyState icon={<Heart size={25} />} title="No connections yet" description="Your connections will appear here." />}</div>;
-}
-
-function EmptyState({ icon, title, description, actionLabel, onAction }: { icon: React.ReactNode; title: string; description: string; actionLabel: string; onAction: () => void }) {
-  return <div className="empty-state"><div className="empty-icon">{icon}</div><h2>{title}</h2><p>{description}</p><button className="button button-outline" type="button" onClick={onAction}>{actionLabel} <ArrowRight size={16} /></button></div>;
+function EmptyState({ icon, title, description, actionLabel, onAction }: { icon: React.ReactNode; title: string; description: string; actionLabel?: string; onAction?: () => void }) {
+  return <div className="empty-state"><div className="empty-icon">{icon}</div><h2>{title}</h2><p>{description}</p>{actionLabel && onAction && <button className="button button-outline" type="button" onClick={onAction}>{actionLabel} <ArrowRight size={16} /></button>}</div>;
 }
 
 export default App;
