@@ -375,3 +375,10 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - The login remains functional and connected to the existing Supabase Auth handlers. Password visibility, password recovery, registration, feedback, and guest continuation remain.
 - The login reference image is not used as a background. Welcome Cover image and behavior are unchanged.
 - Run latest branch CI/build and inspect desktop/mobile screenshots before production deployment.
+
+
+### Mandatory responsive standard — 22 December 2026
+
+- Every future VISITME UI change must be designed and checked across small/large phones, tablets, laptops, desktops and large displays, in portrait and landscape. Responsive behavior is part of acceptance, not deferred polish.
+- Avoid fixed screen-sized positioning that clips content. Respect safe areas and dynamic viewport height, prevent horizontal overflow, preserve readable touch targets, and make panels/forms scroll safely when a short viewport requires it.
+- Login responsive follow-up: reduced mobile glass-panel padding so the form fits inside the circle, added compact landscape layout for short-height phones/tablets, extra-small portrait tuning, and large-display sizing. Verify at representative widths/heights and both orientations before release.
