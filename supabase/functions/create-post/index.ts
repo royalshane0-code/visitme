@@ -5,7 +5,7 @@ const RULESET_VERSION = "visitme-post-safety-1.0.0";
 const MAX_BODY_LENGTH = 5000;
 const RATE_LIMIT_WINDOW_MINUTES = 10;
 const RATE_LIMIT_MAX = 5;
-const POST_CATEGORIES = new Set(["general", "Places & Travel", "Art & Design", "Local Experiences", "Nature & Wildlife"]);
+const POST_CATEGORIES = new Set(["general", "Places & Travel", "Art & Design", "Local Experiences", "Nature & Wildlife", "Music", "Games", "Business", "Fun & Entertainment"]);
 const allowedOrigins = new Set([
   "https://visitme-7sy3.onrender.com",
   "http://localhost:5173",
