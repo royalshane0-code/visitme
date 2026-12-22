@@ -1094,8 +1094,11 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .auth-orb-five { left: calc(50% - 205px); top: calc(50% + 170px); width: clamp(88px,11vw,130px); }
 .auth-page-dialog {
   position: relative; z-index: 1; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; width: min(590px,92vw,76vh);
-  aspect-ratio: 1; max-height: 92vh; padding: clamp(78px,13vw,145px);
+  --auth-circle-size: min(590px,92vw,76dvh);
+  align-items: center; justify-content: center;
+  width: var(--auth-circle-size); height: var(--auth-circle-size); flex: 0 0 auto;
+  box-sizing: border-box; aspect-ratio: 1; max-height: none;
+  padding: clamp(78px,13vw,145px);
   border: 1px solid rgba(255,255,255,.82); border-radius: 50%;
   background: rgba(255,255,255,.48);
   box-shadow: 0 22px 70px rgba(49,74,100,.12), inset 0 1px 0 rgba(255,255,255,.8);
@@ -1136,7 +1139,8 @@ button, a, input, select, textarea { touch-action: manipulation; }
 @media (max-width: 600px) {
   .auth-page-backdrop { padding: 14px; }
   .auth-page-dialog {
-    width: min(520px,94vw,78svh); max-height: 90svh;
+    --auth-circle-size: min(520px,94vw,78dvh);
+    width: var(--auth-circle-size); height: var(--auth-circle-size); max-height: none;
     padding: clamp(26px,8vw,58px);
   }
   .auth-page-dialog h2 { font-size: 27px; margin-bottom: 17px; }
@@ -1153,7 +1157,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .auth-orb-five { left: 6%; top: 76%; width: 82px; }
 }
 @media (max-height: 650px) and (min-width: 601px) {
-  .auth-page-dialog { width: min(500px,86vh); padding: 92px; }
+  .auth-page-dialog { --auth-circle-size: min(500px,86vw,86dvh); width: var(--auth-circle-size); height: var(--auth-circle-size); max-height: none; padding: 92px; }
   .auth-page-dialog h2 { margin-bottom: 12px; }
   .auth-page-dialog .auth-form { gap: 5px; }
   .auth-page-dialog .auth-input-wrap { min-height: 40px; }
@@ -1170,8 +1174,9 @@ button, a, input, select, textarea { touch-action: manipulation; }
 @media (max-width: 900px) and (orientation: landscape) {
   .auth-page-backdrop { padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
   .auth-page-dialog {
-    width: min(420px, 88vw, 82svh); max-height: 88svh;
-    padding: clamp(22px, 5svh, 44px);
+    --auth-circle-size: min(420px,88vw,82dvh);
+    width: var(--auth-circle-size); height: var(--auth-circle-size); max-height: none;
+    padding: clamp(22px, 5dvh, 44px);
   }
   .auth-page-dialog h2 { margin-bottom: 10px; font-size: clamp(22px, 4svh, 28px); }
   .auth-page-dialog .auth-form { gap: 4px; width: min(100%, 280px); }
@@ -1182,7 +1187,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
 }
 @media (max-width: 380px) and (orientation: portrait) {
   .auth-page-backdrop { padding: 10px; }
-  .auth-page-dialog { width: min(94vw, 440px); padding: 24px; }
+  .auth-page-dialog { --auth-circle-size: min(440px,calc(100vw - 20px),calc(100dvh - 20px)); width: var(--auth-circle-size); height: var(--auth-circle-size); max-height: none; padding: 24px; }
   .auth-page-dialog h2 { font-size: 24px; margin-bottom: 12px; }
   .auth-page-dialog .auth-form { gap: 5px; }
   .auth-page-dialog .auth-input-wrap { min-height: 42px; }
@@ -1190,7 +1195,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .auth-page-dialog .auth-page-links { margin-top: 9px; }
 }
 @media (min-width: 1200px) {
-  .auth-page-dialog { width: min(620px, 72vh); }
+  .auth-page-dialog { --auth-circle-size: min(620px,92vw,72dvh); width: var(--auth-circle-size); height: var(--auth-circle-size); max-height: none; }
   .auth-page-dialog .auth-form { width: min(100%, 310px); }
 }
 
