@@ -25,7 +25,7 @@
 .royalty-social-pinterest { background: linear-gradient(145deg,#e52e43,#a80d24); }
 .royalty-social-tiktok { color: #10151c; background: linear-gradient(145deg,#f8f9fb,#dfe8f0); }
 @media (max-width: 800px) {
-  .royalty-social-footer { padding: 27px 16px calc(28px + env(safe-area-inset-bottom)); }
+  .royalty-social-footer { padding: 27px 16px calc(94px + env(safe-area-inset-bottom)); }
   .royalty-social-icons { gap: 12px; }
   .royalty-social-link { width: 54px; height: 54px; flex-basis: 54px; border-radius: 16px; }
   .royalty-social-link svg { width: 30px; height: 30px; }
