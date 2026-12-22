@@ -31,3 +31,23 @@
   .royalty-music-heading h2 { font-size: clamp(25px,7vw,32px); }
   .royalty-music-widget { min-height: 145px; padding: 9px; border-radius: 17px; }
 }
+
+
+/* Match Royalty Sound to VISITME's bright ocean-glass palette. */
+.royalty-music-section {
+  border-top-color:rgba(8,124,165,.16);
+  background:
+    radial-gradient(ellipse at 16% 0%,rgba(0,187,208,.16),transparent 42%),
+    radial-gradient(ellipse at 88% 100%,rgba(245,181,46,.12),transparent 38%),
+    linear-gradient(135deg,#e9f8fb 0%,#d8f1f7 52%,#f3fbfc 100%);
+}
+.royalty-music-section::before { border-color:rgba(8,124,165,.10); }
+.royalty-music-section::after { border-color:rgba(245,181,46,.18); }
+.royalty-music-kicker { color:#087ca5; }
+.royalty-music-heading h2 { color:#123b60; }
+.royalty-music-widget {
+  border-color:rgba(8,124,165,.20);
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(225,246,250,.98));
+  box-shadow:0 18px 42px rgba(18,59,96,.12),inset 0 1px 0 rgba(255,255,255,.95);
+}
+.royalty-music-widget::before { background:linear-gradient(90deg,transparent,#00aebe,#f5b52e,transparent); }
