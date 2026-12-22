@@ -1140,3 +1140,19 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .auth-page-dialog { width: min(620px, 72vh); }
   .auth-page-dialog .auth-form { width: min(100%, 310px); }
 }
+
+
+/* Auth session bootstrap screen — responsive and respects device safe areas. */
+.visitme-auth-loading {
+  position: fixed; inset: 0; min-height: 100vh; min-height: 100svh; min-height: 100dvh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+  color: #123b60; background: linear-gradient(135deg,#f7fbfd,#e8f1f6 55%,#f7f8fa);
+}
+.visitme-auth-loading-orb {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 24%,#fff8d7 0%,#ffe08a 19%,#f7b82e 55%,#d98b08 100%);
+  box-shadow: 0 8px 24px rgba(18,59,96,.14),inset 5px 6px 10px rgba(255,255,255,.8);
+}
+.visitme-auth-loading strong { font-size: 18px; letter-spacing: .12em; }
+.visitme-auth-loading span:last-child { color: #536477; font-size: 13px; }
