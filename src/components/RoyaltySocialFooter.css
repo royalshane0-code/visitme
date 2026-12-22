@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: 28px clamp(16px, 4vw, 44px) calc(34px + env(safe-area-inset-bottom));
+  padding: 22px clamp(14px, 3vw, 32px) calc(28px + env(safe-area-inset-bottom));
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -16,15 +16,15 @@
 .royalty-social-footer::before {
   content: 'STAY CONNECTED';
   position: absolute;
-  top: 17px;
+  top: 10px;
   left: 0;
   display: block;
   width: 100%;
   color: #f1dfcf;
   text-align: center;
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: .22em;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .18em;
 }
 
 .royalty-social-icons {
@@ -32,40 +32,40 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: clamp(12px, 2vw, 20px);
+  gap: 10px;
   width: fit-content;
   max-width: 100%;
   margin-inline: auto;
-  padding: 18px clamp(14px, 2.4vw, 24px);
-  border: 1px solid rgba(255, 235, 215, .32);
-  border-radius: 22px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 235, 215, .28);
+  border-radius: 16px;
   background: linear-gradient(110deg, rgba(139, 91, 52, .88), rgba(177, 125, 76, .86));
-  box-shadow: 0 8px 24px rgba(54, 31, 17, .24), inset 0 1px 0 rgba(255, 255, 255, .18);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 5px 16px rgba(54, 31, 17, .20), inset 0 1px 0 rgba(255, 255, 255, .16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .royalty-social-link {
   display: grid;
-  width: 58px;
-  height: 58px;
-  flex: 0 0 58px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   place-items: center;
-  border: 1px solid rgba(214, 164, 58, .30);
-  border-radius: 18px;
+  border: 1px solid rgba(214, 164, 58, .26);
+  border-radius: 13px;
   color: #fff;
   background: linear-gradient(145deg, #087ca5, #00aebe);
-  box-shadow: 0 5px 14px rgba(18, 59, 96, .10);
+  box-shadow: 0 3px 9px rgba(18, 59, 96, .10);
   transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
 }
 
-.royalty-social-link svg { display: block; width: 32px; height: 32px; }
+.royalty-social-link svg { display: block; width: 23px; height: 23px; }
 .royalty-social-link:hover {
-  transform: translateY(-4px);
+  transform: translateY(-2px);
   filter: brightness(1.08);
-  box-shadow: 0 9px 20px rgba(18, 59, 96, .15);
+  box-shadow: 0 6px 13px rgba(18, 59, 96, .14);
 }
-.royalty-social-link:focus-visible { outline: 3px solid #d6a43a; outline-offset: 4px; }
+.royalty-social-link:focus-visible { outline: 3px solid #d6a43a; outline-offset: 3px; }
 
 .royalty-social-youtube { background: linear-gradient(145deg, #ef3434, #b90e24); }
 .royalty-social-gmail { color: #4285f4; background: linear-gradient(145deg, #fff, #eaf0f7); }
@@ -76,16 +76,16 @@
 .royalty-social-tiktok { color: #10151c; background: linear-gradient(145deg, #f8f9fb, #dfe8f0); }
 
 @media (max-width: 800px) {
-  .royalty-social-footer { padding: 27px 16px calc(94px + env(safe-area-inset-bottom)); }
-  .royalty-social-icons { gap: 12px; padding: 15px 14px; }
-  .royalty-social-link { width: 54px; height: 54px; flex-basis: 54px; border-radius: 16px; }
-  .royalty-social-link svg { width: 30px; height: 30px; }
+  .royalty-social-footer { padding: 21px 14px calc(88px + env(safe-area-inset-bottom)); }
+  .royalty-social-icons { gap: 9px; padding: 9px 12px; }
+  .royalty-social-link { width: 44px; height: 44px; flex-basis: 44px; border-radius: 13px; }
+  .royalty-social-link svg { width: 23px; height: 23px; }
 }
 
 @media (max-width: 380px) {
-  .royalty-social-icons { gap: 10px; padding: 13px 11px; border-radius: 18px; }
-  .royalty-social-link { width: 48px; height: 48px; flex-basis: 48px; border-radius: 14px; }
-  .royalty-social-link svg { width: 27px; height: 27px; }
+  .royalty-social-icons { gap: 7px; padding: 8px 9px; border-radius: 14px; }
+  .royalty-social-link { width: 42px; height: 42px; flex-basis: 42px; border-radius: 12px; }
+  .royalty-social-link svg { width: 22px; height: 22px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
