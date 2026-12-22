@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Compass, Leaf, MapPin, Palette, RefreshCw, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, BriefcaseBusiness, Compass, Gamepad2, Leaf, MapPin, Music2, Palette, PartyPopper, RefreshCw, Sparkles, UserRound, X } from 'lucide-react';
 import { getDiscoveryItems, getPublicProfileImage, type DiscoveryCategory, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import { requireSupabase } from '@/lib/supabase';
 import './DiscoveryView.css';
 
-const categories: DiscoveryCategory[] = ['All discoveries', 'Places & Travel', 'Art & Design', 'Local Experiences', 'Nature & Wildlife'];
-const categoryIcon = (category: DiscoveryCategory) => category === 'Art & Design' ? Palette : category === 'Nature & Wildlife' ? Leaf : category === 'Local Experiences' ? Sparkles : Compass;
+const categories: DiscoveryCategory[] = ['All discoveries', 'Places & Travel', 'Art & Design', 'Local Experiences', 'Nature & Wildlife', 'Music', 'Games', 'Business', 'Fun & Entertainment'];
+const categoryIcon = (category: DiscoveryCategory) => category === 'Art & Design' ? Palette : category === 'Nature & Wildlife' ? Leaf : category === 'Local Experiences' ? Sparkles : category === 'Music' ? Music2 : category === 'Games' ? Gamepad2 : category === 'Business' ? BriefcaseBusiness : category === 'Fun & Entertainment' ? PartyPopper : Compass;
 
 type Props = { userId: string | null; onRequireAuth: () => void };
 
@@ -129,7 +129,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
         <div className="discover-empty">
           <span><Compass size={28} /></span>
           <h3>{search ? 'No matching discoveries' : 'Your next discovery starts here'}</h3>
-          <p>{search ? 'Try another search or choose a different category.' : 'When members share public places, creative work and activities, they will appear here automatically.'}</p>
+          <p>{search ? 'Try another search or choose a different category.' : 'When members share public places, music, games, business ideas and fun activities, they will appear here automatically.'}</p>
           {!userId && <button type="button" className="button button-primary" onClick={onRequireAuth}>Join VISITME</button>}
         </div>
       )}
