@@ -546,3 +546,12 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Supabase `create-post` Edge Function is active at version 6 with validated category support. Existing moderation, authentication and idempotency protections were retained.
 - The Supabase security issue check reported two pre-existing warnings: leaked-password protection disabled and authenticated access to the existing `get_post_impression_counts` SECURITY DEFINER function. No new member_places warning was reported. These were not changed as part of this feature.
 - No physical-device testing was performed. The automated Chromium responsive job is the remaining device-layout verification.
+
+
+### Royalty social footer — 22 December 2026
+- Added a full-width Royalty social footer at the bottom of the signed-in/guest app shell, after the page content and before the mobile navigation overlay.
+- Added large, responsive, logo-only clickable destinations for YouTube, Gmail, Facebook, WhatsApp, Instagram, Pinterest and TikTok using the owner's supplied destinations. No raw URLs or visible social-link text are displayed.
+- Embedded the supplied Elfsight Audio Player app ID `8100a531-df91-4c9b-9a43-c4b88c2f5953` and load the Elfsight platform script once when the footer mounts.
+- Footer styling is isolated in `src/components/RoyaltySocialFooter.css`; component is `src/components/RoyaltySocialFooter.tsx`. It supports wrapping on narrow screens, keyboard focus, reduced motion, and mobile safe-area spacing.
+- The footer renders only inside the authenticated/guest app shell. The locked Welcome Cover and Login/AuthPanel are not rendered with it and were not modified. The locked Home Feed hero and its styles were not modified.
+- No Supabase schema/data, auth, navigation destinations, or member content were changed. Build, lint, typecheck, responsive browser screenshots and production deployment must be verified before claiming completion.
