@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DiscoveryView } from '@/components/DiscoveryView';
 import { StoryGallery } from '@/components/StoryGallery';
 import { RoyaltySocialFooter } from '@/components/RoyaltySocialFooter';
@@ -6,7 +6,9 @@ import { RoyaltyMusicSection } from '@/components/RoyaltyMusicSection';
 import { AuthPanel } from '@/components/AuthPanel';
 import { FeedView } from '@/components/FeedView';
 import { ProfileView } from '@/components/ProfileView';
+import '@/components/PeopleDirectory.css';
 import { useAuth } from '@/lib/AuthContext';
+import { discoverPublicProfiles, getDiscoveryItems, getMyProfile, getPublicProfileImage, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import {
   ArrowRight,
   Check,
@@ -15,6 +17,8 @@ import {
   Heart,
   Home,
   Menu,
+  MapPin,
+  RefreshCw,
   Search,
   Users,
   UserRound,
@@ -62,9 +66,7 @@ function App() {
       case 'profile':
         return <ProfileView key={user?.id ?? 'guest'} userId={user?.id ?? null} email={user?.email ?? null} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'people':
-        return (
-          <PeopleView />
-        );
+        return <PeopleView userId={user?.id ?? null} searchTerm={searchTerm} onOpenProfile={() => openView('profile')} />;
       case 'connections':
         return (
           <ConnectionsView />
@@ -105,8 +107,10 @@ function App() {
             <img src="/LOGO.webp" alt="VisitMe" className="brand-logo" />
             <span className="brand-wordmark">Visit<span>Me</span></span>
           </button>
-          <div className="topbar-search">
-            <Search size={18} strokeWidth={2.2} aria-hidden="true" />
+          <form className="topbar-search" role="search" onSubmit={(event) => { event.preventDefault(); openView('people'); }}>
+            <button className="topbar-search-submit" type="submit" aria-label="Search people, places and interests">
+              <Search size={18} strokeWidth={2.2} aria-hidden="true" />
+            </button>
             <input
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
@@ -118,7 +122,7 @@ function App() {
                 <X size={16} />
               </button>
             )}
-          </div>
+          </form>
           <div className="topbar-actions">
             <div className="account-wrap">
               <button className="account-button" type="button" onClick={() => setAccountOpen((current) => !current)} aria-expanded={accountOpen}>
@@ -127,14 +131,14 @@ function App() {
                 <ChevronDown size={16} />
               </button>
               {accountOpen && (
-                <div className="account-menu" role="status">
+                <div className="account-menu">
                   {user ? <>
-                    <button type="button" onClick={() => openView('profile')}><UserRound size={16} /> My Profile</button>
+                    <button type="button" aria-label="Open My Profile" onClick={() => openView('profile')}><UserRound size={16} /> My Profile</button>
                     <div className="menu-divider" />
                     <button type="button" onClick={() => { void signOut().then(() => { setAccountOpen(false); showToast('You have signed out.'); }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Sign out failed.')); }}>Sign out</button>
                   </> : <>
-                    <button type="button" onClick={() => openView('profile')}><UserRound size={16} /> Preview profile</button>
-                    <button type="button" onClick={() => { setAccountOpen(false); setAuthOpen(true); }}>Sign in / Create account</button>
+                    <button type="button"  onClick={() => openView('profile')}><UserRound size={16} /> Preview profile</button>
+                    <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); setAuthOpen(true); }}>Sign in / Create account</button>
                   </>}
                 </div>
               )}
@@ -226,8 +230,117 @@ function HomeView({ user, onOpenView, onShowToast, onRequireAuth }: { user: Retu
   );
 }
 
-function PeopleView() {
-  return <div className="view-stack"><PageHeader title="People" /><EmptyState icon={<Users size={25} />} title="No people yet" description="Member discovery is not available yet." /></div>;
+function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | null; searchTerm: string; onOpenProfile: () => void }) {
+  const [members, setMembers] = useState<DiscoveryProfile[]>([]);
+  const [discoveries, setDiscoveries] = useState<DiscoveryItem[]>([]);
+  const [myProfile, setMyProfile] = useState<Awaited<ReturnType<typeof getMyProfile>>>(null);
+  const [avatars, setAvatars] = useState<Record<string, string | null>>({});
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+
+  const refresh = useCallback(async (quiet = false) => {
+    if (quiet) setRefreshing(true);
+    else setLoading(true);
+    setError('');
+    try {
+      const [membersResult, discoveriesResult, ownProfileResult] = await Promise.allSettled([
+        discoverPublicProfiles(50),
+        getDiscoveryItems(),
+        userId ? getMyProfile(userId) : Promise.resolve(null),
+      ]);
+      if (membersResult.status === 'rejected') throw membersResult.reason;
+      const nextMembers = (membersResult.value ?? []) as DiscoveryProfile[];
+      setMembers(nextMembers);
+      if (discoveriesResult.status === 'fulfilled') setDiscoveries(discoveriesResult.value);
+      else setDiscoveries([]);
+      if (ownProfileResult.status === 'fulfilled') setMyProfile(ownProfileResult.value);
+      else setMyProfile(null);
+      const unique = [...new Map(nextMembers.map((member) => [member.id, member])).values()];
+      const imageEntries = await Promise.all(unique.map(async (member) => [
+        member.id,
+        await getPublicProfileImage(member.avatar_path, 'avatar'),
+      ] as const));
+      setAvatars(Object.fromEntries(imageEntries));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'People could not be loaded. Please try again.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [userId]);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const term = searchTerm.trim().toLowerCase();
+  const visibleMembers = useMemo(() => members.filter((member) => !term || [
+    member.display_name, member.username ?? '', member.bio, member.city ?? '', member.country_code ?? '',
+  ].join(' ').toLowerCase().includes(term)), [members, term]);
+  const visibleDiscoveries = useMemo(() => discoveries.filter((item) => !term || [
+    item.title, item.description, item.category, item.location_label ?? '',
+    item.profile.display_name, item.profile.username ?? '', item.profile.city ?? '', item.profile.country_code ?? '',
+  ].join(' ').toLowerCase().includes(term)).slice(0, 12), [discoveries, term]);
+
+  return (
+    <div className="view-stack people-directory">
+      <PageHeader
+        title="People"
+        description="Meet VISITME members and find shared interests, places and experiences."
+        action={<button className="button button-outline" type="button" onClick={() => void refresh(true)} disabled={refreshing || loading}><RefreshCw size={15} className={refreshing ? 'people-spin' : ''} /> Refresh</button>}
+      />
+      {term && <p className="people-search-label">Search results for <strong>“{searchTerm.trim()}”</strong></p>}
+      {error && <div className="people-error" role="alert">{error}</div>}
+      {loading ? (
+        <div className="people-loading"><span className="people-loader" /><p>Finding people and discoveries…</p></div>
+      ) : (
+        <>
+          <section className="people-directory-section" aria-labelledby="people-members-heading">
+            <div className="people-section-heading"><div><h2 id="people-members-heading">Members</h2><span>{visibleMembers.length} publicly discoverable {visibleMembers.length === 1 ? 'member' : 'members'}</span></div></div>
+            {visibleMembers.length ? (
+              <div className="people-member-grid">
+                {visibleMembers.map((member) => (
+                  <article className="people-member-card" key={member.id}>
+                    <div className="people-member-avatar">{avatars[member.id] ? <img src={avatars[member.id] ?? ''} alt="" /> : <UserRound size={27} />}</div>
+                    <div className="people-member-copy">
+                      <h3>{member.display_name || 'VISITME member'}</h3>
+                      {member.username && <span className="people-member-username">@{member.username}</span>}
+                      {member.bio && <p>{member.bio}</p>}
+                      {(member.city || member.country_code) && <small><MapPin size={13} /> {[member.city, member.country_code].filter(Boolean).join(', ')}</small>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="people-empty">
+                <div className="people-empty-icon"><Users size={25} /></div>
+                <h3>{term ? 'No members match this search' : 'No public members yet'}</h3>
+                <p>{term ? 'Try another name, username, city or interest.' : userId ? 'Your account is registered, but your profile is currently private and is not listed in People discovery.' : 'No members have chosen to make their profiles publicly discoverable yet.'}</p>
+                {!term && userId && (
+                  <div className="people-privacy-help">
+                    <span>To appear in People, open My Profile → Edit profile, set Profile visibility to Public, and enable “Allow my profile to appear in People discovery”. This is optional and will not change automatically.</span>
+                    <button className="button button-primary button-small" type="button" onClick={onOpenProfile}>Open My Profile <ArrowRight size={15} /></button>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+          {visibleDiscoveries.length > 0 && (
+            <section className="people-directory-section" aria-labelledby="people-discoveries-heading">
+              <div className="people-section-heading"><div><h2 id="people-discoveries-heading">{term ? 'Matching places, interests & experiences' : 'Recent discoveries'}</h2><span>{visibleDiscoveries.length} {visibleDiscoveries.length === 1 ? 'result' : 'results'}</span></div></div>
+              <div className="people-discovery-list">
+                {visibleDiscoveries.map((item) => (
+                  <article className="people-discovery-card" key={item.item_type + '-' + item.id}>
+                    <div><span>{item.category}</span><h3>{item.title}</h3><p>{item.description}</p><small>Shared by {item.profile.display_name || 'a VISITME member'}{item.location_label ? ' · ' + item.location_label : ''}</small></div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+          {myProfile && (!myProfile.is_discoverable || myProfile.profile_visibility !== 'public') && !term && <p className="people-private-note">Your profile remains private until you choose to make it discoverable.</p>}
+        </>
+      )}
+    </div>
+  );
 }
 
 function ConnectionsView() {
