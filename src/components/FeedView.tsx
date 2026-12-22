@@ -186,7 +186,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     setEditingPostId(null);
     onShowToast('Saving your edit securely…');
     try {
-      const updated = await editPost({ postId, body: cleanBody, visibility: editVisibility });
+      const updated = await editPost({ postId, body: cleanBody, visibility: editVisibility, category: previous.category });
       setPosts((current) => current.map((post) => post.id === postId ? { ...post, ...updated } : post));
       onShowToast(updated.moderation_status === 'review' ? 'Your edit is held privately for review.' : 'Your post has been updated.');
     } catch (error) {
