@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import './RoyaltySocialFooter.css';
 
 type SocialLink = {
@@ -37,19 +36,8 @@ function BrandIcon({ icon }: { icon: SocialLink['icon'] }) {
 }
 
 export function RoyaltySocialFooter() {
-  useEffect(() => {
-    const existing = document.getElementById('elfsight-platform-script');
-    if (!existing) {
-      const script = document.createElement('script');
-      script.id = 'elfsight-platform-script';
-      script.src = 'https://elfsightcdn.com/platform.js';
-      script.async = true;
-      document.body.appendChild(script);
-    }
-  }, []);
-
   return (
-    <footer className="royalty-social-footer" aria-label="Royalty social links and music player">
+    <footer className="royalty-social-footer" aria-label="Royalty social links">
       <div className="royalty-social-icons">
         {socialLinks.map((link) => (
           <a
@@ -64,9 +52,6 @@ export function RoyaltySocialFooter() {
             <BrandIcon icon={link.icon} />
           </a>
         ))}
-      </div>
-      <div className="royalty-audio-player">
-        <div className="elfsight-app-8100a531-df91-4c9b-9a43-c4b88c2f5953" data-elfsight-app-lazy />
       </div>
     </footer>
   );
