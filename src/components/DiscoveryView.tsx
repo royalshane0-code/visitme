@@ -107,7 +107,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
                 <button type="button" className="discover-card-main" onClick={() => setSelectedProfile(profile)} aria-label={'View ' + (profile.display_name || 'member') + ' profile'}>
                   <div className="discover-card-art">
                     <span className="discover-card-category"><Icon size={14} />{item.category}</span>
-                    <span className={'discover-kind ' + item.kind}>{item.kind === 'visited' ? 'Visited' : item.kind === 'want_to_visit' ? 'Wants to visit' : 'Activity'}</span>
+                    <span className={'discover-kind ' + item.kind}>{item.kind === 'visited' ? 'Visited' : item.kind === 'want_to_visit' ? 'Wants to visit' : item.kind === 'interest' ? 'Interest' : 'Activity'}</span>
                     <div className="discover-card-art-icon"><Icon size={34} strokeWidth={1.45} /></div>
                     <span className="discover-card-open"><ArrowUpRight size={17} /></span>
                   </div>
