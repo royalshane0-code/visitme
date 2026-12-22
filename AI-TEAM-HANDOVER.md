@@ -432,3 +432,12 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Kept the exact original image asset, centered logo, headline, buttons, and all welcome interactions. The login page, authentication UI/logic, app-shell background, feed, routes, database, Storage and Edge Functions were not changed.
 - Responsive review is required at small/large phones, tablets, laptops, desktops and wide displays in portrait and landscape; automated build/screenshot checks and physical-device viewing must be reported separately.
 - CSS implementation commit: e2d1959bc34598787e37c9264ca7004a17d84e63.
+
+
+### Welcome cover framing and contrast — second correction — 22 December 2026
+
+- Owner confirmed that the two young people's heads were still clipped after the prior adjustment and requested the photo be moved farther down and the background darkened more.
+- Increased welcome-only background focal offsets substantially: regular screens now use `center calc(50% + clamp(140px,18vh,210px))`; phones use `center calc(50% + clamp(112px,15vh,156px))`; short landscape screens use a 76px offset. These are CSS background-position offsets only; the image remains proportional with `cover` and is not stretched.
+- Increased the welcome-only charcoal shade to approximately 82–86% opacity across the image for much stronger white/gold headline contrast. Original photo, logo, copy, buttons and functionality remain intact.
+- No login/authentication, app-shell background, feed, routes, database, Storage, or Edge Function changes.
+- Implementation commit: 84ad1a35cc84a6b7dce3cc1458a3ec15d1b0707f. Check the actual welcome cover at representative phone/tablet/laptop/desktop portrait and landscape sizes; automated CI and physical-device validation are not implied by this CSS change.
