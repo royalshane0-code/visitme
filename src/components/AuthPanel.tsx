@@ -302,13 +302,8 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', onContinueAsGue
             </button>
           </div>
 
-          {mode === 'signin' && (
-            <button
-              className="auth-forgot-password"
-              type="button"
-              onClick={handleForgotPassword}
-              disabled={busy}
-            >
+          {mode === 'signin' && variant !== 'page' && (
+            <button className="auth-forgot-password" type="button" onClick={handleForgotPassword} disabled={busy}>
               Forgot password?
             </button>
           )}
@@ -342,8 +337,11 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', onContinueAsGue
         </form>
 
         {mode !== 'recovery' && (
-          <p className="auth-mode-switch">
-            {mode === 'signup' ? 'Already registered?' : 'New to VISITME?'}
+          <div className={variant === 'page' ? 'auth-mode-switch auth-page-links' : 'auth-mode-switch'}>
+            {variant === 'page' && mode === 'signin' && (
+              <button className="auth-forgot-password" type="button" onClick={handleForgotPassword} disabled={busy}>Forgot password?</button>
+            )}
+            <span>{mode === 'signup' ? 'Already registered?' : ' '}</span>
             <button
               type="button"
               disabled={busy}
@@ -355,9 +353,9 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', onContinueAsGue
                 setShowPassword(false);
               }}
             >
-              {mode === 'signup' ? 'Sign in' : 'Create an account'}
+              {mode === 'signup' ? 'Sign in' : 'Sign up'}
             </button>
-          </p>
+          </div>
         )}
 
         {variant !== 'page' && <p className="auth-safety-note">Member discovery and contact features remain restricted until their safety and privacy checks are completed.</p>}
