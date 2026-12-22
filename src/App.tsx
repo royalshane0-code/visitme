@@ -218,6 +218,16 @@ function App() {
     }
   };
 
+  if (authLoading) {
+    return (
+      <main className="visitme-auth-loading" role="status" aria-live="polite">
+        <span className="visitme-auth-loading-orb" />
+        <strong>VISITME</strong>
+        <span>Checking your account…</span>
+      </main>
+    );
+  }
+
   if (!user && entryScreen !== 'guest') {
     return entryScreen === 'welcome' ? (
       <WelcomeCover onGetStarted={() => setEntryScreen('login')} onExplore={() => setEntryScreen('guest')} />
