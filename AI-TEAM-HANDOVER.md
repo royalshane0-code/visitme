@@ -512,3 +512,11 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Each slide shows a concise destination location and title, with a working “Preview adventure” action opening the existing showcase detail modal. The 3-slide cycle completes in 20 seconds, with previous/next, direct slide selection, pause/play and reduced-motion support.
 - Updated only HomeView section ordering and the carousel component/styles. The Welcome Cover, Login/AuthPanel, locked Home hero, authentication, routing beyond the existing modal callback, database, member data and backend were not modified.
 - Verify typecheck, lint, production build, dependency audits, and responsive browser checks on the final commit. Physical-device checks are separate and must not be claimed unless performed.
+
+
+### Discover section simplification — 22 December 2026
+- Replaced the four repeated static destination/example cards with a compact Discover section containing the Examples label and five requested category labels: All discoveries, Places & Travel, Art & Design, Local Experiences, Nature & Wildlife.
+- Category labels are deliberately non-interactive placeholders. They are not connected to Places, destination records, or people's profile displays yet; do not add navigation or data wiring until the owner explicitly requests it.
+- Positioned Discover directly after the locked Home Feed hero and adventure carousel. Removed the redundant “Community” heading from the feed toolbar while preserving the working Refresh control and all feed functionality.
+- Kept the adventure carousel and its existing destination-preview modal intact. The ShowcaseModal remains available to the carousel; the duplicate showcase cards were removed.
+- Did not modify the locked hero, Welcome Cover, Login/AuthPanel, authentication, routing, backend, Supabase data, or member profiles. Category labels remain fully responsive with horizontal scrolling on narrow screens.
