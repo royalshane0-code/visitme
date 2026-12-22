@@ -579,3 +579,12 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Database verification confirmed the new category constraint, all four interest categories seeded (7 catalog entries per category), and Realtime publication membership. There are currently no profile-interest selections in the live database, so the new interest cards will appear as members select interests.
 - Render production build/deploy succeeded. GitHub Actions run `50986398991` remained pending with no jobs at last check; the previously successful CI run `50982942959` tested an earlier commit, not this feature commit. Do not report latest typecheck, lint, dependency audit or responsive screenshot checks as passed until a new run completes.
 - No physical-device testing was performed. Welcome, Login and the locked Home Feed hero remain protected.
+
+
+### Remove sample destination and example content — 22 December 2026
+- Removed the “Examples” badge from the live Discover section and removed its now-unused component styling.
+- Removed the Home Feed sample destination carousel and its static destination showcase/modal implementation. Deleted `StoryGallery.tsx`, `StoryGallery.css`, `ShowcaseGallery.tsx`, and `src/data/showcase.ts` because they existed solely to present sample destinations.
+- Removed the hardcoded Lagos, Krka and City Arts Gallery sample place records and their static category filters/cards from the Places page. Places now shows an honest empty state until real public member places are shared.
+- Removed the obsolete showcase/demo CSS and sidebar “Example destinations” status styling. The locked Home Feed hero, Welcome Cover, Login/AuthPanel, live Discover categories, member-generated discovery backend, music section and social footer were not changed.
+- No database rows, member content, authentication, Supabase schema, or production user data were deleted or modified. No dummy records were added.
+- Run the full CI build/lint/typecheck/dependency checks and responsive browser screenshot job against the resulting commit before claiming validation. Physical-device testing remains separate.
