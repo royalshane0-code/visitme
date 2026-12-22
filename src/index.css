@@ -1016,26 +1016,46 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .visitme-welcome-guest { min-height: 48px; margin-left: 14px; padding: 0 16px; border: 1px solid rgba(255,255,255,.55); border-radius: 999px; color: #fff; background: rgba(255,255,255,.12); backdrop-filter: blur(10px); font-size: 14px; font-weight: 700; cursor: pointer; }
 .visitme-welcome-footer { position: absolute; right: clamp(20px,4vw,60px); bottom: 28px; color: rgba(255,255,255,.86); font-size: 12px; letter-spacing: .04em; }
 .auth-page-backdrop {
-  z-index: 100; padding: clamp(20px,4vw,48px);
-  background: radial-gradient(ellipse at 18% 18%, rgba(22,197,232,.14), transparent 38%),
-    radial-gradient(ellipse at 82% 78%, rgba(245,181,46,.13), transparent 36%),
-    linear-gradient(135deg,#f7fbfd 0%,#e8f1f6 52%,#f7f8fa 100%);
+  position: fixed; z-index: 100; inset: 0; display: flex; align-items: center;
+  justify-content: center; overflow: hidden; padding: 20px;
+  background: radial-gradient(ellipse at 18% 18%,rgba(22,197,232,.12),transparent 38%),
+    radial-gradient(ellipse at 82% 78%,rgba(245,181,46,.13),transparent 36%),
+    linear-gradient(135deg,#e9edf3 0%,#f5f7fa 52%,#e6ebf1 100%);
 }
+.auth-page-orbs { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.auth-orb {
+  position: absolute; display: block; width: clamp(92px,13vw,154px); aspect-ratio: 1;
+  border-radius: 50%; opacity: .96;
+  box-shadow: inset -12px -16px 25px rgba(40,65,85,.12), inset 10px 12px 22px rgba(255,255,255,.86), 0 16px 30px rgba(62,86,110,.12);
+}
+.auth-orb-gold {
+  background: radial-gradient(circle at 30% 24%,#fff8d7 0%,#ffe08a 19%,#f7b82e 55%,#d98b08 100%);
+}
+.auth-orb-blue {
+  background: radial-gradient(circle at 30% 24%,#f1fdff 0%,#c7eef7 20%,#5fa9c7 62%,#28769d 100%);
+}
+.auth-orb-one { left: calc(50% - 280px); top: calc(50% - 230px); }
+.auth-orb-two { left: calc(50% + 25px); top: calc(50% - 275px); }
+.auth-orb-three { left: calc(50% + 235px); top: calc(50% - 45px); width: clamp(78px,10vw,118px); }
+.auth-orb-four { left: calc(50% + 115px); top: calc(50% + 185px); }
+.auth-orb-five { left: calc(50% - 205px); top: calc(50% + 170px); width: clamp(88px,11vw,130px); }
 .auth-page-dialog {
-  position: relative; width: min(100%,420px); padding: clamp(30px,4vw,44px);
-  border: 1px solid rgba(255,255,255,.88); border-radius: 28px;
-  background: rgba(255,255,255,.78);
-  box-shadow: 0 24px 70px rgba(37,76,101,.14), inset 0 1px 0 rgba(255,255,255,.9);
-  backdrop-filter: blur(22px) saturate(1.12); overflow: visible;
+  position: relative; z-index: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; width: min(590px,92vw,76vh);
+  aspect-ratio: 1; max-height: 92vh; padding: clamp(78px,13vw,145px);
+  border: 1px solid rgba(255,255,255,.82); border-radius: 50%;
+  background: rgba(255,255,255,.48);
+  box-shadow: 0 22px 70px rgba(49,74,100,.12), inset 0 1px 0 rgba(255,255,255,.8);
+  backdrop-filter: blur(20px) saturate(1.12); overflow: visible;
 }
 .auth-page-dialog .auth-dialog-close,
 .auth-page-dialog .auth-page-eyebrow { display: none; }
 .auth-page-dialog h2 {
-  margin: 0 0 22px; color: #253342; text-align: center;
+  width: 100%; margin: 0 0 22px; color: #27313d; text-align: center;
   font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: .01em;
 }
-.auth-page-dialog .auth-form { display: flex; flex-direction: column; gap: 8px; }
-.auth-page-dialog .auth-form label { margin: 0 0 -3px; color: #586675; font-size: 13px; font-weight: 500; }
+.auth-page-dialog .auth-form { display: flex; flex-direction: column; gap: 8px; width: min(100%,294px); }
+.auth-page-dialog .auth-form label { margin: 0 0 -3px; color: #65717e; font-size: 13px; font-weight: 500; }
 .auth-page-dialog .auth-input-wrap {
   min-height: 48px; border: 1px solid rgba(120,145,165,.12);
   border-radius: 10px; background: rgba(184,197,211,.76);
@@ -1060,15 +1080,30 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .auth-page-dialog .auth-page-guest { display: block; min-height: 36px; margin: 5px auto 0; padding: 0 12px; border: 0; color: #28718f; background: transparent; font-size: 12px; font-weight: 700; cursor: pointer; }
 .auth-page-dialog .auth-feedback { margin: 5px 0; color: #28718f; font-size: 12px; line-height: 1.35; }
 .auth-page-dialog .auth-feedback-error { color: #a83232; }
-.auth-page-backdrop .auth-dialog-close { display: none; }
 @media (max-width: 600px) {
-  .auth-page-backdrop { align-items: center; padding: 16px; }
-  .auth-page-dialog { width: min(100%,410px); padding: 28px 23px 24px; }
-  .auth-page-dialog h2 { font-size: 27px; margin-bottom: 19px; }
-  .auth-page-dialog .auth-input-wrap { min-height: 46px; }
-  .auth-page-dialog .auth-form .button { min-height: 50px; }
-  .auth-page-dialog .auth-page-links { gap: 10px; margin-top: 15px; font-size: 12px; }
+  .auth-page-backdrop { padding: 14px; }
+  .auth-page-dialog {
+    width: min(520px,94vw,78vh); max-height: 90vh; padding: clamp(62px,15vw,100px);
+  }
+  .auth-page-dialog h2 { font-size: 27px; margin-bottom: 17px; }
+  .auth-page-dialog .auth-form { width: min(100%,270px); gap: 6px; }
+  .auth-page-dialog .auth-input-wrap { min-height: 44px; }
+  .auth-page-dialog .auth-form .button { min-height: 48px; }
+  .auth-page-dialog .auth-page-links { gap: 10px; margin-top: 12px; font-size: 12px; }
   .auth-page-dialog .auth-page-links button { font-size: 12px; }
+  .auth-orb { width: 88px; }
+  .auth-orb-one { left: 5%; top: 18%; }
+  .auth-orb-two { left: auto; right: 7%; top: 12%; }
+  .auth-orb-three { left: auto; right: 0%; top: 52%; width: 70px; }
+  .auth-orb-four { left: auto; right: 12%; top: 78%; width: 86px; }
+  .auth-orb-five { left: 6%; top: 76%; width: 82px; }
+}
+@media (max-height: 650px) and (min-width: 601px) {
+  .auth-page-dialog { width: min(500px,86vh); padding: 92px; }
+  .auth-page-dialog h2 { margin-bottom: 12px; }
+  .auth-page-dialog .auth-form { gap: 5px; }
+  .auth-page-dialog .auth-input-wrap { min-height: 40px; }
+  .auth-page-dialog .auth-form .button { min-height: 44px; }
 }
 @media (max-height: 650px) and (min-width: 601px) {
   .auth-page-backdrop { align-items: start; }
