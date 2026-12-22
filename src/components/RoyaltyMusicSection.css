@@ -69,3 +69,20 @@
   box-shadow:0 18px 42px rgba(111,82,28,.10),inset 0 1px 0 rgba(255,255,255,.98);
 }
 .royalty-music-widget::before { background:linear-gradient(90deg,transparent,#d6a43a,#f5b52e,transparent); }
+
+
+
+/* Continuous Home experience: remove the separate section-overlay treatment. */
+.royalty-music-section {
+  border-top:0;
+  background:transparent;
+  box-shadow:none;
+}
+.royalty-music-section::before, .royalty-music-section::after { content:none; display:none; }
+.royalty-music-inner { width:min(1080px,100%); }
+.royalty-music-widget {
+  background:rgba(255,255,255,.78);
+  border:1px solid rgba(184,135,37,.20);
+  box-shadow:0 8px 24px rgba(18,59,96,.06);
+}
+.royalty-music-widget::before { opacity:.55; }
