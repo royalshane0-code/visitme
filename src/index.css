@@ -1015,17 +1015,18 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .visitme-welcome-start:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(0,0,0,.28); }
 .visitme-welcome-guest { min-height: 48px; margin-left: 14px; padding: 0 16px; border: 1px solid rgba(255,255,255,.55); border-radius: 999px; color: #fff; background: rgba(255,255,255,.12); backdrop-filter: blur(10px); font-size: 14px; font-weight: 700; cursor: pointer; }
 .visitme-welcome-footer { position: absolute; right: clamp(20px,4vw,60px); bottom: 28px; color: rgba(255,255,255,.86); font-size: 12px; letter-spacing: .04em; }
-.auth-page-backdrop { z-index: 100; padding: clamp(12px,3vw,36px); background: #dce2eb url('/images/visitme-story/Screenshot%202026-12-22%20033106.jpg') center center / contain no-repeat; }
 .auth-page-backdrop {
-  z-index: 100; padding: clamp(12px,3vw,36px);
-  background-color: #dce2eb;
-  background-image: url('/images/visitme-story/Screenshot%202026-12-22%20033106.jpg');
-  background-position: center center; background-size: contain; background-repeat: no-repeat;
+  z-index: 100; padding: clamp(20px,4vw,48px);
+  background: radial-gradient(ellipse at 18% 18%, rgba(22,197,232,.14), transparent 38%),
+    radial-gradient(ellipse at 82% 78%, rgba(245,181,46,.13), transparent 36%),
+    linear-gradient(135deg,#f7fbfd 0%,#e8f1f6 52%,#f7f8fa 100%);
 }
 .auth-page-dialog {
-  position: relative; width: min(294px, calc(100vw - 52px)); padding: 0;
-  border: 0; border-radius: 0; background: transparent; box-shadow: none;
-  backdrop-filter: none; overflow: visible;
+  position: relative; width: min(100%,420px); padding: clamp(30px,4vw,44px);
+  border: 1px solid rgba(255,255,255,.88); border-radius: 28px;
+  background: rgba(255,255,255,.78);
+  box-shadow: 0 24px 70px rgba(37,76,101,.14), inset 0 1px 0 rgba(255,255,255,.9);
+  backdrop-filter: blur(22px) saturate(1.12); overflow: visible;
 }
 .auth-page-dialog .auth-dialog-close,
 .auth-page-dialog .auth-page-eyebrow { display: none; }
@@ -1061,11 +1062,8 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .auth-page-dialog .auth-feedback-error { color: #a83232; }
 .auth-page-backdrop .auth-dialog-close { display: none; }
 @media (max-width: 600px) {
-  .auth-page-backdrop {
-    align-items: center; padding: 16px;
-    background-size: auto 100%;
-  }
-  .auth-page-dialog { width: min(294px, calc(100vw - 52px)); padding: 0; }
+  .auth-page-backdrop { align-items: center; padding: 16px; }
+  .auth-page-dialog { width: min(100%,410px); padding: 28px 23px 24px; }
   .auth-page-dialog h2 { font-size: 27px; margin-bottom: 19px; }
   .auth-page-dialog .auth-input-wrap { min-height: 46px; }
   .auth-page-dialog .auth-form .button { min-height: 50px; }
