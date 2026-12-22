@@ -35,26 +35,26 @@ function FormattedPostBody({ body }: { body: string }) {
   let bullets: string[] = [];
   const flushParagraph = () => {
     if (paragraph.length) {
-      blocks.push(<p key={`p-${blocks.length}`}>{paragraph.map(renderInlineFormatting).map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}</p>);
+      blocks.push(<p key={'p-' + blocks.length}>{paragraph.map(renderInlineFormatting).map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}</p>);
       paragraph = [];
     }
   };
   const flushBullets = () => {
     if (bullets.length) {
-      blocks.push(<ul key={`ul-${blocks.length}`}>{bullets.map((item, index) => <li key={index}>{renderInlineFormatting(item)}</li>)}</ul>);
+      blocks.push(<ul key={'ul-' + blocks.length}>{bullets.map((item, index) => <li key={index}>{renderInlineFormatting(item)}</li>)}</ul>);
       bullets = [];
     }
   };
-  body.split(/\\r?\\n/).forEach((line) => {
-    const heading = line.match(/^(#{1,3})\\s+(.+)$/);
-    const bullet = line.match(/^\\s*[-*]\\s+(.+)$/);
+  body.split(/\r?\n/).forEach((line) => {
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    const bullet = line.match(/^\s*[-*]\s+(.+)$/);
     if (!line.trim()) { flushParagraph(); flushBullets(); return; }
     if (heading) {
       flushParagraph(); flushBullets();
       const level = heading[1].length;
-      if (level === 1) blocks.push(<h3 key={`h-${blocks.length}`}>{renderInlineFormatting(heading[2])}</h3>);
-      else if (level === 2) blocks.push(<h4 key={`h-${blocks.length}`}>{renderInlineFormatting(heading[2])}</h4>);
-      else blocks.push(<h5 key={`h-${blocks.length}`}>{renderInlineFormatting(heading[2])}</h5>);
+      if (level === 1) blocks.push(<h3 key={'h-' + blocks.length}>{renderInlineFormatting(heading[2])}</h3>);
+      else if (level === 2) blocks.push(<h4 key={'h-' + blocks.length}>{renderInlineFormatting(heading[2])}</h4>);
+      else blocks.push(<h5 key={'h-' + blocks.length}>{renderInlineFormatting(heading[2])}</h5>);
       return;
     }
     if (bullet) { flushParagraph(); bullets.push(bullet[1]); return; }
@@ -63,7 +63,6 @@ function FormattedPostBody({ body }: { body: string }) {
   flushParagraph(); flushBullets();
   return <div className="feed-formatted-content">{blocks}</div>;
 }
-
 type FeedViewProps = {
   user: User | null;
   onRequireAuth: () => void;
