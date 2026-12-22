@@ -135,9 +135,9 @@ function App() {
                   {user ? <>
                     <button type="button" aria-label="Open My Profile" onClick={() => openView('profile')}><UserRound size={16} /> My Profile</button>
                     <div className="menu-divider" />
-                    <button type="button"  onClick={() => { void signOut().then(() => { setAccountOpen(false); showToast('You have signed out.'); }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Sign out failed.')); }}>Sign out</button>
+                    <button type="button" onClick={() => { void signOut().then(() => { setAccountOpen(false); showToast('You have signed out.'); }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Sign out failed.')); }}>Sign out</button>
                   </> : <>
-                    <button type="button" role="menuitem" onClick={() => openView('profile')}><UserRound size={16} /> Preview profile</button>
+                    <button type="button"  onClick={() => openView('profile')}><UserRound size={16} /> Preview profile</button>
                     <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); setAuthOpen(true); }}>Sign in / Create account</button>
                   </>}
                 </div>
