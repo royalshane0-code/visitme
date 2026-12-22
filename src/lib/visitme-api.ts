@@ -156,6 +156,7 @@ export async function createPost(input: Pick<TablesInsert<'posts'>, 'body' | 'ca
   const { data, error } = await client.functions.invoke('create-post', {
     body: {
       body: input.body,
+      category: input.category,
       visibility: input.visibility,
       media_path: mediaPath,
       alt_text: input.altText ?? null,
