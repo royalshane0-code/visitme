@@ -131,11 +131,11 @@ function App() {
                 <ChevronDown size={16} />
               </button>
               {accountOpen && (
-                <div className="account-menu" role="menu" aria-label="Account menu">
+                <div className="account-menu">
                   {user ? <>
-                    <button type="button" role="menuitem" aria-label="Open My Profile" onClick={() => openView('profile')}><UserRound size={16} /> My Profile</button>
+                    <button type="button" aria-label="Open My Profile" onClick={() => openView('profile')}><UserRound size={16} /> My Profile</button>
                     <div className="menu-divider" />
-                    <button type="button" role="menuitem" onClick={() => { void signOut().then(() => { setAccountOpen(false); showToast('You have signed out.'); }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Sign out failed.')); }}>Sign out</button>
+                    <button type="button"  onClick={() => { void signOut().then(() => { setAccountOpen(false); showToast('You have signed out.'); }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Sign out failed.')); }}>Sign out</button>
                   </> : <>
                     <button type="button" role="menuitem" onClick={() => openView('profile')}><UserRound size={16} /> Preview profile</button>
                     <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); setAuthOpen(true); }}>Sign in / Create account</button>
