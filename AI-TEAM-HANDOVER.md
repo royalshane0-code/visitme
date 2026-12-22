@@ -495,3 +495,11 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - No backend changes: no Supabase schema, RLS, Storage, Edge Functions, secrets, user records, or production data were changed. main remains untouched.
 - Validation status: source-level review completed. Typecheck, lint, production build, browser screenshots, and physical-device checks must be run against the final handover commit before claiming the sweep is fully verified.
 - Implementation commits: 1dcdf2ca51ed9db50dc592730044f4ca0f461879, 54b2577a46d9891646891bfd6ab5423c7c4bb3ca, 969f306f171277b93ef35b8b70e06dc36a35cae6, aee7f3a6bf608186503c5ec7d282bb30bf46e60d, e8dcc303e72e79e793a692c4daf8ee53f94745b5.
+
+
+### Home Feed hero — compact premium typography refinement — 22 December 2026
+- Updated only the signed-in/guest Home Feed hero in `src/App.tsx` and its tightly scoped styles at the end of `src/index.css`.
+- Removed the decorative logo image from the hero so the exact headline and supporting sentence remain the visual focus. Kept the wording and both working navigation actions unchanged.
+- Replaced oversized fixed hero heights with content-sized compact card proportions, refined rounded corners, a subtle premium glass finish, a large bold headline and a larger supporting sentence. Desktop uses a slim two-column composition; tablet and phone stack naturally without becoming full-screen or excessively tall.
+- All new selectors are scoped under `.home-community-view > .hero-card`; Welcome Cover, Login/AuthPanel, authentication flows, shared global styles, routes, database and saved member data are untouched.
+- Responsive CSS covers wide screens, tablets, phones down to 320px, and narrow-width button wrapping. Automated checks and production deployment must be confirmed before calling this complete; no physical-device testing is implied.
