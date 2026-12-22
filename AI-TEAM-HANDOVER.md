@@ -469,3 +469,13 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Responsive styling covers phone, tablet, landscape and desktop sizes while keeping the button inside the existing circular glass panel. The panel geometry itself is unchanged.
 - Preserved the welcome screen, existing login fields, password visibility, password recovery, confirmation/resend flow, guest continuation and Supabase integration. No database/schema/auth configuration changes.
 - Files changed: src/components/AuthPanel.tsx and src/index.css. Automated checks and deployment are pending at the time of this note.
+
+
+### Home Feed hierarchy and image carousel — 22 December 2026
+
+- Reordered only the authenticated/guest Home Feed's `HomeView` in `src/App.tsx`: the Home Feed hero now leads with “Welcome to VisitMe.”, its supporting sentence, and the two real navigation actions (Discover people → People; Explore places → Places). The live Community Feed / Smart Share follows immediately after the hero, then the image carousel and destination showcase.
+- Removed the decorative “A little closer to the world” eyebrow and the low-value “Thoughtful discovery, at your pace” footnote from the Home Feed hero.
+- Removed the non-functional/placeholder “See all interests” action, duplicate interest-card block (including the toast-only “Plan a safe visit” card), and the empty Recent Activity / Profile Snapshot dashboard placeholders. Their content described functionality that is not implemented yet; it should not be presented as if it works.
+- Converted the existing seven local StoryGallery images into a responsive image carousel in `src/components/StoryGallery.tsx` and `src/components/StoryGallery.css`. It completes a full seven-image cycle in 20 seconds (approximately 2.86 seconds per image), with previous/next, direct slide selection, pause/play, reduced-motion support, and responsive phone/tablet/desktop styling. The existing image assets are reused; no images were replaced or duplicated.
+- Scope is the Home Feed only. The standalone locked Welcome Cover function and its styles, the locked Login page/AuthPanel, authentication flows, routing, Supabase/database/Storage/Edge Functions, and protected `main` were not changed.
+- Verify the latest branch head with typecheck, lint, production build, and responsive browser screenshots at phone/tablet/laptop/desktop widths and portrait/landscape. Automated CI and physical-device validation must be reported separately.
