@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ShowcaseGallery, ShowcaseModal } from '@/components/ShowcaseGallery';
+import { ShowcaseModal } from '@/components/ShowcaseGallery';
+import { DiscoveryView } from '@/components/DiscoveryView';
 import { AdventureCarousel } from '@/components/StoryGallery';
 import type { ShowcaseItem } from '@/data/showcase';
 import { AuthPanel } from '@/components/AuthPanel';
@@ -279,7 +280,7 @@ function HomeView({ user, onOpenView, onShowToast, onOpenShowcase, onRequireAuth
       </section>
 
       <AdventureCarousel onOpenShowcase={onOpenShowcase} />
-      <ShowcaseGallery />
+      <DiscoveryView userId={user?.id ?? null} onRequireAuth={onRequireAuth} />
       <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
     </div>
   );
