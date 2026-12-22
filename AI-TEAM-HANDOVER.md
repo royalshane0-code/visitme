@@ -479,3 +479,19 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - Converted the existing seven local StoryGallery images into a responsive image carousel in `src/components/StoryGallery.tsx` and `src/components/StoryGallery.css`. It completes a full seven-image cycle in 20 seconds (approximately 2.86 seconds per image), with previous/next, direct slide selection, pause/play, reduced-motion support, and responsive phone/tablet/desktop styling. The existing image assets are reused; no images were replaced or duplicated.
 - Scope is the Home Feed only. The standalone locked Welcome Cover function and its styles, the locked Login page/AuthPanel, authentication flows, routing, Supabase/database/Storage/Edge Functions, and protected `main` were not changed.
 - Verify the latest branch head with typecheck, lint, production build, and responsive browser screenshots at phone/tablet/laptop/desktop widths and portrait/landscape. Automated CI and physical-device validation must be reported separately.
+
+
+## 2026-12-22 — Site-wide simplicity and finishing sweep
+
+- Applied a restrained copy and interaction cleanup across the app shell, Home, Community Feed, People, Places, Connections, My Profile, and destination showcase.
+- Removed the inactive Notifications preview control and the sidebar safety-guide toast action. Removed the duplicate mobile preview banner and redundant account-menu explanations.
+- People and Connections now show concise, honest empty states instead of long explanations or preview-only connection actions. Removed the unused placeholder profile/filter/connect UI; no dummy member records were added.
+- Places retains its existing illustrative destination cards and category filters, but no longer shows toast-only suggestion, safety-guide, extra-options, or visit-request actions. Preview-only local save controls were removed rather than presented as persistent saves.
+- Community Feed copy was shortened: removed repeated SMART SHARE / safety labels, technical image-compression notes, and the word-count display. Post publishing, image compression, moderation, comments, reactions, editing/deleting, unique views, and sign-in gating remain unchanged.
+- My Profile copy and empty states were shortened. Profile editing, uploads, posts, comments, reactions, tabs, and account actions remain. Kept a concise privacy note because profile visibility does not make profile photos private.
+- Destination showcase copy was reduced and repeated modal safety/explanation blocks removed; example labels remain so illustrative content is not mistaken for live member posts or available visits.
+- Protected screens: the standalone WelcomeCover markup and its styling were not edited. AuthPanel and all Login/authentication UI and styles were not edited. Changes in src/App.tsx were limited to the signed-in/guest app shell and non-entry page components; no shared CSS or global styling was changed.
+- Files changed: src/App.tsx, src/components/FeedView.tsx, src/components/ProfileView.tsx, src/components/ShowcaseGallery.tsx, and this handover.
+- No backend changes: no Supabase schema, RLS, Storage, Edge Functions, secrets, user records, or production data were changed. main remains untouched.
+- Validation status: source-level review completed. Typecheck, lint, production build, browser screenshots, and physical-device checks must be run against the final handover commit before claiming the sweep is fully verified.
+- Implementation commits: 1dcdf2ca51ed9db50dc592730044f4ca0f461879, 54b2577a46d9891646891bfd6ab5423c7c4bb3ca, 969f306f171277b93ef35b8b70e06dc36a35cae6, aee7f3a6bf608186503c5ec7d282bb30bf46e60d, e8dcc303e72e79e793a692c4daf8ee53f94745b5.
