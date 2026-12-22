@@ -69,6 +69,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
   }, [items, search]);
 
   const memberCount = useMemo(() => new Set(visibleItems.map((item) => item.profile.id)).size, [visibleItems]);
+  const selectedProfileItems = useMemo(() => selectedProfile ? items.filter((item) => item.profile.id === selectedProfile.id) : [], [items, selectedProfile]);
 
   return (
     <section className="discover-section discover-live" aria-labelledby="discover-heading">
@@ -143,6 +144,16 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
               <p>{selectedProfile.bio || 'A VISITME member sharing places, interests and experiences.'}</p>
               {(selectedProfile.city || selectedProfile.country_code) && <span className="discover-profile-location"><MapPin size={15} />{[selectedProfile.city, selectedProfile.country_code].filter(Boolean).join(', ')}</span>}
               <div className="discover-profile-note">Public profile preview</div>
+              <div className="discover-profile-activity">
+                <h3>Places, interests & activities</h3>
+                {selectedProfileItems.length ? selectedProfileItems.map((item) => (
+                  <div key={item.item_type + '-' + item.id}>
+                    <strong>{item.title}</strong>
+                    <span>{item.kind === 'visited' ? 'Visited' : item.kind === 'want_to_visit' ? 'Wants to visit' : 'Shared activity'} · {item.category}</span>
+                    {item.location_label && <small>{item.location_label}</small>}
+                  </div>
+                )) : <p>No public discoveries shared yet.</p>}
+              </div>
               <button type="button" className="button button-outline" onClick={() => setSelectedProfile(null)}>Close profile</button>
             </div>
           </section>
