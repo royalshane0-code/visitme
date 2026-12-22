@@ -178,10 +178,9 @@ function App() {
 
         <main className="main-content">
           {renderView()}
+          <RoyaltySocialFooter />
         </main>
       </div>
-
-      <RoyaltySocialFooter />
 
       <nav className="bottom-nav" aria-label="Mobile primary navigation">
         {navItems.map((item) => {
