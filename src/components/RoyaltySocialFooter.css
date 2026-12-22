@@ -1,90 +1,91 @@
-.royalty-social-footer {
-  position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
-  width: 100%; padding: 28px clamp(16px,4vw,44px) calc(34px + env(safe-area-inset-bottom));
-  border-top: 1px solid rgba(120,215,227,.16);
-  background: linear-gradient(135deg,#061522 0%,#0a263b 55%,#071a2a 100%);
-  box-shadow: 0 -14px 34px rgba(0,0,0,.18);
-}
-.royalty-social-footer::before { content: 'STAY CONNECTED'; display: block; position: absolute; top: 17px; left: 0; width: 100%; color: #79dce5; text-align: center; font-size: 9px; font-weight: 900; letter-spacing: .22em; }
-.royalty-social-icons { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(12px,2vw,20px); width: 100%; padding-top: 20px; }
-.royalty-social-link {
-  display: grid; width: 58px; height: 58px; flex: 0 0 58px; place-items: center;
-  border: 1px solid rgba(255,255,255,.24); border-radius: 18px; color: #fff;
-  background: linear-gradient(145deg,#087ca5,#00aebe);
-  box-shadow: 0 9px 22px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.28);
-  transition: transform .2s ease,box-shadow .2s ease,filter .2s ease;
-}
-.royalty-social-link svg { display: block; width: 32px; height: 32px; }
-.royalty-social-link:hover { transform: translateY(-4px); filter: brightness(1.08); box-shadow: 0 14px 28px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.35); }
-.royalty-social-link:focus-visible { outline: 3px solid #f5b52e; outline-offset: 4px; }
-.royalty-social-youtube { background: linear-gradient(145deg,#ef3434,#b90e24); }
-.royalty-social-gmail { color: #4285f4; background: linear-gradient(145deg,#fff,#eaf0f7); }
-.royalty-social-facebook { background: linear-gradient(145deg,#3984f4,#1556b8); }
-.royalty-social-whatsapp { background: linear-gradient(145deg,#35d879,#0a9e58); }
-.royalty-social-instagram { background: linear-gradient(145deg,#7252c8,#e64c85 58%,#f7a342); }
-.royalty-social-pinterest { background: linear-gradient(145deg,#e52e43,#a80d24); }
-.royalty-social-tiktok { color: #10151c; background: linear-gradient(145deg,#f8f9fb,#dfe8f0); }
-@media (max-width: 800px) {
-  .royalty-social-footer { padding: 27px 16px calc(94px + env(safe-area-inset-bottom)); }
-  .royalty-social-icons { gap: 12px; }
-  .royalty-social-link { width: 54px; height: 54px; flex-basis: 54px; border-radius: 16px; }
-  .royalty-social-link svg { width: 30px; height: 30px; }
-}
-@media (max-width: 380px) {
-  .royalty-social-icons { gap: 10px; }
-  .royalty-social-link { width: 48px; height: 48px; flex-basis: 48px; border-radius: 14px; }
-  .royalty-social-link svg { width: 27px; height: 27px; }
-}
-@media (prefers-reduced-motion: reduce) { .royalty-social-link { transition: none; } }
-
-
-/* Brighten the closing social section so it feels continuous with the VISITME page. */
-.royalty-social-footer {
-  border-top-color:rgba(8,124,165,.16);
-  background:linear-gradient(135deg,#e8f7fa 0%,#d7f0f6 55%,#f1fafb 100%);
-  box-shadow:0 -10px 28px rgba(18,59,96,.08);
-}
-.royalty-social-footer::before { color:#087ca5; }
-.royalty-social-link {
-  border-color:rgba(8,124,165,.18);
-  box-shadow:0 8px 18px rgba(18,59,96,.14),inset 0 1px 0 rgba(255,255,255,.34);
-}
-.royalty-social-link:hover { box-shadow:0 12px 24px rgba(18,59,96,.18),inset 0 1px 0 rgba(255,255,255,.4); }
-
-
-/* Warm champagne-gold footer backdrop; preserve each social network's brand colors. */
-.royalty-social-footer {
-  border-top-color:rgba(214,164,58,.22);
-  background:linear-gradient(135deg,#fffaf0 0%,#fbf1dc 55%,#fffdf7 100%);
-  box-shadow:0 -10px 28px rgba(111,82,28,.07);
-}
-.royalty-social-footer::before { color:#946b1d; }
-.royalty-social-link { border-color:rgba(214,164,58,.30); }
-.royalty-social-link:focus-visible { outline-color:#d6a43a; }
-
-
-
-/* Keep the social links in the same uninterrupted Home-page canvas. */
-.royalty-social-footer {
-  border-top:0;
-  background:transparent;
-  box-shadow:none;
-}
-.royalty-social-footer::before { color:#946b1d; }
-.royalty-social-icons { padding-top:20px; }
-.royalty-social-link { box-shadow:0 5px 14px rgba(18,59,96,.10); }
-.royalty-social-link:hover { box-shadow:0 9px 20px rgba(18,59,96,.15); }
-
-
-/* Keep the social links on the same page canvas, above the global photo tint. */
+/* VISITME social footer: preserve the shared page photograph and brand-coloured links. */
 .royalty-social-footer {
   position: relative;
   z-index: 1;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 28px clamp(16px, 4vw, 44px) calc(34px + env(safe-area-inset-bottom));
   border: 0;
+  background: transparent;
   box-shadow: none;
-  background-color: #f7f7f4;
-  background-image: url('/BACKGROUND%20IMAGE.jpg');
-  background-position: center calc(16% + clamp(48px, 8vh, 84px));
-  background-size: cover;
-  background-repeat: no-repeat;
+}
+
+.royalty-social-footer::before {
+  content: 'STAY CONNECTED';
+  position: absolute;
+  top: 17px;
+  left: 0;
+  display: block;
+  width: 100%;
+  color: #946b1d;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .22em;
+}
+
+.royalty-social-icons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2vw, 20px);
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 18px clamp(14px, 2.4vw, 24px);
+  border: 1px solid rgba(214, 164, 58, .28);
+  border-radius: 22px;
+  background: rgba(255, 252, 244, .90);
+  box-shadow: 0 8px 24px rgba(18, 59, 96, .14), inset 0 1px 0 rgba(255, 255, 255, .92);
+}
+
+.royalty-social-link {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  place-items: center;
+  border: 1px solid rgba(214, 164, 58, .30);
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(145deg, #087ca5, #00aebe);
+  box-shadow: 0 5px 14px rgba(18, 59, 96, .10);
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+
+.royalty-social-link svg { display: block; width: 32px; height: 32px; }
+.royalty-social-link:hover {
+  transform: translateY(-4px);
+  filter: brightness(1.08);
+  box-shadow: 0 9px 20px rgba(18, 59, 96, .15);
+}
+.royalty-social-link:focus-visible { outline: 3px solid #d6a43a; outline-offset: 4px; }
+
+.royalty-social-youtube { background: linear-gradient(145deg, #ef3434, #b90e24); }
+.royalty-social-gmail { color: #4285f4; background: linear-gradient(145deg, #fff, #eaf0f7); }
+.royalty-social-facebook { background: linear-gradient(145deg, #3984f4, #1556b8); }
+.royalty-social-whatsapp { background: linear-gradient(145deg, #35d879, #0a9e58); }
+.royalty-social-instagram { background: linear-gradient(145deg, #7252c8, #e64c85 58%, #f7a342); }
+.royalty-social-pinterest { background: linear-gradient(145deg, #e52e43, #a80d24); }
+.royalty-social-tiktok { color: #10151c; background: linear-gradient(145deg, #f8f9fb, #dfe8f0); }
+
+@media (max-width: 800px) {
+  .royalty-social-footer { padding: 27px 16px calc(34px + env(safe-area-inset-bottom)); }
+  .royalty-social-icons { gap: 12px; padding: 15px 14px; }
+  .royalty-social-link { width: 54px; height: 54px; flex-basis: 54px; border-radius: 16px; }
+  .royalty-social-link svg { width: 30px; height: 30px; }
+}
+
+@media (max-width: 380px) {
+  .royalty-social-icons { gap: 10px; padding: 13px 11px; border-radius: 18px; }
+  .royalty-social-link { width: 48px; height: 48px; flex-basis: 48px; border-radius: 14px; }
+  .royalty-social-link svg { width: 27px; height: 27px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .royalty-social-link { transition: none; }
 }
