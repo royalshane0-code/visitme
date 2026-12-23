@@ -1527,3 +1527,19 @@ button, a, input, select, textarea { touch-action: manipulation; }
     background-position: center top !important;
   }
 }
+
+
+/* My Profile cover: shift the uploaded photo upward by exactly 20% of its available background-position range. Keep the approved cover canvas dimensions unchanged. */
+.profile-screen .profile-v2-cover {
+  background-position: center 20% !important;
+}
+@media (max-width: 760px) {
+  .profile-screen .profile-v2-cover {
+    background-position: center 20% !important;
+  }
+}
+@media (max-width: 560px) {
+  .profile-screen .profile-v2-cover {
+    background-position: center 20% !important;
+  }
+}
