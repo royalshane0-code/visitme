@@ -74,7 +74,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(33, 141, 225
   pointer-events: none;
   /* Keep the warm overlay pinned to every viewport edge, including the top,
      even when the photograph is shifted down to protect heads on phones. */
-  background: #fff;
+  background: linear-gradient(110deg, rgba(139,91,52,.60), rgba(177,125,76,.56));
 }
 .topbar { position: sticky; top: 0; z-index: 20; height: 78px; border-bottom: 1px solid rgba(18, 59, 96, .10); background: rgba(255, 255, 255, .92); backdrop-filter: blur(18px); }
 .topbar-inner { height: 100%; max-width: 1480px; margin: 0 auto; padding: 0 36px; display: flex; align-items: center; gap: 32px; }
@@ -1335,14 +1335,15 @@ button, a, input, select, textarea { touch-action: manipulation; }
   outline-offset: 2px;
 }
 
-/* My Profile title only — match the app's warm brown backdrop and reduce title scale by 50%. */
+/* My Profile title only — clean white backdrop; preserve the reduced title scale. */
 .profile-screen > .profile-v2-heading > div:first-child {
   display: inline-flex;
   align-items: center;
   padding: 8px 14px;
-  border: 1px solid rgba(139,91,52,.18);
+  border: 1px solid rgba(0,0,0,.10);
   border-radius: 12px;
-  background: linear-gradient(110deg, rgba(139,91,52,.60), rgba(177,125,76,.56));
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(0,0,0,.08);
 }
 .profile-screen > .profile-v2-heading > div:first-child h1 {
   margin: 0;
