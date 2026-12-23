@@ -14,6 +14,8 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [deletionPhrase, setDeletionPhrase] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     const client = requireSupabase() as any;
@@ -114,6 +116,26 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
     }
   };
 
+  const deleteAccount = async () => {
+    if (deletionPhrase !== 'DELETE MY ACCOUNT' || deleting) return;
+    if (!window.confirm('Permanently delete your VISITME account? Your profile and sign-in will be removed. Your published posts, comments and shared conversation history will remain anonymously.')) return;
+    setDeleting(true);
+    setError('');
+    try {
+      const client = requireSupabase();
+      const { data, error: invokeError } = await client.functions.invoke('manage-accounts', {
+        body: { action: 'self-delete', confirmation: deletionPhrase },
+      });
+      if (invokeError) throw invokeError;
+      if (!data?.success) throw new Error(data?.error || 'Your account could not be deleted.');
+      await client.auth.signOut();
+      window.location.assign('/');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Your account could not be deleted.');
+      setDeleting(false);
+    }
+  };
+
   const existing = useMemo(() => new Set(active.map((entry) => entry.targetId + ':' + entry.type)), [active]);
   const iconFor = (type: ControlType) => type === 'block' ? <Ban size={15} /> : type === 'mute' ? <BellOff size={15} /> : <ShieldAlert size={15} />;
   const labelFor = (type: ControlType) => type === 'block' ? 'Blocked' : type === 'mute' ? 'Muted' : 'Restricted';
@@ -132,6 +154,15 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
       {members.length > 0 && <div className="account-safety-results"><h3>Search results</h3>{members.map((member) => <article key={member.id}><div><strong>{member.display_name || 'VISITME member'}</strong><small>{member.username ? '@' + member.username : 'Member'}</small></div><div className="account-safety-actions">{(['mute', 'restrict', 'block'] as ControlType[]).map((type) => <button key={type} type="button" disabled={Boolean(busy) || existing.has(member.id + ':' + type)} onClick={() => void apply(member, type)}>{iconFor(type)} {existing.has(member.id + ':' + type) ? labelFor(type) : type[0].toUpperCase() + type.slice(1)}</button>)}</div></article>)}</div>}
       <div className="account-safety-current"><h3>Your active controls</h3>{loading ? <p>Loading safety settings…</p> : active.length ? active.map((entry) => <article key={entry.targetId + ':' + entry.type}><div><strong>{entry.member?.display_name || 'VISITME member'}</strong><small>{entry.member?.username ? '@' + entry.member.username : 'Member'} · {labelFor(entry.type)}</small></div><button type="button" className="account-safety-remove" disabled={Boolean(busy)} onClick={() => void remove(entry)} aria-label={'Remove ' + entry.type + ' for ' + (entry.member?.display_name || 'member')}><X size={16} /> Remove</button></article>) : <p>You have not muted, restricted or blocked anyone.</p>}</div>
       <p className="account-safety-note"><strong>Block:</strong> hides each other's profiles and prevents new connections or messages. <strong>Mute:</strong> hides their posts from your feed. <strong>Restrict:</strong> prevents them from commenting on your posts or messaging you. These controls do not delete anyone's content.</p>
+      <section className="account-safety-delete" aria-labelledby="account-safety-delete-title">
+        <div><h3 id="account-safety-delete-title">Permanently delete my account</h3>
+          <p>This removes your sign-in and private profile information, including your profile and cover photos. Your published posts, comments and shared conversation history remain under “Former VISITME Member”.</p>
+          <p>For protection, you must have signed in again within the last 10 minutes.</p>
+        </div>
+        <label htmlFor="account-safety-delete-confirm">Type <strong>DELETE MY ACCOUNT</strong> to confirm</label>
+        <input id="account-safety-delete-confirm" value={deletionPhrase} onChange={(event) => setDeletionPhrase(event.target.value)} autoComplete="off" placeholder="DELETE MY ACCOUNT" />
+        <button type="button" disabled={deleting || deletionPhrase !== 'DELETE MY ACCOUNT'} onClick={() => void deleteAccount()}>{deleting ? 'Deleting account…' : 'Permanently delete my account'}</button>
+      </section>
     </section>
   );
 }
