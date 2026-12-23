@@ -30,8 +30,41 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+function normalizeStoragePath(value: string): string | null {
+  let raw = value.trim();
+  if (!raw) return null;
+
+  try {
+    if (/^https?:\/\//i.test(raw)) {
+      const url = new URL(raw);
+      const segments = url.pathname.split("/").filter(Boolean).map(segment => {
+        try { return decodeURIComponent(segment); } catch { return segment; }
+      });
+      const objectIndex = segments.findIndex(segment => segment === "object");
+      if (objectIndex >= 0 && ["public", "sign", "authenticated"].includes(segments[objectIndex + 1] ?? "")) {
+        raw = segments.slice(objectIndex + 3).join("/");
+      } else {
+        raw = segments.join("/");
+      }
+    } else {
+      raw = raw.split("/").map(segment => {
+        try { return decodeURIComponent(segment); } catch { return segment; }
+      }).join("/");
+    }
+  } catch {
+    return null;
+  }
+
+  raw = raw.replace(/^\/+/, "");
+  const firstSegment = raw.split("/", 1)[0];
+  if (BUCKETS.includes(firstSegment)) raw = raw.slice(firstSegment.length + 1);
+  return raw || null;
+}
+
 function addPath(set: Set<string>, value: unknown) {
-  if (typeof value === "string" && value.trim()) set.add(value.replace(/^\/+/, ""));
+  if (typeof value !== "string") return;
+  const normalized = normalizeStoragePath(value);
+  if (normalized) set.add(normalized);
 }
 
 async function readReferences(admin: AdminClient) {
@@ -149,19 +182,32 @@ Deno.serve(async (req: Request) => {
         if (!expirySatisfied) { summary.protected_objects++; continue; }
 
         const { data: prior, error: priorError } = await admin.from("resource_guardian_ledger")
-          .select("id,state,first_seen_unreferenced_at,consecutive_unreferenced_scans")
+          .select("id,state,first_seen_unreferenced_at,last_seen_unreferenced_at,consecutive_unreferenced_scans")
           .eq("bucket_id", bucket).eq("object_path", path).maybeSingle();
         if (priorError) throw new Error("Ledger lookup failed: " + priorError.message);
 
-        const firstSeen = prior?.first_seen_unreferenced_at ?? new Date(now).toISOString();
-        const scans = prior?.state === "quarantined" ? Number(prior.consecutive_unreferenced_scans ?? 0) + 1 : 1;
+        const wasQuarantined = prior?.state === "quarantined";
+        const nowIso = new Date(now).toISOString();
+        // A restored/error/held object starts a fresh quarantine period; old grace time must never carry over.
+        const firstSeen = wasQuarantined ? prior.first_seen_unreferenced_at : nowIso;
+        // Repeated manual runs on the same day do not count as independent verification scans.
+        const previousScanAt = wasQuarantined && prior.last_seen_unreferenced_at
+          ? Date.parse(prior.last_seen_unreferenced_at)
+          : Number.NaN;
+        const independentScan = !wasQuarantined ||
+          !Number.isFinite(previousScanAt) ||
+          now - previousScanAt >= 24 * 60 * 60 * 1000;
+        const scans = wasQuarantined
+          ? Number(prior.consecutive_unreferenced_scans ?? 0) + (independentScan ? 1 : 0)
+          : 1;
+        const lastUnreferencedScanAt = independentScan ? nowIso : prior.last_seen_unreferenced_at;
         const ledgerRow = {
           bucket_id: bucket, object_path: path, object_size: size || null,
           object_etag: etag || null, object_created_at: createdAt,
-          first_seen_unreferenced_at: firstSeen, last_seen_unreferenced_at: new Date(now).toISOString(),
+          first_seen_unreferenced_at: firstSeen, last_seen_unreferenced_at: lastUnreferencedScanAt,
           consecutive_unreferenced_scans: scans, state: "quarantined",
           quarantine_reason: isStaging ? "Unreferenced staging upload exceeded its 24-hour expiry." : "No matching reference exists in the audited VISITME path columns.",
-          quarantined_at: prior?.state === "quarantined" ? undefined : new Date(now).toISOString(),
+          quarantined_at: wasQuarantined ? undefined : nowIso,
           last_checked_at: new Date(now).toISOString(), last_run_id: runId,
           last_error: null, updated_at: new Date(now).toISOString(),
         };
