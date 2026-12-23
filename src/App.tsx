@@ -59,7 +59,7 @@ function App() {
 
 
 
-  const showToast = (message: string) => setToast(message);
+  const showToast = useCallback((message: string) => setToast(message), []);
 
   const openView = (view: View) => {
     const destination = view === 'places' ? 'home' : view;
