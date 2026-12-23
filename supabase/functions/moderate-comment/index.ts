@@ -162,11 +162,25 @@ Deno.serve(async (req: Request) => {
     // Verify the caller can see the target post using their own RLS context.
     const { data: visiblePost, error: postError } = await userClient
       .from("posts")
-      .select("id")
+      .select("id, author_id")
       .eq("id", postId)
       .maybeSingle();
     if (postError || !visiblePost) {
       return respond(origin, { error: "This post is unavailable or you do not have permission to comment on it." }, 404);
+    }
+
+    if (mode === "create" && visiblePost.author_id && visiblePost.author_id !== user.id) {
+      const [blockedByCaller, blockedByAuthor, restrictedByAuthor] = await Promise.all([
+        admin.from("user_blocks").select("blocker_id").eq("blocker_id", user.id).eq("blocked_id", visiblePost.author_id).maybeSingle(),
+        admin.from("user_blocks").select("blocker_id").eq("blocker_id", visiblePost.author_id).eq("blocked_id", user.id).maybeSingle(),
+        admin.from("user_account_controls").select("owner_id").eq("owner_id", visiblePost.author_id).eq("target_id", user.id).eq("control_type", "restrict").maybeSingle(),
+      ]);
+      if (blockedByCaller.error || blockedByAuthor.error || restrictedByAuthor.error) {
+        return respond(origin, { error: "Account safety settings could not be verified. Your comment has not been published." }, 503);
+      }
+      if (blockedByCaller.data || blockedByAuthor.data || restrictedByAuthor.data) {
+        return respond(origin, { error: "You cannot comment on this post because of an account safety setting." }, 403);
+      }
     }
 
     if (parentCommentId) {
