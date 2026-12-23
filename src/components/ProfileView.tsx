@@ -90,8 +90,10 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
       // Reveal the lightweight profile row and avatar before loading secondary sections.
       const nextProfile = await getMyProfile(userId);
       if (!nextProfile) throw new Error('Your VisitMe profile could not be found for this signed-in account.');
-      const nextAvatarUrl = getPublicProfileImage(nextProfile.avatar_path, 'avatar');
-      const nextCoverUrl = getPublicProfileImage(nextProfile.cover_path, 'cover');
+      const [nextAvatarUrl, nextCoverUrl] = await Promise.all([
+        getPublicProfileImage(nextProfile.avatar_path, 'avatar'),
+        getPublicProfileImage(nextProfile.cover_path, 'cover'),
+      ]);
       setProfile(nextProfile); setAvatarUrl(nextAvatarUrl); setCoverUrl(nextCoverUrl);
       setName(nextProfile.display_name?.trim() || email?.split('@')[0] || 'VISITME Member');
       setUsername(nextProfile.username ?? ''); setBio(nextProfile.bio ?? '');
