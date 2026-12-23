@@ -95,7 +95,13 @@ Deno.serve(async (req: Request) => {
   if (!expected || !safeEqual(expected, supplied)) return json({ error: "Unauthorized." }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceKey) {
+    try {
+      const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+      serviceKey = keys.default ?? Object.values(keys)[0] as string | undefined;
+    } catch { serviceKey = undefined; }
+  }
   if (!supabaseUrl || !serviceKey) return json({ error: "Server configuration is incomplete." }, 503);
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const deleteEnabled = Deno.env.get("RESOURCE_GUARDIAN_DELETE_ENABLED") === "true";
