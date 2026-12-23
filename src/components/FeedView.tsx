@@ -9,6 +9,7 @@ import {
   getPostImpressionCounts,
   compressPostImage,
   getFeed,
+  getMyProfileAvatarUrl,
   getPostComments,
   getPostReactions,
   reactToPost,
@@ -19,6 +20,26 @@ import {
 import type { User } from '@supabase/supabase-js';
 import './FeedView.css';
 
+
+type FeedAvatarProps = {
+  src: string | null | undefined;
+  name: string;
+  small?: boolean;
+  eager?: boolean;
+};
+
+function FeedAvatar({ src, name, small = false, eager = false }: FeedAvatarProps) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  const className = small ? 'feed-comment-avatar' : 'feed-avatar';
+  return (
+    <span className={className} role="img" aria-label={name ? `${name} profile photo` : 'Member profile photo'}>
+      {src && !failed
+        ? <img src={src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : 'auto'} onError={() => setFailed(true)} />
+        : <UserRound size={small ? 14 : 19} />}
+    </span>
+  );
+}
 
 function renderInlineFormatting(text: string) {
   return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).map((part, index) => {
@@ -88,6 +109,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   const [posting, setPosting] = useState(false);
   const [commentingOn, setCommentingOn] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
+  const [composerAvatarUrl, setComposerAvatarUrl] = useState<string | null>(null);
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const [editVisibility, setEditVisibility] = useState<'public' | 'connections'>('public');
@@ -129,6 +151,18 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   useEffect(() => {
     void refreshFeed();
   }, [refreshFeed]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.id) {
+      setComposerAvatarUrl(null);
+      return () => { active = false; };
+    }
+    void getMyProfileAvatarUrl(user.id)
+      .then((url) => { if (active) setComposerAvatarUrl(url); })
+      .catch((error) => console.warn('VISITME could not load the composer profile photo:', error));
+    return () => { active = false; };
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user || !posts.length) return;
@@ -280,7 +314,13 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       if (parentCommentId) setReplyDrafts((current) => ({ ...current, [parentCommentId]: '' }));
       else setCommentDrafts((current) => ({ ...current, [postId]: '' }));
       setActiveReplyTo(null);
-      setComments((current) => [...current, result as FeedComment]);
+      try {
+        const latestComments = await getPostComments([postId]);
+        setComments((current) => [...current.filter((comment) => comment.post_id !== postId), ...latestComments]);
+      } catch (refreshError) {
+        console.warn('VISITME could not refresh the new comment profile photo:', refreshError);
+        setComments((current) => [...current, result as FeedComment]);
+      }
       if (result.moderation_status === 'review') {
         onShowToast('Your comment is private while it awaits review.');
       } else {
@@ -303,7 +343,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
 
       <form className="feed-composer" onSubmit={handleCreatePost}>
         <div className="feed-composer-heading">
-          <span className="feed-avatar"><UserRound size={19} /></span>
+          <FeedAvatar src={composerAvatarUrl} name={user?.user_metadata?.display_name || 'Your'} eager />
           <div><strong>{user?.user_metadata?.display_name || user?.email || 'Your account'}</strong></div>
         </div>
         <label className="sr-only" htmlFor="feed-post-body">Write a post</label>
@@ -366,13 +406,13 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
         </div>
       ) : (
         <div className="feed-post-list">
-          {posts.map((post) => {
+          {posts.map((post, postIndex) => {
             const postComments = comments.filter((comment) => comment.post_id === post.id);
             const author = post.author?.display_name || (post.author_id === user?.id ? 'You' : 'VISITME member');
             return (
               <article className="feed-post-card" key={post.id} data-post-id={post.id}>
                 <div className="feed-post-header">
-                  <span className="feed-avatar"><UserRound size={19} /></span>
+                  <FeedAvatar src={post.author?.avatar_url} name={author} eager={postIndex < 3} />
                   <div className="feed-post-author"><strong>{author}</strong><small>{new Date(post.created_at).toLocaleString()} · {post.visibility === 'public' ? 'Everyone' : 'Connections'}</small></div>
                   {post.moderation_status === 'review' && <span className="feed-review-label">In review</span>}
                   {post.author_id === user?.id && <div className="feed-post-actions"><button type="button" disabled={savingEdit} onClick={() => { setEditingPostId(post.id); setEditDraft(post.body); setEditVisibility(post.visibility === 'connections' ? 'connections' : 'public'); }}>Edit</button><button type="button" onClick={() => void handleDeletePost(post.id)}>Delete</button></div>}
@@ -396,7 +436,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                   {postComments.filter((comment) => !comment.parent_comment_id).map((comment) => (
                     <div className="feed-comment-thread" key={comment.id}>
                       <div className="feed-comment">
-                        <span className="feed-comment-avatar"><UserRound size={14} /></span>
+                        <FeedAvatar src={comment.author?.avatar_url} name={comment.author?.display_name || 'Community member'} small />
                         <div>
                           <strong>{comment.author?.display_name || (comment.author_id === user?.id ? 'You' : 'VISITME member')}</strong>
                           <p>{comment.body}</p>
@@ -406,7 +446,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                       </div>
                       {postComments.filter((reply) => reply.parent_comment_id === comment.id).map((reply) => (
                         <div className="feed-comment feed-comment-reply" key={reply.id}>
-                          <span className="feed-comment-avatar"><UserRound size={13} /></span>
+                          <FeedAvatar src={reply.author?.avatar_url} name={reply.author?.display_name || 'Community member'} small />
                           <div><strong>{reply.author?.display_name || (reply.author_id === user?.id ? 'You' : 'VISITME member')}</strong><p>{reply.body}</p>{reply.moderation_status === 'review' && <small className="feed-review-note">Visible only to you while awaiting review.</small>}</div>
                         </div>
                       ))}
