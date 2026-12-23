@@ -1,38 +1,39 @@
-# VISITME preview-content cleanup report
+# VISITME performance and cleanup audit
 
 ## Scope
 
-This update removes invented member identities and activity from the preview source while preserving the existing page structure, navigation, visual theme, destination discovery and existing destination examples.
+This audit targets the primary page loading paths, repeated Supabase reads, responsive page coverage, and unused static assets. It preserves the approved page designs and does not change database records or schema.
 
-## Changes made
+## Findings
 
-- Removed the four hard-coded fictional member profiles from the People data source.
-- Removed the fabricated Jordan Smith account identity and replaced it with an explicit account-setup / preview state.
-- Removed the invented recent-activity events and profile-completion percentage.
-- Removed the fabricated notification dot/count and the hard-coded Connections navigation count.
-- Removed the preloaded fictional connection and preloaded saved destination. Saved-place interactions now explicitly say they are local to the preview session.
-- Removed fabricated pending-reminder and visit-request totals from Connections.
-- Kept the People and Connections pages, but their empty states now explain that secure account/member services are not connected yet.
-- Kept the three Places destination entries unchanged.
-- Kept four destination/culture showcase examples: Victoria Falls, City Arts Gallery, Lagos waterfront and Krka paths. Their attribution is now labelled as a source/venue rather than a member/creator.
-- Removed member-only showcase filters and social actions from destination-example detail dialogs.
-- Kept the original page layout and styling direction; CSS additions are limited to the replacement account and empty-activity states.
+- People previously waited for member records, discovery records, and the signed-in member profile together. Secondary discovery data could delay the member directory.
+- People and Home Discovery requested overlapping public discovery data without a shared short-lived cache.
+- Discovery subscribed to realtime changes but also refreshed immediately after subscription acknowledgement and polled every 60 seconds.
+- The Home Feed kept its loading state active until comments, reactions, and impression counts had all loaded, even after the posts themselves were available.
+- Connections is currently a static empty-state page. It does not issue a connection query, so it is not suffering from a slow data request; the page's connection-management functionality remains a separate product gap.
+
+## Changes in this audit branch
+
+- Added a 20-second cache with in-flight request deduplication for public member directory and discovery reads.
+- Changed People to render its member directory as soon as its primary member/profile data is ready, then load discovery content separately.
+- Changed Discovery realtime handling to keep one subscription across category changes, remove duplicate subscription-acknowledgement refreshes, and remove the unnecessary 60-second polling loop. Realtime events and browser reconnects still trigger refreshes.
+- Changed the Home Feed to display the first batch of posts before secondary comments, reactions, and view counts finish loading. Secondary failures no longer hide the posts.
+- Expanded responsive browser smoke coverage to Home, People, Connections, and My Profile at desktop, laptop, tablet, phone, small-phone, and phone-landscape sizes.
+
+## Static asset cleanup
+
+Removed 14 image files that were not referenced by the app's TS, TSX, CSS, or HTML source. This included exact duplicate copies of the logo, community image, and rounded image, plus unused alternate and preview images. Assets referenced by the live UI and StoryGallery were retained.
+
+## Database review
+
+- Existing indexes cover the leading lookup columns for both requester and recipient connection queries, member discovery, profile interests, posts, and post media.
+- Supabase's performance advisor reported nine unindexed foreign keys and ten indexes with no recorded usage. These were reviewed but not changed: most findings are outside the audited page queries, and low recorded usage alone is not sufficient evidence that an index is safe to remove.
+- No schema changes, data updates, or Supabase migrations were made.
 
 ## Verification
 
-### Passed
+The GitHub Actions workflow runs TypeScript, ESLint, production build, dependency audits, and responsive browser checks. Results for this branch are pending until the pull-request workflow completes.
 
-- TypeScript/TSX transpilation syntax check for all four application source files: no syntax diagnostics.
-- CSS brace-balance check: 360 opening and 360 closing braces.
-- Fabricated identity/activity scan across application source: no matches for the removed names or invented activity/count labels.
-- Showcase data audit: four intended destination/culture examples remain.
+## Protected areas
 
-### Not completed in this environment
-
-- Full TypeScript typecheck, ESLint and production build were not completed because project dependencies could not be installed in this environment. `npm ci` stalled while contacting the npm registry; an offline retry failed because the required `yocto-queue` package was not cached. The global TypeScript compiler consequently could not resolve the project's React and other type packages.
-- The package defines no `test` script.
-- Browser and responsive visual checks were not run here.
-
-## Important boundary
-
-This is a frontend preview cleanup. It does not connect authentication, member discovery, notifications, connections, messaging or saved-place persistence to a backend. No Supabase records, production data, GitHub branches, pull requests or deployments were changed.
+No page styling, layout, assets, copy, or responsive dimensions were changed. The performance changes are limited to data loading and request lifecycle behavior. Welcome, Login, and the approved Home visual design remain protected.
