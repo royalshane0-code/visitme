@@ -5,7 +5,7 @@ const GRACE_DAYS = 7;
 const ABANDONED_UPLOAD_HOURS = 24;
 const PAGE_SIZE = 100;
 const MAX_OBJECTS_PER_BUCKET = 20_000;
-type AdminClient = SupabaseClient<any, "public", "public", any, any>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Standalone Edge Function queries a small dynamic set of tables without importing the app schema.\ntype AdminClient = SupabaseClient<any, "public", "public", any, any>;
 
 type ObjectEntry = {
   name: string;
