@@ -47,6 +47,11 @@ function readRecentAuthTime(token: string): number | null {
   }
 }
 
+async function releaseStorageOwnership(admin: ReturnType<typeof createClient>, userId: string) {
+  const { error } = await admin.rpc("release_visitme_storage_ownership", { _target_user_id: userId });
+  if (error) throw new Error("Shared media ownership could not be safely released. The account has not been deleted.");
+}
+
 async function removePersonalImages(admin: StorageCleanupClient, userId: string) {
   for (const bucket of ["avatars", "profile-covers"]) {
     const paths: string[] = [];
@@ -116,6 +121,7 @@ Deno.serve(async (req: Request) => {
         return respond(origin, { error: "For your protection, sign out and sign back in before deleting your account." }, 401);
       }
       await removePersonalImages(admin, actor.id);
+      await releaseStorageOwnership(admin, actor.id);
       const { error: deleteError } = await admin.auth.admin.deleteUser(actor.id);
       if (deleteError) return respond(origin, { error: "Your account could not be deleted. Please contact support before trying again." }, 500);
       return respond(origin, { success: true, message: "Your account and private profile information have been deleted. Your shared posts, comments and conversation history remain with an anonymous author." });
@@ -195,6 +201,7 @@ Deno.serve(async (req: Request) => {
       });
       if (initialAuditError) return respond(origin, { error: "The moderation audit service is unavailable. No action was taken." }, 503);
       await removePersonalImages(admin, targetUserId);
+      await releaseStorageOwnership(admin, targetUserId);
       const { error: deleteError } = await admin.auth.admin.deleteUser(targetUserId);
       if (deleteError) return respond(origin, { error: "The deletion failed. The attempted action remains in the audit log." }, 500);
       const { error: completionAuditError } = await admin.rpc("record_visitme_admin_audit", {
