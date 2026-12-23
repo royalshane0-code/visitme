@@ -385,3 +385,12 @@
   }
   .feed-post-card .feed-post-body .feed-formatted-content > p { margin-bottom: 12px; }
 }
+
+/* Make the default engagement controls immediately noticeable on the light feed cards. */
+.feed-post-footer .feed-like-button:not(.is-liked),
+.feed-post-footer .feed-like-button:not(.is-liked) span,
+.feed-post-footer > span,
+.feed-post-footer > span svg,
+.feed-post-footer .feed-impression-count {
+  color: #000 !important;
+}
