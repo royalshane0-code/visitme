@@ -128,7 +128,7 @@ Deno.serve(async (req: Request) => {
   if (!serviceKey) {
     try {
       const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
-      serviceKey = keys.default ?? Object.values(keys)[0] as string | undefined;
+      serviceKey = typeof keys.default === "string" ? keys.default : undefined;
     } catch { serviceKey = undefined; }
   }
   if (!supabaseUrl || !serviceKey) return json({ error: "Server configuration is incomplete." }, 503);
