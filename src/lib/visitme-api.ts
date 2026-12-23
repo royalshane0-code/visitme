@@ -50,17 +50,45 @@ export async function updateMyProfile(userId: string, updates: Omit<TablesUpdate
   return data;
 }
 
-export async function discoverPublicProfiles(limit = 30) {
+type ShortCacheEntry = { expiresAt: number; value: unknown };
+const shortReadCache = new Map<string, ShortCacheEntry>();
+const inFlightReadRequests = new Map<string, Promise<unknown>>();
+
+async function readThroughCache<T>(
+  key: string,
+  forceRefresh: boolean,
+  load: () => Promise<T>,
+  ttlMs = 30_000,
+): Promise<T> {
+  const cached = shortReadCache.get(key);
+  if (!forceRefresh && cached && cached.expiresAt > Date.now()) return cached.value as T;
+  const pending = inFlightReadRequests.get(key);
+  if (pending) return pending as Promise<T>;
+
+  const request = load();
+  inFlightReadRequests.set(key, request);
+  try {
+    const value = await request;
+    shortReadCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+    return value;
+  } finally {
+    if (inFlightReadRequests.get(key) === request) inFlightReadRequests.delete(key);
+  }
+}
+
+export async function discoverPublicProfiles(limit = 30, forceRefresh = false) {
   const safeLimit = Math.min(Math.max(limit, 1), 50);
-  const { data, error } = await requireSupabase()
-    .from('profiles')
-    .select('id, username, display_name, bio, avatar_path, country_code, city')
-    .eq('is_discoverable', true)
-    .eq('profile_visibility', 'public')
-    .order('display_name', { ascending: true })
-    .limit(safeLimit);
-  if (error) throw error;
-  return data;
+  return readThroughCache(`public-profiles:${safeLimit}`, forceRefresh, async () => {
+    const { data, error } = await requireSupabase()
+      .from('profiles')
+      .select('id, username, display_name, bio, avatar_path, country_code, city')
+      .eq('is_discoverable', true)
+      .eq('profile_visibility', 'public')
+      .order('display_name', { ascending: true })
+      .limit(safeLimit);
+    if (error) throw error;
+    return data ?? [];
+  }, 20_000);
 }
 
 export async function requestConnection(requesterId: string, recipientId: string) {
@@ -559,53 +587,55 @@ const discoveryCategories: Exclude<DiscoveryCategory, 'All discoveries'>[] = [
   'Music', 'Games', 'Business', 'Fun & Entertainment',
 ];
 
-export async function getDiscoveryItems(category: DiscoveryCategory = 'All discoveries'): Promise<DiscoveryItem[]> {
-  const client = requireSupabase();
-  const selectedCategories = category === 'All discoveries' ? discoveryCategories : [category];
-  const [placesResult, interestsResult] = await Promise.all([
-    client.from('member_places')
-      .select('id,user_id,place_name,location_label,kind,category,description,created_at,profile:profiles!member_places_user_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
-      .eq('visibility', 'public')
-      .eq('profile.is_discoverable', true)
-      .eq('profile.profile_visibility', 'public')
-      .in('category', selectedCategories)
-      .order('created_at', { ascending: false })
-      .limit(60),
-    client.from('profile_interests')
-      .select('profile_id,interest_id,created_at,interest:interests!profile_interests_interest_id_fkey!inner(name,category),profile:profiles!profile_interests_profile_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
-      .eq('profile.is_discoverable', true)
-      .eq('profile.profile_visibility', 'public')
-      .in('interest.category', selectedCategories)
-      .order('created_at', { ascending: false })
-      .limit(120),
-  ]);
-  if (placesResult.error) throw placesResult.error;
-  if (interestsResult.error) throw interestsResult.error;
+export async function getDiscoveryItems(category: DiscoveryCategory = 'All discoveries', forceRefresh = false): Promise<DiscoveryItem[]> {
+  return readThroughCache(`discovery-items:${category}`, forceRefresh, async () => {
+    const client = requireSupabase();
+    const selectedCategories = category === 'All discoveries' ? discoveryCategories : [category];
+    const [placesResult, interestsResult] = await Promise.all([
+      client.from('member_places')
+        .select('id,user_id,place_name,location_label,kind,category,description,created_at,profile:profiles!member_places_user_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
+        .eq('visibility', 'public')
+        .eq('profile.is_discoverable', true)
+        .eq('profile.profile_visibility', 'public')
+        .in('category', selectedCategories)
+        .order('created_at', { ascending: false })
+        .limit(60),
+      client.from('profile_interests')
+        .select('profile_id,interest_id,created_at,interest:interests!profile_interests_interest_id_fkey!inner(name,category),profile:profiles!profile_interests_profile_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
+        .eq('profile.is_discoverable', true)
+        .eq('profile.profile_visibility', 'public')
+        .in('interest.category', selectedCategories)
+        .order('created_at', { ascending: false })
+        .limit(120),
+    ]);
+    if (placesResult.error) throw placesResult.error;
+    if (interestsResult.error) throw interestsResult.error;
 
-  const placeItems: DiscoveryItem[] = (placesResult.data ?? []).map((row) => ({
-    id: row.id, item_type: 'place', title: row.place_name, description: row.description,
-    category: row.category as DiscoveryItem['category'], kind: row.kind as DiscoveryItem['kind'],
-    location_label: row.location_label, created_at: row.created_at,
-    profile: row.profile as unknown as DiscoveryProfile,
-  }));
-  const interestItems: DiscoveryItem[] = (interestsResult.data ?? []).map((row) => {
-    const interest = row.interest as unknown as { name: string; category: string };
-    return {
-      id: `${row.profile_id}-${row.interest_id}`,
-      item_type: 'interest',
-      title: interest.name,
-      description: `Interested in ${interest.name}`,
-      category: interest.category as DiscoveryItem['category'],
-      kind: 'interest',
-      location_label: null,
-      created_at: row.created_at,
+    const placeItems: DiscoveryItem[] = (placesResult.data ?? []).map((row) => ({
+      id: row.id, item_type: 'place', title: row.place_name, description: row.description,
+      category: row.category as DiscoveryItem['category'], kind: row.kind as DiscoveryItem['kind'],
+      location_label: row.location_label, created_at: row.created_at,
       profile: row.profile as unknown as DiscoveryProfile,
-    };
-  });
+    }));
+    const interestItems: DiscoveryItem[] = (interestsResult.data ?? []).map((row) => {
+      const interest = row.interest as unknown as { name: string; category: string };
+      return {
+        id: `${row.profile_id}-${row.interest_id}`,
+        item_type: 'interest',
+        title: interest.name,
+        description: `Interested in ${interest.name}`,
+        category: interest.category as DiscoveryItem['category'],
+        kind: 'interest',
+        location_label: null,
+        created_at: row.created_at,
+        profile: row.profile as unknown as DiscoveryProfile,
+      };
+    });
 
-  return [...placeItems, ...interestItems]
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-    .slice(0, 120);
+    return [...placeItems, ...interestItems]
+      .sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at))
+      .slice(0, 120);
+  }, 20_000);
 }
 
 export async function getMyMemberPlaces(userId: string) {
