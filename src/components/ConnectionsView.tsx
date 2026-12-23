@@ -53,7 +53,11 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
     }
   }, [userId]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    setConnections([]);
+    setAvatars({});
+    void refresh();
+  }, [refresh]);
 
   const filtered = useMemo(() => {
     if (!userId) return [];
