@@ -36,7 +36,7 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
 
   const refresh = useCallback(async (quiet = false) => {
     if (!userId) { setConnections([]); setLoading(false); return; }
-    if (!quiet && !connections.length) setLoading(true);
+    if (!quiet) setLoading(true);
     setRefreshing(true);
     setError('');
     try {
@@ -51,7 +51,7 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
       setLoading(false);
       setRefreshing(false);
     }
-  }, [userId, connections.length]);
+  }, [userId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
