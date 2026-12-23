@@ -96,6 +96,11 @@ Deno.serve(async (req: Request) => {
     const user = authData.user;
     if (authError || !user) return respond(origin, { error: "Your session could not be verified. Please sign in again." }, 401);
 
+    const { data: activeProfile, error: activeProfileError } = await userClient
+      .from("profiles").select("id").eq("id", user.id).maybeSingle();
+    if (activeProfileError) return respond(origin, { error: "Your account status could not be verified. Please retry." }, 503);
+    if (!activeProfile) return respond(origin, { error: "This account is suspended or no longer active." }, 403);
+
     const payload = await req.json();
     const mode = payload?.mode === "edit" ? "edit" : "create";
     const postId = typeof payload?.post_id === "string" ? payload.post_id : null;
