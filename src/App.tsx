@@ -59,7 +59,7 @@ function App() {
 
 
 
-  const showToast = (message: string) => setToast(message);
+  const showToast = useCallback((message: string) => setToast(message), []);
 
   const openView = (view: View) => {
     const destination = view === 'places' ? 'home' : view;
@@ -74,7 +74,7 @@ function App() {
       case 'profile':
         return <ProfileView key={user?.id ?? 'guest'} userId={user?.id ?? null} email={user?.email ?? null} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'people':
-        return <PeopleView userId={user?.id ?? null} searchTerm={searchTerm} onOpenProfile={() => openView('profile')} />;
+        return <PeopleView key={user?.id ?? 'guest'} userId={user?.id ?? null} searchTerm={searchTerm} onOpenProfile={() => openView('profile')} />;
       case 'connections':
         return (
           <ConnectionsView />
@@ -237,40 +237,87 @@ function HomeView({ user, onOpenView, onShowToast, onRequireAuth }: { user: Retu
   );
 }
 
+type PeopleViewCacheEntry = {
+  members: DiscoveryProfile[];
+  discoveries: DiscoveryItem[];
+  myProfile: Awaited<ReturnType<typeof getMyProfile>>;
+  avatars: Record<string, string | null>;
+  updatedAt: number;
+};
+const peopleViewCache = new Map<string, PeopleViewCacheEntry>();
+
 function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | null; searchTerm: string; onOpenProfile: () => void }) {
-  const [members, setMembers] = useState<DiscoveryProfile[]>([]);
-  const [discoveries, setDiscoveries] = useState<DiscoveryItem[]>([]);
-  const [myProfile, setMyProfile] = useState<Awaited<ReturnType<typeof getMyProfile>>>(null);
-  const [avatars, setAvatars] = useState<Record<string, string | null>>({});
-  const [loading, setLoading] = useState(true);
+  const cacheKey = userId ?? 'guest';
+  const cached = peopleViewCache.get(cacheKey);
+  const [members, setMembers] = useState<DiscoveryProfile[]>(() => cached?.members ?? []);
+  const [discoveries, setDiscoveries] = useState<DiscoveryItem[]>(() => cached?.discoveries ?? []);
+  const [myProfile, setMyProfile] = useState<Awaited<ReturnType<typeof getMyProfile>>>(() => cached?.myProfile ?? null);
+  const [avatars, setAvatars] = useState<Record<string, string | null>>(() => cached?.avatars ?? {});
+  const [loading, setLoading] = useState(() => !cached);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
 
-  const refresh = useCallback(async (quiet = false) => {
-    if (quiet) setRefreshing(true);
-    else setLoading(true);
+  const refresh = useCallback(async (quiet = false, force = false) => {
+    const key = userId ?? 'guest';
+    const previous = peopleViewCache.get(key);
+    if (previous && !force && Date.now() - previous.updatedAt < 20_000) {
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+    if (previous) setLoading(false);
+    else if (!quiet) setLoading(true);
+    setRefreshing(Boolean(previous || quiet));
     setError('');
     try {
-      const [membersResult, discoveriesResult, ownProfileResult] = await Promise.allSettled([
-        discoverPublicProfiles(50),
-        getDiscoveryItems(),
+      // Load the member directory first; discoveries are secondary content.
+      const [membersResult, ownProfileResult] = await Promise.allSettled([
+        discoverPublicProfiles(50, Boolean(previous) || force),
         userId ? getMyProfile(userId) : Promise.resolve(null),
       ]);
       if (membersResult.status === 'rejected') throw membersResult.reason;
+
       const nextMembers = (membersResult.value ?? []) as DiscoveryProfile[];
-      setMembers(nextMembers);
-      if (discoveriesResult.status === 'fulfilled') setDiscoveries(discoveriesResult.value);
-      else setDiscoveries([]);
-      if (ownProfileResult.status === 'fulfilled') setMyProfile(ownProfileResult.value);
-      else setMyProfile(null);
+      const nextProfile = ownProfileResult.status === 'fulfilled'
+        ? ownProfileResult.value
+        : previous?.myProfile ?? null;
       const unique = [...new Map(nextMembers.map((member) => [member.id, member])).values()];
       const imageEntries = await Promise.all(unique.map(async (member) => [
         member.id,
         await getPublicProfileImage(member.avatar_path, 'avatar'),
       ] as const));
-      setAvatars(Object.fromEntries(imageEntries));
+      const nextAvatars = Object.fromEntries(imageEntries);
+
+      setMembers(nextMembers);
+      setMyProfile(nextProfile);
+      setAvatars(nextAvatars);
+      setLoading(false);
+
+      const nextCache: PeopleViewCacheEntry = {
+        members: nextMembers,
+        discoveries: previous?.discoveries ?? [],
+        myProfile: nextProfile,
+        avatars: nextAvatars,
+        updatedAt: Date.now(),
+      };
+      peopleViewCache.set(key, nextCache);
+
+      try {
+        const nextDiscoveries = await getDiscoveryItems('All discoveries', Boolean(previous) || force);
+        setDiscoveries(nextDiscoveries);
+        peopleViewCache.set(key, { ...nextCache, discoveries: nextDiscoveries, updatedAt: Date.now() });
+      } catch (discoveryError) {
+        if (!previous) setDiscoveries([]);
+        setError(discoveryError instanceof Error ? discoveryError.message : 'Some discoveries could not be loaded.');
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'People could not be loaded. Please try again.');
+      if (!previous) {
+        setMembers([]);
+        setDiscoveries([]);
+        setMyProfile(null);
+        setAvatars({});
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -293,7 +340,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | nu
       <PageHeader
         title="People"
         description="Meet VISITME members and find shared interests, places and experiences."
-        action={<button className="button button-outline" type="button" onClick={() => void refresh(true)} disabled={refreshing || loading}><RefreshCw size={15} className={refreshing ? 'people-spin' : ''} /> Refresh</button>}
+        action={<button className="button button-outline" type="button" onClick={() => void refresh(true, true)} disabled={refreshing || loading}><RefreshCw size={15} className={refreshing ? 'people-spin' : ''} /> Refresh</button>}
       />
       {term && <p className="people-search-label">Search results for <strong>“{searchTerm.trim()}”</strong></p>}
       {error && <div className="people-error" role="alert">{error}</div>}

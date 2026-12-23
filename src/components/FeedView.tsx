@@ -131,15 +131,23 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     try {
       const nextPosts = await getFeed();
       setPosts(nextPosts);
+      // Let the first batch of posts render before loading secondary details.
+      setLoading(false);
       const postIds = nextPosts.map((post) => post.id);
-      const [nextComments, nextReactions, nextCounts] = await Promise.all([
+      const [commentsResult, reactionsResult, countsResult] = await Promise.allSettled([
         postIds.length ? getPostComments(postIds) : Promise.resolve([]),
         postIds.length ? getPostReactions(postIds) : Promise.resolve([]),
         getPostImpressionCounts(postIds),
       ]);
-      setComments(nextComments);
-      setReactions(nextReactions);
-      setImpressionCounts(Object.fromEntries(nextCounts.map((item) => [item.post_id, item.impression_count])));
+      const detailErrors: string[] = [];
+      if (commentsResult.status === 'fulfilled') setComments(commentsResult.value);
+      else detailErrors.push('comments');
+      if (reactionsResult.status === 'fulfilled') setReactions(reactionsResult.value);
+      else detailErrors.push('reactions');
+      if (countsResult.status === 'fulfilled') {
+        setImpressionCounts(Object.fromEntries(countsResult.value.map((item) => [item.post_id, item.impression_count])));
+      } else detailErrors.push('view counts');
+      if (detailErrors.length) setErrorMessage('Posts loaded, but some details could not be refreshed: ' + detailErrors.join(', ') + '.');
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'The feed could not be loaded.');
     } finally {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, BriefcaseBusiness, Compass, Gamepad2, Leaf, MapPin, Music2, Palette, PartyPopper, RefreshCw, Sparkles, UserRound, X } from 'lucide-react';
 import { getDiscoveryItems, getPublicProfileImage, type DiscoveryCategory, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import { requireSupabase } from '@/lib/supabase';
@@ -24,7 +24,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
     else setLoading(true);
     setError('');
     try {
-      const result = await getDiscoveryItems(category);
+      const result = await getDiscoveryItems(category, quiet);
       setItems(result);
       const uniqueProfiles = [...new Map(result.map((item) => [item.profile.id, item.profile])).values()];
       const avatarEntries = await Promise.all(uniqueProfiles.map(async (profile) => [
@@ -42,24 +42,23 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  const refreshRef = useRef(refresh);
+  useEffect(() => { refreshRef.current = refresh; }, [refresh]);
+
   useEffect(() => {
     const client = requireSupabase();
     const channel = client.channel('visitme-discovery-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'member_places' }, () => { void refresh(true); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => { void refresh(true); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profile_interests' }, () => { void refresh(true); })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') void refresh(true);
-      });
-    const handleOnline = () => { void refresh(true); };
-    const refreshInterval = window.setInterval(() => { void refresh(true); }, 60_000);
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'member_places' }, () => { void refreshRef.current(true); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => { void refreshRef.current(true); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profile_interests' }, () => { void refreshRef.current(true); })
+      .subscribe();
+    const handleOnline = () => { void refreshRef.current(true); };
     window.addEventListener('online', handleOnline);
     return () => {
-      window.clearInterval(refreshInterval);
       window.removeEventListener('online', handleOnline);
       void client.removeChannel(channel);
     };
-  }, [refresh]);
+  }, []);
 
   const visibleItems = useMemo(() => {
     const term = search.trim().toLowerCase();

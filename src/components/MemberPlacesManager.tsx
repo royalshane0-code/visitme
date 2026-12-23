@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Check, Globe2, LockKeyhole, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { deleteMemberPlace, getMyMemberPlaces, saveMemberPlace, type DiscoveryCategory } from '@/lib/visitme-api';
 import { requireSupabase } from '@/lib/supabase';
@@ -10,6 +10,8 @@ const categoryOptions: Exclude<DiscoveryCategory, 'All discoveries'>[] = ['Place
 
 export function MemberPlacesManager({ userId, onShowToast }: Props) {
   const [items, setItems] = useState<MemberPlace[]>([]);
+  const showToastRef = useRef(onShowToast);
+  useEffect(() => { showToastRef.current = onShowToast; }, [onShowToast]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>();
@@ -24,9 +26,9 @@ export function MemberPlacesManager({ userId, onShowToast }: Props) {
     if (!userId) { setItems([]); setLoading(false); return; }
     setLoading(true);
     try { setItems(await getMyMemberPlaces(userId)); }
-    catch (error) { onShowToast(error instanceof Error ? error.message : 'Your places could not be loaded.'); }
+    catch (error) { showToastRef.current(error instanceof Error ? error.message : 'Your places could not be loaded.'); }
     finally { setLoading(false); }
-  }, [userId, onShowToast]);
+  }, [userId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
