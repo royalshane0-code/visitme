@@ -24,3 +24,13 @@
 .account-safety-admin-reason,.account-safety-admin-duration{display:grid;gap:6px;font-size:12px;font-weight:700;color:#4e4738}
 .account-safety-admin-reason textarea,.account-safety-admin-duration select{width:100%;min-width:0;padding:9px 11px;border:1px solid #ded4bc;border-radius:9px;background:#fff;color:#273244;font:inherit}
 @media(max-width:600px){.account-safety-admin-results article{align-items:flex-start;flex-direction:column}}
+
+
+.account-safety-audit{display:grid;gap:8px;padding-top:10px;border-top:1px solid #e9dfc8}
+.account-safety-audit>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.account-safety-audit h4{margin:0;font-size:13px;color:#4e4027}
+.account-safety-audit button{padding:6px 9px;border:1px solid #d8c99f;border-radius:8px;background:#fff;color:#594722;font-size:11px;font-weight:700;cursor:pointer}
+.account-safety-audit article{padding:8px 0;border-top:1px solid #f0e8d8}
+.account-safety-audit article strong{font-size:11px;color:#554626}
+.account-safety-audit article small{display:block;margin-top:3px;font-size:10px;color:#82775e;overflow-wrap:anywhere}
+.account-safety-audit article p,.account-safety-audit>p{margin:5px 0 0;font-size:11px;color:#74684e;line-height:1.45}
