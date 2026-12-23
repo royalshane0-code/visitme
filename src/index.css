@@ -1438,3 +1438,26 @@ button, a, input, select, textarea { touch-action: manipulation; }
     background-position: center top !important;
   }
 }
+
+
+/* My Profile cover refinement: move the photo upward within the frame so the full head is visible. */
+.profile-screen .profile-v2-cover {
+  background-position: center 38% !important;
+}
+/* Keep the title badge compact and reduce the visual gap above the cover. */
+.profile-screen:has(.profile-v2-hero) {
+  padding-top: 8px;
+}
+.profile-v2-cover > .profile-v2-heading > div:first-child {
+  padding: 5px 10px;
+  border-radius: 10px;
+}
+.profile-v2-cover > .profile-v2-heading > div:first-child h1,
+.profile-v2-cover > .profile-v2-heading > div:first-child h1 * {
+  font-size: clamp(14px, 1.3vw, 19px);
+}
+@media (max-width: 560px) {
+  .profile-v2-cover > .profile-v2-heading > div:first-child {
+    padding: 4px 8px;
+  }
+}
