@@ -3,12 +3,18 @@ import { requireSupabase } from '@/lib/supabase';
 
 export type VisitMeProfile = Tables<'profiles'>;
 export type VisitMePost = Tables<'posts'>;
+export type FeedAuthor = {
+  display_name: string;
+  username: string | null;
+  avatar_path: string | null;
+  avatar_url: string | null;
+};
 export type FeedPost = Tables<'posts'> & {
-  author: { display_name: string; username: string | null } | null;
+  author: FeedAuthor | null;
   media?: Array<Tables<'post_media'> & { signed_url: string }>;
 };
 export type FeedComment = Tables<'comments'> & {
-  author: { display_name: string; username: string | null } | null;
+  author: FeedAuthor | null;
 };
 export type VisitMeConnection = Tables<'connections'>;
 export type VisitMeMessage = Tables<'messages'>;
@@ -21,6 +27,16 @@ export async function getMyProfile(userId: string) {
     .maybeSingle();
   if (error) throw error;
   return data;
+}
+
+export async function getMyProfileAvatarUrl(userId: string): Promise<string | null> {
+  const { data, error } = await requireSupabase()
+    .from('profiles')
+    .select('avatar_path')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return getPublicProfileImage(data?.avatar_path ?? null, 'avatar');
 }
 
 export async function updateMyProfile(userId: string, updates: Omit<TablesUpdate<'profiles'>, 'id'>) {
@@ -89,11 +105,17 @@ export async function getFeed(limit = 30): Promise<FeedPost[]> {
   const safeLimit = Math.min(Math.max(limit, 1), 50);
   const client = requireSupabase();
   const { data, error } = await client.from('posts')
-    .select('*, author:profiles!posts_author_id_fkey(display_name, username)')
+    .select('*, author:profiles!posts_author_id_fkey(display_name, username, avatar_path)')
     .order('created_at', { ascending: false }).limit(safeLimit);
   if (error) throw error;
   const posts = (data ?? []) as unknown as FeedPost[];
   if (!posts.length) return posts;
+
+  // Resolve each distinct profile image once, then reuse it for every post by that member.
+  const avatarPaths = [...new Set(posts.map((post) => post.author?.avatar_path).filter((path): path is string => Boolean(path)))];
+  const avatarEntries = await Promise.all(avatarPaths.map(async (path) => [path, await getPublicProfileImage(path, 'avatar')] as const));
+  const avatarUrls = new Map(avatarEntries);
+
   const { data: mediaRows, error: mediaError } = await client.from('post_media').select('*').in('post_id', posts.map((post) => post.id));
   if (mediaError) throw mediaError;
   const mediaWithUrls = await Promise.all((mediaRows ?? []).map(async (media) => {
@@ -101,18 +123,29 @@ export async function getFeed(limit = 30): Promise<FeedPost[]> {
     if (signedError) return null;
     return { ...media, signed_url: signed.signedUrl };
   }));
-  return posts.map((post) => ({ ...post, media: mediaWithUrls.filter((media) => media?.post_id === post.id) as FeedPost['media'] }));
+  return posts.map((post) => ({
+    ...post,
+    author: post.author ? { ...post.author, avatar_url: post.author.avatar_path ? avatarUrls.get(post.author.avatar_path) ?? null : null } : null,
+    media: mediaWithUrls.filter((media) => media?.post_id === post.id) as FeedPost['media'],
+  }));
 }
 
 export async function getPostComments(postIds: string[]): Promise<FeedComment[]> {
   if (!postIds.length) return [];
   const { data, error } = await requireSupabase()
     .from('comments')
-    .select('*, author:profiles!comments_author_id_fkey(display_name, username)')
+    .select('*, author:profiles!comments_author_id_fkey(display_name, username, avatar_path)')
     .in('post_id', postIds)
     .order('created_at', { ascending: true });
   if (error) throw error;
-  return (data ?? []) as unknown as FeedComment[];
+  const comments = (data ?? []) as unknown as FeedComment[];
+  const avatarPaths = [...new Set(comments.map((comment) => comment.author?.avatar_path).filter((path): path is string => Boolean(path)))];
+  const avatarEntries = await Promise.all(avatarPaths.map(async (path) => [path, await getPublicProfileImage(path, 'avatar')] as const));
+  const avatarUrls = new Map(avatarEntries);
+  return comments.map((comment) => ({
+    ...comment,
+    author: comment.author ? { ...comment.author, avatar_url: comment.author.avatar_path ? avatarUrls.get(comment.author.avatar_path) ?? null : null } : null,
+  }));
 }
 
 export async function compressPostImage(file: File): Promise<File> {
