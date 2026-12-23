@@ -46,6 +46,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
   const [connections, setConnections] = useState<Awaited<ReturnType<typeof getMyConnections>>>(() => profileViewCache.get(userId ?? '')?.connections ?? []);
   const [reactions, setReactions] = useState<Reaction[]>(() => profileViewCache.get(userId ?? '')?.reactions ?? []);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(() => profileViewCache.get(userId ?? '')?.avatarUrl ?? null);
+  const [avatarImageFailed, setAvatarImageFailed] = useState(false);
   const [coverUrl, setCoverUrl] = useState<string | null>(() => profileViewCache.get(userId ?? '')?.coverUrl ?? null);
   const [tab, setTab] = useState<ProfileTab>('Posts');
   const [loading, setLoading] = useState(Boolean(userId && !profileViewCache.has(userId)));
@@ -76,6 +77,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
 
   const showToastRef = useRef(onShowToast);
   useEffect(() => { showToastRef.current = onShowToast; }, [onShowToast]);
+  useEffect(() => { setAvatarImageFailed(false); }, [avatarUrl]);
 
   const refresh = useCallback(async () => {
     if (!userId) {
@@ -377,7 +379,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
             </div>
             <div className="profile-v2-identity">
               <div className="profile-v2-avatar-wrap">
-                {avatarUrl ? <img className="profile-v2-avatar" src={avatarUrl} alt="Your profile" /> : <div className="profile-v2-avatar profile-v2-avatar-fallback"><UserRound size={42} /></div>}
+                {avatarUrl && !avatarImageFailed ? <img className="profile-v2-avatar" src={avatarUrl} alt="Your profile" loading="eager" decoding="async" fetchPriority="high" onError={() => setAvatarImageFailed(true)} /> : <div className="profile-v2-avatar profile-v2-avatar-fallback"><UserRound size={42} /></div>}
                 <label className="profile-v2-avatar-action" aria-label="Change profile photo">
                   <Camera size={14} />
                   <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={Boolean(uploadingImage)} onChange={(event) => void handleProfileImage(event, 'avatar')} />
@@ -439,7 +441,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
             {tab === 'Posts' && (
               <div className="profile-v2-posts">
                 <div className="profile-v2-composer">
-                  <div className="profile-v2-composer-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : <UserRound size={20} />}</div>
+                  <div className="profile-v2-composer-avatar">{avatarUrl && !avatarImageFailed ? <img src={avatarUrl} alt="" loading="eager" decoding="async" onError={() => setAvatarImageFailed(true)} /> : <UserRound size={20} />}</div>
                   <div className="profile-v2-composer-main">
                     <textarea value={composer} onChange={(event) => setComposer(event.target.value)} maxLength={5000} rows={3} placeholder="Share a moment…" disabled={posting} />
                     <div className="profile-v2-composer-footer">
@@ -469,7 +471,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                   return (
                     <article className="profile-v2-post" key={post.id}>
                       <header className="profile-v2-post-head">
-                        <div className="profile-v2-post-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : <UserRound size={18} />}</div>
+                        <div className="profile-v2-post-avatar">{avatarUrl && !avatarImageFailed ? <img src={avatarUrl} alt="" loading="lazy" decoding="async" onError={() => setAvatarImageFailed(true)} /> : <UserRound size={18} />}</div>
                         <div><strong>{profile.display_name || 'You'}</strong><small>@{profile.username || 'member'} · {dateLabel(post.created_at)}</small></div>
                         <button className="profile-v2-delete" type="button" aria-label="Delete your post" onClick={() => void removeOwnPost(post.id)}><Trash2 size={16} /></button>
                       </header>
