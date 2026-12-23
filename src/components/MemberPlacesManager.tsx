@@ -81,7 +81,7 @@ export function MemberPlacesManager({ userId, onShowToast }: Props) {
           <label>City, region or country<input value={location} onChange={(event) => setLocation(event.target.value)} maxLength={160} placeholder="e.g. Livingstone, Zambia" /></label>
           <label>Type<select value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}><option value="visited">I have visited</option><option value="want_to_visit">I want to visit</option></select></label>
           <label>Category<select value={category} onChange={(event) => setCategory(event.target.value as typeof category)}>{categoryOptions.map((option) => <option key={option}>{option}</option>)}</select></label>
-          <label className="member-places-wide">Your note<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={2} maxLength={1200} placeholder="What makes this place or experience special?" /></label>
+          <label className="member-places-wide">Your note<textarea spellCheck={true} value={description} onChange={(event) => setDescription(event.target.value)} rows={2} maxLength={1200} placeholder="What makes this place or experience special?" /></label>
           <div className="member-places-visibility member-places-wide">
             <span className="member-places-visibility-title">Who can see it?</span>
             <div className="member-places-visibility-options" role="group" aria-label="Choose who can see this discovery">
