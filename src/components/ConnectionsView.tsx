@@ -21,7 +21,7 @@ function otherProfile(connection: VisitMeConnectionWithProfiles, userId: string)
 }
 
 function displayName(profile: NonNullable<ReturnType<typeof otherProfile>>) {
-  return profile.display_name?.trim() || (profile.username ? '@' + profile.username : 'VISITME member');
+  return profile.display_name?.trim() || 'VISITME member';
 }
 
 export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToast }: Props) {
@@ -145,8 +145,10 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
           ) : filtered.length ? (
             <div className="connections-grid">
               {filtered.map((connection) => {
-                const profile = otherProfile(connection, userId);
-                if (!profile) return null;
+                const profile = otherProfile(connection, userId) ?? {
+                  id: connection.requester_id === userId ? connection.recipient_id : connection.requester_id,
+                  display_name: null, username: null, avatar_path: null, city: null, country_code: null,
+                };
                 const name = displayName(profile);
                 const location = [profile.city, profile.country_code].filter(Boolean).join(', ');
                 return (
