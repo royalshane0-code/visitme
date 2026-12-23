@@ -31,3 +31,5 @@ jobs:
         run: deno check supabase/functions/manage-accounts/index.ts
       - name: Type-check comment moderation enforcement
         run: deno check supabase/functions/moderate-comment/index.ts
+      - name: Type-check privileged post publishing
+        run: deno check supabase/functions/create-post/index.ts
