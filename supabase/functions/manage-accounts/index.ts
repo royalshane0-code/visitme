@@ -37,9 +37,16 @@ function readRecentAuthTime(token: string): number | null {
 
 async function removePersonalImages(admin: ReturnType<typeof createClient>, userId: string) {
   for (const bucket of ["avatars", "profile-covers"]) {
-    const { data: files, error: listError } = await admin.storage.from(bucket).list(userId, { limit: 1000 });
-    if (listError) throw new Error("Your profile images could not be securely prepared for account deletion.");
-    const paths = (files ?? []).filter((file) => file.name && !file.id?.endsWith("/")).map((file) => userId + "/" + file.name);
+    const paths: string[] = [];
+    let offset = 0;
+    while (true) {
+      const { data: files, error: listError } = await admin.storage.from(bucket).list(userId, { limit: 1000, offset });
+      if (listError) throw new Error("Your profile images could not be securely prepared for account deletion.");
+      const page = files ?? [];
+      paths.push(...page.filter((file) => Boolean(file.id) && Boolean(file.name)).map((file) => userId + "/" + file.name));
+      if (page.length < 1000) break;
+      offset += page.length;
+    }
     if (paths.length) {
       const { error: removeError } = await admin.storage.from(bucket).remove(paths);
       if (removeError) throw new Error("Your profile images could not be securely removed. Your account has not been deleted.");
