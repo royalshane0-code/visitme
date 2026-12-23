@@ -419,7 +419,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
               <div className="profile-v2-form-grid">
                 <label>Display name<input value={name} onChange={(event) => setName(event.target.value)} maxLength={70} required /></label>
                 <label>Username<input value={username} onChange={(event) => setUsername(event.target.value)} maxLength={30} placeholder="3–30 characters; spaces & punctuation allowed" /></label>
-                <label className="profile-v2-wide">About you<textarea value={bio} onChange={(event) => setBio(event.target.value)} maxLength={240} rows={3} /><small>{bio.length}/240 characters</small></label>
+                <label className="profile-v2-wide">About you<textarea spellCheck={true} value={bio} onChange={(event) => setBio(event.target.value)} maxLength={240} rows={3} /><small>{bio.length}/240 characters</small></label>
                 <label>City or region<input value={city} onChange={(event) => setCity(event.target.value)} maxLength={80} placeholder="City or region" /></label>
                 <label>Country code<input value={countryCode} onChange={(event) => setCountryCode(event.target.value.toUpperCase().slice(0, 2))} maxLength={2} placeholder="e.g. ZM" /></label>
                 <label className="profile-v2-wide">Interests<input value={interestDraft} onChange={(event) => setInterestDraft(event.target.value)} maxLength={240} placeholder="Photography, music, nature…" /></label>
@@ -451,7 +451,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                 <div className="profile-v2-composer">
                   <div className="profile-v2-composer-avatar">{avatarUrl && !avatarImageFailed ? <img src={avatarUrl} alt="" loading="eager" decoding="async" onError={() => setAvatarImageFailed(true)} /> : <UserRound size={20} />}</div>
                   <div className="profile-v2-composer-main">
-                    <textarea value={composer} onChange={(event) => setComposer(event.target.value)} maxLength={5000} rows={3} placeholder="Share a moment…" disabled={posting} />
+                    <textarea spellCheck={true} value={composer} onChange={(event) => setComposer(event.target.value)} maxLength={5000} rows={3} placeholder="Share a moment…" disabled={posting} />
                     <div className="profile-v2-composer-footer">
                       <div className="profile-v2-compose-tools">
                         <label className="profile-v2-attach"><Image size={16} /> Add photo<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={posting} onChange={chooseImage} /></label>
@@ -503,7 +503,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                                 </div>
                               ))}
                               <form className="profile-v2-comment-form" onSubmit={(event) => void submitComment(event, post.id)}>
-                                <input value={commentDrafts[post.id] ?? ''} onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a thoughtful comment…" maxLength={5000} disabled={commentingOn === post.id} />
+                                <input spellCheck={true} value={commentDrafts[post.id] ?? ''} onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a thoughtful comment…" maxLength={5000} disabled={commentingOn === post.id} />
                                 <button type="submit" disabled={commentingOn === post.id || !(commentDrafts[post.id] ?? '').trim()}>{commentingOn === post.id ? 'Checking…' : 'Send'}</button>
                               </form>
                             </div>
