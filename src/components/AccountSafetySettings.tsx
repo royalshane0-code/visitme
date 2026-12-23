@@ -23,24 +23,22 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
     setError('');
     try {
       const [{ data: blocks, error: blockError }, { data: controls, error: controlError }] = await Promise.all([
-        client.from('user_blocks').select('blocked_id').eq('blocker_id', userId),
-        client.from('user_account_controls').select('target_id, control_type').eq('owner_id', userId),
+        client.from('user_blocks').select('blocked_id, target_display_name, target_username').eq('blocker_id', userId),
+        client.from('user_account_controls').select('target_id, control_type, target_display_name, target_username').eq('owner_id', userId),
       ]);
       if (blockError) throw blockError;
       if (controlError) throw controlError;
       const entries: ActiveControl[] = [
-        ...(blocks ?? []).map((row: { blocked_id: string }) => ({ targetId: row.blocked_id, type: 'block' as const, member: null })),
-        ...(controls ?? []).map((row: { target_id: string; control_type: 'mute' | 'restrict' }) => ({ targetId: row.target_id, type: row.control_type, member: null })),
+        ...(blocks ?? []).map((row: { blocked_id: string; target_display_name: string | null; target_username: string | null }) => ({
+          targetId: row.blocked_id, type: 'block' as const,
+          member: { id: row.blocked_id, display_name: row.target_display_name || 'VISITME member', username: row.target_username },
+        })),
+        ...(controls ?? []).map((row: { target_id: string; control_type: 'mute' | 'restrict'; target_display_name: string | null; target_username: string | null }) => ({
+          targetId: row.target_id, type: row.control_type,
+          member: { id: row.target_id, display_name: row.target_display_name || 'VISITME member', username: row.target_username },
+        })),
       ];
-      const ids = [...new Set(entries.map((entry) => entry.targetId))];
-      let profiles: Member[] = [];
-      if (ids.length) {
-        const { data, error: profileError } = await client.from('profiles').select('id, display_name, username').in('id', ids);
-        if (profileError) throw profileError;
-        profiles = (data ?? []) as Member[];
-      }
-      const byId = new Map(profiles.map((profile) => [profile.id, profile]));
-      setActive(entries.map((entry) => ({ ...entry, member: byId.get(entry.targetId) ?? null })));
+      setActive(entries);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Your safety settings could not be loaded.');
     } finally {
@@ -82,10 +80,10 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
     setError('');
     try {
       if (type === 'block') {
-        const { error: writeError } = await client.from('user_blocks').insert({ blocker_id: userId, blocked_id: member.id });
+        const { error: writeError } = await client.from('user_blocks').insert({ blocker_id: userId, blocked_id: member.id, target_display_name: member.display_name, target_username: member.username });
         if (writeError) throw writeError;
       } else {
-        const { error: writeError } = await client.from('user_account_controls').insert({ owner_id: userId, target_id: member.id, control_type: type });
+        const { error: writeError } = await client.from('user_account_controls').insert({ owner_id: userId, target_id: member.id, control_type: type, target_display_name: member.display_name, target_username: member.username });
         if (writeError) throw writeError;
       }
       setMembers((current) => current.filter((item) => item.id !== member.id));
