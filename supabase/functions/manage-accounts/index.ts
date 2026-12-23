@@ -1,4 +1,16 @@
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+type StorageCleanupClient = {
+  storage: {
+    from: (bucket: string) => {
+      list: (path: string, options: { limit: number; offset: number }) => Promise<{
+        data: Array<{ id: string | null; name: string }> | null;
+        error: { message: string } | null;
+      }>;
+      remove: (paths: string[]) => Promise<{ data: unknown; error: { message: string } | null }>;
+    };
+  };
+};
 
 const allowedOrigins = new Set([
   "https://visitme-7sy3.onrender.com",
@@ -35,7 +47,7 @@ function readRecentAuthTime(token: string): number | null {
   }
 }
 
-async function removePersonalImages(admin: SupabaseClient<any, "public", any>, userId: string) {
+async function removePersonalImages(admin: StorageCleanupClient, userId: string) {
   for (const bucket of ["avatars", "profile-covers"]) {
     const paths: string[] = [];
     let offset = 0;
