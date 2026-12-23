@@ -167,6 +167,7 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
       setAdminMembers((current) => action === 'delete' ? current.filter((item) => item.id !== member.id) : current);
       setAdminReason('');
       setError('');
+      await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The administrator action failed.');
     } finally {
