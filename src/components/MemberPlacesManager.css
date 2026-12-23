@@ -28,3 +28,19 @@
 .member-place-actions button:hover { color: #087ca5; border-color: #a9dce6; }
 .member-places-empty,.member-places-list > p { margin: 0; padding: 14px; color: #748798; font-size: 11px; text-align: center; }
 @media(max-width:640px) { .member-places-manager { padding: 14px; } .member-places-fields { grid-template-columns: 1fr; } .member-places-wide { grid-column: auto; } .member-places-form-actions { align-items: flex-start; flex-direction: column; } .member-places-form-actions > div { width: 100%; justify-content: flex-end; } .member-places-form-top { align-items: flex-start; flex-direction: column; } }
+
+
+/* Prominent, accessible audience choice for member discovery entries. */
+.member-places-visibility { display: grid; gap: 9px; }
+.member-places-visibility-title { color: #24435c; font-size: 12px; font-weight: 800; }
+.member-places-visibility-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.member-places-visibility-options button { position: relative; display: flex; align-items: center; gap: 13px; min-width: 0; min-height: 86px; padding: 15px 17px; border: 2px solid #dce7ed; border-radius: 15px; color: #536b7e; background: #fff; text-align: left; cursor: pointer; transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease; }
+.member-places-visibility-options button:hover { border-color: #72cbd6; background: #f5fcfd; transform: translateY(-1px); }
+.member-places-visibility-options button:focus-visible { outline: 3px solid rgba(0,187,208,.25); outline-offset: 2px; }
+.member-places-visibility-options button.selected { border-color: #00aebe; color: #087ca5; background: linear-gradient(120deg,#e8fafd,#fff8e8); box-shadow: 0 5px 16px rgba(8,124,165,.10); }
+.member-places-visibility-options button > svg:first-child { flex: 0 0 auto; }
+.member-places-visibility-options button > span { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.member-places-visibility-options button strong { color: #123b60; font-size: 12px; font-weight: 900; letter-spacing: .04em; }
+.member-places-visibility-options button small { color: #647b8e; font-size: 10px; font-weight: 500; line-height: 1.45; }
+.member-places-visibility-options .member-places-visibility-check { flex: 0 0 auto; margin-left: auto; color: #0799aa; }
+@media(max-width:640px) { .member-places-visibility-options { grid-template-columns: 1fr; gap: 9px; } .member-places-visibility-options button { min-height: 76px; padding: 13px; } }

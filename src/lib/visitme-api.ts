@@ -486,22 +486,12 @@ const discoveryCategories: Exclude<DiscoveryCategory, 'All discoveries'>[] = [
 export async function getDiscoveryItems(category: DiscoveryCategory = 'All discoveries'): Promise<DiscoveryItem[]> {
   const client = requireSupabase();
   const selectedCategories = category === 'All discoveries' ? discoveryCategories : [category];
-  const [placesResult, postsResult, interestsResult] = await Promise.all([
+  const [placesResult, interestsResult] = await Promise.all([
     client.from('member_places')
       .select('id,user_id,place_name,location_label,kind,category,description,created_at,profile:profiles!member_places_user_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
       .eq('visibility', 'public')
       .eq('profile.is_discoverable', true)
       .eq('profile.profile_visibility', 'public')
-      .in('category', selectedCategories)
-      .order('created_at', { ascending: false })
-      .limit(60),
-    client.from('posts')
-      .select('id,author_id,body,category,created_at,author:profiles!posts_author_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
-      .eq('visibility', 'public')
-      .eq('moderation_status', 'approved')
-      .is('group_id', null)
-      .eq('author.is_discoverable', true)
-      .eq('author.profile_visibility', 'public')
       .in('category', selectedCategories)
       .order('created_at', { ascending: false })
       .limit(60),
@@ -514,7 +504,6 @@ export async function getDiscoveryItems(category: DiscoveryCategory = 'All disco
       .limit(120),
   ]);
   if (placesResult.error) throw placesResult.error;
-  if (postsResult.error) throw postsResult.error;
   if (interestsResult.error) throw interestsResult.error;
 
   const placeItems: DiscoveryItem[] = (placesResult.data ?? []).map((row) => ({
@@ -522,13 +511,6 @@ export async function getDiscoveryItems(category: DiscoveryCategory = 'All disco
     category: row.category as DiscoveryItem['category'], kind: row.kind as DiscoveryItem['kind'],
     location_label: row.location_label, created_at: row.created_at,
     profile: row.profile as unknown as DiscoveryProfile,
-  }));
-  const postItems: DiscoveryItem[] = (postsResult.data ?? []).map((row) => ({
-    id: row.id, item_type: 'post',
-    title: row.body.length > 88 ? `${row.body.slice(0, 88).trimEnd()}…` : row.body,
-    description: row.body, category: row.category as DiscoveryItem['category'],
-    kind: 'activity', location_label: null, created_at: row.created_at,
-    profile: row.author as unknown as DiscoveryProfile,
   }));
   const interestItems: DiscoveryItem[] = (interestsResult.data ?? []).map((row) => {
     const interest = row.interest as unknown as { name: string; category: string };
@@ -545,7 +527,7 @@ export async function getDiscoveryItems(category: DiscoveryCategory = 'All disco
     };
   });
 
-  return [...placeItems, ...postItems, ...interestItems]
+  return [...placeItems, ...interestItems]
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
     .slice(0, 120);
 }
