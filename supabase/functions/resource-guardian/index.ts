@@ -34,35 +34,24 @@ function addPath(set: Set<string>, value: unknown) {
 
 async function readReferences(admin: ReturnType<typeof createClient>) {
   const refs = new Set<string>();
-  const reads = [
-    async () => {
-      const { data, error } = await admin.from("profiles").select("avatar_path,cover_path");
-      if (error) throw new Error("profiles reference scan failed: " + error.message);
-      for (const row of data ?? []) { addPath(refs, row.avatar_path); addPath(refs, row.cover_path); }
-    },
-    async () => {
-      const { data, error } = await admin.from("post_media").select("bucket_id,object_path");
-      if (error) throw new Error("post_media reference scan failed: " + error.message);
-      for (const row of data ?? []) addPath(refs, row.object_path);
-    },
-    async () => {
-      const { data, error } = await admin.from("messages").select("attachment_path");
-      if (error) throw new Error("messages reference scan failed: " + error.message);
-      for (const row of data ?? []) addPath(refs, row.attachment_path);
-    },
-    async () => {
-      const { data, error } = await admin.from("community_groups").select("cover_image_path");
-      if (error) throw new Error("community_groups reference scan failed: " + error.message);
-      for (const row of data ?? []) addPath(refs, row.cover_image_path);
-    },
-    async () => {
-      const { data, error } = await admin.from("places").select("cover_image_path");
-      if (error) throw new Error("places reference scan failed: " + error.message);
-      for (const row of data ?? []) addPath(refs, row.cover_image_path);
-    },
-  ];
+  const readTable = async (table: string, columns: string, consume: (row: Record<string, unknown>) => void) => {
+    const pageSize = 1000;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await admin.from(table).select(columns).range(offset, offset + pageSize - 1);
+      if (error) throw new Error(`${table} reference scan failed: ${error.message}`);
+      const rows = (data ?? []) as Array<Record<string, unknown>>;
+      for (const row of rows) consume(row);
+      if (rows.length < pageSize) break;
+    }
+  };
   // A failed or partial reference scan must stop the entire cleanup run.
-  for (const read of reads) await read();
+  await readTable("profiles", "avatar_path,cover_path", row => {
+    addPath(refs, row.avatar_path); addPath(refs, row.cover_path);
+  });
+  await readTable("post_media", "bucket_id,object_path", row => addPath(refs, row.object_path));
+  await readTable("messages", "attachment_path", row => addPath(refs, row.attachment_path));
+  await readTable("community_groups", "cover_image_path", row => addPath(refs, row.cover_image_path));
+  await readTable("places", "cover_image_path", row => addPath(refs, row.cover_image_path));
   return refs;
 }
 
