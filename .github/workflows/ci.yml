@@ -139,7 +139,7 @@ jobs:
               };
 
               await verifyRoute('People', '.people-directory', 'people');
-              await verifyRoute('Connections', '.empty-state', 'connections');
+              await verifyRoute('Connections', '.connections-page', 'connections');
               await verifyRoute('My Profile', '.profile-screen', 'profile');
               await page.getByRole('button', { name: 'Home', exact: true }).first().click();
               await page.locator('.home-community-view').waitFor({ state: 'visible' });
