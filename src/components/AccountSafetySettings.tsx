@@ -175,7 +175,7 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
       });
       if (invokeError) throw invokeError;
       if (!data?.success) throw new Error(data?.error || 'Your account could not be deleted.');
-      await client.auth.signOut();
+      try { await client.auth.signOut(); } catch { /* The account has already been deleted; clear the page regardless. */ }
       window.location.assign('/');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Your account could not be deleted.');
