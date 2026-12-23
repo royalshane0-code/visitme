@@ -34,7 +34,7 @@ const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
 ];
 
 function App() {
-  const { user, signOut, loading: authLoading } = useAuth();
+  const { user, signOut, loading: authLoading, passwordRecovery } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
   const [entryScreen, setEntryScreen] = useState<'welcome' | 'login' | 'guest'>('welcome');
   const [activeView, setActiveView] = useState<View>('home');
@@ -42,6 +42,14 @@ function App() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!passwordRecovery) return;
+    setEntryScreen('login');
+    setAuthOpen(true);
+    setAccountOpen(false);
+    setMobileMenuOpen(false);
+  }, [passwordRecovery]);
 
   useEffect(() => {
     if (!toast) return;
