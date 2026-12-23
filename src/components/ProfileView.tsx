@@ -40,7 +40,8 @@ const dateLabel = (value: string) => new Intl.DateTimeFormat(undefined, {
 }).format(new Date(value));
 
 export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props) {
-  const [profile, setProfile] = useState<VisitMeProfile | null>(() => profileViewCache.get(userId ?? '')?.profile ?? null);
+  const cachedProfile = profileViewCache.get(userId ?? '');
+  const [profile, setProfile] = useState<VisitMeProfile | null>(() => cachedProfile?.profile ?? null);
   const [posts, setPosts] = useState<FeedPost[]>(() => profileViewCache.get(userId ?? '')?.posts ?? []);
   const [connections, setConnections] = useState<Awaited<ReturnType<typeof getMyConnections>>>(() => profileViewCache.get(userId ?? '')?.connections ?? []);
   const [reactions, setReactions] = useState<Reaction[]>(() => profileViewCache.get(userId ?? '')?.reactions ?? []);
@@ -54,15 +55,15 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
   const [uploadingImage, setUploadingImage] = useState<'avatar' | 'cover' | null>(null);
   const [posting, setPosting] = useState(false);
   const [commentingOn, setCommentingOn] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [username, setUsername] = useState('');
-  const [bio, setBio] = useState('');
-  const [city, setCity] = useState('');
-  const [countryCode, setCountryCode] = useState('');
-  const [visibility, setVisibility] = useState('public');
-  const [discoverable, setDiscoverable] = useState(true);
+  const [name, setName] = useState(() => cachedProfile?.profile.display_name ?? '');
+  const [username, setUsername] = useState(() => cachedProfile?.profile.username ?? '');
+  const [bio, setBio] = useState(() => cachedProfile?.profile.bio ?? '');
+  const [city, setCity] = useState(() => cachedProfile?.profile.city ?? '');
+  const [countryCode, setCountryCode] = useState(() => cachedProfile?.profile.country_code ?? '');
+  const [visibility, setVisibility] = useState(() => cachedProfile?.profile.profile_visibility ?? 'public');
+  const [discoverable, setDiscoverable] = useState(() => Boolean(cachedProfile?.profile.is_discoverable ?? true));
   const [interests, setInterests] = useState<string[]>(() => profileViewCache.get(userId ?? '')?.interests ?? []);
-  const [interestDraft, setInterestDraft] = useState('');
+  const [interestDraft, setInterestDraft] = useState(() => (cachedProfile?.interests ?? []).join(', '));
   const [composer, setComposer] = useState('');
   const [postCategory, setPostCategory] = useState<'Places & Travel' | 'Art & Design' | 'Local Experiences' | 'Nature & Wildlife' | 'Music' | 'Games' | 'Business' | 'Fun & Entertainment'>('Places & Travel');
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
@@ -161,6 +162,12 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
       const url = await uploadProfileImage(userId, compressed, kind);
       if (kind === 'avatar') setAvatarUrl(url);
       else setCoverUrl(url);
+      const cached = profileViewCache.get(userId);
+      if (cached) profileViewCache.set(userId, {
+        ...cached,
+        avatarUrl: kind === 'avatar' ? url : cached.avatarUrl,
+        coverUrl: kind === 'cover' ? url : cached.coverUrl,
+      });
       onShowToast(kind === 'avatar' ? 'Profile photo updated.' : 'Cover photo updated.');
     } catch (error) {
       onShowToast(error instanceof Error ? error.message : 'The image could not be uploaded.');
@@ -194,6 +201,8 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
       setProfile(updated);
       setInterests(savedInterests);
       setInterestDraft(savedInterests.join(', '));
+      const cached = profileViewCache.get(userId);
+      if (cached) profileViewCache.set(userId, { ...cached, profile: updated, interests: savedInterests });
       setEditing(false);
       onShowToast('Your profile has been updated.');
     } catch (error) {
