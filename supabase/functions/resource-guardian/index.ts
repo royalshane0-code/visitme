@@ -46,10 +46,6 @@ function normalizeStoragePath(value: string): string | null {
       } else {
         raw = segments.join("/");
       }
-    } else {
-      raw = raw.split("/").map(segment => {
-        try { return decodeURIComponent(segment); } catch { return segment; }
-      }).join("/");
     }
   } catch {
     return null;
