@@ -5,10 +5,10 @@ Resource Guardian is a backend-only storage hygiene service. It does not change 
 ## Safety model
 
 - Every scan reads all configured reference columns successfully before evaluating storage objects. A failed reference query aborts the run.
-- References are matched by exact object path across all known path columns. This intentionally errs toward retaining a file if a path is reused.
+- References are normalized from raw object paths and Supabase public, signed, and authenticated Storage URLs before exact path matching across all known path columns. Bucket-prefixed paths are normalized too. This intentionally errs toward retaining a file if a path is reused.
 - A candidate is entered into the private cleanup ledger, not deleted immediately.
 - Unreferenced staging uploads are not quarantined until they are at least 24 hours old.
-- Permanent deletion requires at least seven days since first detection, at least two independent scans, deletion explicitly enabled in the Edge Function environment, and a fresh complete reference scan immediately before removal.
+- Permanent deletion requires at least seven days since first detection, at least two independent unreferenced scans separated by at least 24 hours, deletion explicitly enabled in the Edge Function environment, and a fresh complete reference scan immediately before removal. If an object is restored or leaves quarantine, any later quarantine starts a new grace period.
 - Removal uses the Supabase Storage API. The service never deletes rows directly from storage.objects.
 - Messages are retained as references even when soft-deleted. Duplicate fingerprints are reported only; duplicates are never automatically removed.
 - Database records, indexes and application code are never automatically deleted.
