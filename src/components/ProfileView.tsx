@@ -422,7 +422,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                 <label className="profile-v2-wide">About you<textarea spellCheck={true} value={bio} onChange={(event) => setBio(event.target.value)} maxLength={240} rows={3} /><small>{bio.length}/240 characters</small></label>
                 <label>City or region<input value={city} onChange={(event) => setCity(event.target.value)} maxLength={80} placeholder="City or region" /></label>
                 <label>Country code<input value={countryCode} onChange={(event) => setCountryCode(event.target.value.toUpperCase().slice(0, 2))} maxLength={2} placeholder="e.g. ZM" /></label>
-                <label className="profile-v2-wide">Interests<input value={interestDraft} onChange={(event) => setInterestDraft(event.target.value)} maxLength={240} placeholder="Photography, music, nature…" /></label>
+                <label className="profile-v2-wide">Interests<input spellCheck={true} value={interestDraft} onChange={(event) => setInterestDraft(event.target.value)} maxLength={240} placeholder="Photography, music, nature…" /></label>
                 <label>Profile visibility<select value={visibility} onChange={(event) => setVisibility(event.target.value)}><option value="private">Private</option><option value="public">Public</option></select></label>
                 <label className="profile-v2-discoverable"><input type="checkbox" checked={discoverable} onChange={(event) => setDiscoverable(event.target.checked)} /> Allow my profile to appear in People discovery</label>
               </div>
