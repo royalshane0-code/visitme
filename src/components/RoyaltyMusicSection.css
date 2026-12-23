@@ -121,3 +121,19 @@
   .royalty-music-widget { padding:0; }
   .royalty-music-widget iframe { border-radius:14px; }
 }
+
+
+/* Improve contrast and readability of the Royalty Sound heading. */
+.royalty-music-kicker {
+  color: #111111;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .18em;
+  line-height: 1.5;
+}
+.royalty-music-heading h2 {
+  color: #000000;
+  font-weight: 850;
+  line-height: 1.2;
+  text-shadow: none;
+}
