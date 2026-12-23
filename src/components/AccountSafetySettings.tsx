@@ -68,8 +68,6 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
       const { data, error: searchError } = await client.from('profiles')
         .select('id, display_name, username')
         .neq('id', userId)
-        .eq('is_discoverable', true)
-        .eq('profile_visibility', 'public')
         .or(`display_name.ilike.%${escaped}%,username.ilike.%${escaped}%`)
         .limit(8);
       if (searchError) throw searchError;
