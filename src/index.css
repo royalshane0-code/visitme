@@ -1416,3 +1416,25 @@ button, a, input, select, textarea { touch-action: manipulation; }
     font-size: 10px;
   }
 }
+
+
+/* My Profile cover photo: prioritize the top of uploaded images and give portraits more room. */
+.profile-screen .profile-v2-cover {
+  height: 270px;
+  min-height: 270px;
+  background-position: center top !important;
+}
+@media (max-width: 760px) {
+  .profile-screen .profile-v2-cover {
+    height: 220px;
+    min-height: 220px;
+    background-position: center top !important;
+  }
+}
+@media (max-width: 560px) {
+  .profile-screen .profile-v2-cover {
+    height: 190px;
+    min-height: 190px;
+    background-position: center top !important;
+  }
+}
