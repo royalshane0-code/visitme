@@ -1349,3 +1349,10 @@ button, a, input, select, textarea { touch-action: manipulation; }
   font-size: clamp(15px, 1.6vw, 24px);
   line-height: 1.2;
 }
+
+
+/* My Profile title text only — strong black contrast on its existing brown backdrop. */
+.profile-screen > .profile-v2-heading > div:first-child h1,
+.profile-screen > .profile-v2-heading > div:first-child h1 * {
+  color: #000 !important;
+}
