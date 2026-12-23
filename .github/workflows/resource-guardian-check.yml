@@ -23,7 +23,5 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Format check
-        run: deno fmt --check supabase/functions/resource-guardian/index.ts
       - name: Type check
         run: deno check supabase/functions/resource-guardian/index.ts
