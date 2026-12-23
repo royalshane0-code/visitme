@@ -409,8 +409,6 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
 
           <MemberPlacesManager userId={userId} onShowToast={onShowToast} />
 
-          <MemberPlacesManager userId={userId} onShowToast={onShowToast} />
-
           <section className="profile-v2-content">
             <nav className="profile-v2-tabs" role="tablist" aria-label="Profile sections">
               {(['Posts', 'About', 'Photos', 'Connections'] as ProfileTab[]).map((item) => (
