@@ -169,7 +169,7 @@ Deno.serve(async (req: Request) => {
       return respond(origin, { error: "This post is unavailable or you do not have permission to comment on it." }, 404);
     }
 
-    if (mode === "create" && visiblePost.author_id && visiblePost.author_id !== user.id) {
+    if (visiblePost.author_id && visiblePost.author_id !== user.id) {
       const [blockedByCaller, blockedByAuthor, restrictedByAuthor] = await Promise.all([
         admin.from("user_blocks").select("blocker_id").eq("blocker_id", user.id).eq("blocked_id", visiblePost.author_id).maybeSingle(),
         admin.from("user_blocks").select("blocker_id").eq("blocker_id", visiblePost.author_id).eq("blocked_id", user.id).maybeSingle(),
