@@ -40,7 +40,7 @@ async function readReferences(admin: AdminClient) {
     for (let offset = 0; ; offset += pageSize) {
       const { data, error } = await admin.from(table).select(columns).range(offset, offset + pageSize - 1);
       if (error) throw new Error(`${table} reference scan failed: ${error.message}`);
-      const rows = (data ?? []) as Array<Record<string, unknown>>;
+      const rows = (data ?? []) as unknown as Array<Record<string, unknown>>;
       for (const row of rows) consume(row);
       if (rows.length < pageSize) break;
     }
@@ -56,7 +56,7 @@ async function readReferences(admin: AdminClient) {
   return refs;
 }
 
-async function listAllObjects(admin: ReturnType<typeof createClient>, bucket: string) {
+async function listAllObjects(admin: AdminClient, bucket: string) {
   const found: Array<{ path: string; entry: ObjectEntry }> = [];
   const walk = async (prefix: string): Promise<void> => {
     for (let offset = 0; ; offset += PAGE_SIZE) {
