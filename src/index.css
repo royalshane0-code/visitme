@@ -1357,3 +1357,50 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .profile-screen > .profile-v2-heading > div:first-child h1 * {
   color: #000 !important;
 }
+
+/* My Profile cover alignment: let the cover start at the top of the profile card,
+   with the page title and actions layered over the image instead of above it. */
+.profile-screen {
+  position: relative;
+}
+.profile-screen > .profile-v2-heading {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin: 0;
+  pointer-events: none;
+}
+.profile-screen > .profile-v2-heading > div,
+.profile-screen > .profile-v2-heading .profile-v2-heading-actions,
+.profile-screen > .profile-v2-heading button {
+  pointer-events: auto;
+}
+.profile-screen > .profile-v2-heading .profile-v2-heading-actions {
+  margin-left: auto;
+}
+@media (max-width: 560px) {
+  .profile-screen > .profile-v2-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 10px;
+  }
+  .profile-screen > .profile-v2-heading .profile-v2-heading-actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 7px;
+  }
+  .profile-screen > .profile-v2-heading .profile-v2-heading-actions .button {
+    flex: 0 1 auto;
+    min-height: 34px;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+}
