@@ -1438,3 +1438,48 @@ button, a, input, select, textarea { touch-action: manipulation; }
     background-position: center top !important;
   }
 }
+
+
+/* My Profile cover refinement: reclaim the top gap, show more of the portrait, and use the standard heading treatment. */
+.profile-screen:has(.profile-v2-hero) { margin-top: -18px; }
+.profile-screen .profile-v2-cover {
+  height: 320px;
+  min-height: 320px;
+  background-position: center 42% !important;
+}
+.profile-v2-cover > .profile-v2-heading > div:first-child {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.profile-v2-cover > .profile-v2-heading > div:first-child h1,
+.profile-v2-cover > .profile-v2-heading > div:first-child h1 * {
+  margin: 0;
+  color: #fff !important;
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 2px 8px rgba(0,0,0,.42);
+}
+@media (max-width: 760px) {
+  .profile-screen:has(.profile-v2-hero) { margin-top: -12px; }
+  .profile-screen .profile-v2-cover {
+    height: 260px;
+    min-height: 260px;
+    background-position: center 42% !important;
+  }
+}
+@media (max-width: 560px) {
+  .profile-screen:has(.profile-v2-hero) { margin-top: -8px; }
+  .profile-screen .profile-v2-cover {
+    height: 220px;
+    min-height: 220px;
+    background-position: center 42% !important;
+  }
+  .profile-v2-cover > .profile-v2-heading > div:first-child h1 {
+    font-size: 19px;
+  }
+}
