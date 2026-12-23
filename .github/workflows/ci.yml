@@ -117,8 +117,32 @@ jobs:
                 throw new Error(`Guest Home did not render completely at ${viewport.name}: ${JSON.stringify({ ...metrics, pageErrors })}`);
               }
               if (metrics.document > metrics.viewport || metrics.body > metrics.viewport) {
-                throw new Error(`Horizontal overflow at ${viewport.name}: ${JSON.stringify(metrics)}`);
+                throw new Error(`Horizontal overflow at Home / ${viewport.name}: ${JSON.stringify(metrics)}`);
               }
+
+              const verifyRoute = async (label, selector, fileName) => {
+                const startedAt = Date.now();
+                await page.getByRole('button', { name: label, exact: true }).first().click();
+                await page.locator(selector).waitFor({ state: 'visible' });
+                const elapsedMs = Date.now() - startedAt;
+                const routeMetrics = await page.evaluate(() => ({
+                  viewport: window.innerWidth,
+                  document: document.documentElement.scrollWidth,
+                  body: document.body.scrollWidth,
+                }));
+                console.log(`Route shell ${label} / ${viewport.name}: ${JSON.stringify({ ...routeMetrics, elapsedMs, pageErrors })}`);
+                if (routeMetrics.document > routeMetrics.viewport || routeMetrics.body > routeMetrics.viewport) {
+                  throw new Error(`Horizontal overflow on ${label} / ${viewport.name}: ${JSON.stringify(routeMetrics)}`);
+                }
+                if (pageErrors.length) throw new Error(`Browser error on ${label} / ${viewport.name}: ${pageErrors.join('; ')}`);
+                await page.screenshot({ path: `artifacts/${fileName}-${viewport.name}.png`, fullPage: true });
+              };
+
+              await verifyRoute('People', '.people-directory', 'people');
+              await verifyRoute('Connections', '.empty-state', 'connections');
+              await verifyRoute('My Profile', '.profile-screen', 'profile');
+              await page.getByRole('button', { name: 'Home', exact: true }).first().click();
+              await page.locator('.home-community-view').waitFor({ state: 'visible' });
               await page.close();
             }
           } finally {
