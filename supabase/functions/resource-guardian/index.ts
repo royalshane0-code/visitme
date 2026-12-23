@@ -4,7 +4,8 @@ const BUCKETS = ["avatars", "profile-covers", "post-media", "group-media", "mess
 const GRACE_DAYS = 7;
 const ABANDONED_UPLOAD_HOURS = 24;
 const PAGE_SIZE = 100;
-const MAX_OBJECTS_PER_BUCKET = 20_000;\ntype AdminClient = SupabaseClient<any, "public", "public", any, any>;
+const MAX_OBJECTS_PER_BUCKET = 20_000;
+type AdminClient = SupabaseClient<any, "public", "public", any, any>;
 
 type ObjectEntry = {
   name: string;
