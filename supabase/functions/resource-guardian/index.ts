@@ -1,10 +1,10 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 const BUCKETS = ["avatars", "profile-covers", "post-media", "group-media", "message-attachments"];
 const GRACE_DAYS = 7;
 const ABANDONED_UPLOAD_HOURS = 24;
 const PAGE_SIZE = 100;
-const MAX_OBJECTS_PER_BUCKET = 20_000;
+const MAX_OBJECTS_PER_BUCKET = 20_000;\ntype AdminClient = SupabaseClient<any, "public", "public", any, any>;
 
 type ObjectEntry = {
   name: string;
@@ -32,7 +32,7 @@ function addPath(set: Set<string>, value: unknown) {
   if (typeof value === "string" && value.trim()) set.add(value.replace(/^\/+/, ""));
 }
 
-async function readReferences(admin: ReturnType<typeof createClient>) {
+async function readReferences(admin: AdminClient) {
   const refs = new Set<string>();
   const readTable = async (table: string, columns: string, consume: (row: Record<string, unknown>) => void) => {
     const pageSize = 1000;
