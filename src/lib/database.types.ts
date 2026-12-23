@@ -1005,6 +1005,18 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      get_visitme_admin_audit: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          actor_id: string | null
+          target_user_id: string | null
+          action: string
+          reason: string
+          details: Json
+          created_at: string
+        }[]
+      }
       get_comment_moderation_count: {
         Args: { _actor_id: string; _since: string }
         Returns: number
