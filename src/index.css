@@ -1505,3 +1505,25 @@ button, a, input, select, textarea { touch-action: manipulation; }
     background-position: center top !important;
   }
 }
+
+
+/* My Profile cover: add 30% more vertical canvas while keeping the photo top-aligned. */
+.profile-screen .profile-v2-cover {
+  height: 468px;
+  min-height: 468px;
+  background-position: center top !important;
+}
+@media (max-width: 760px) {
+  .profile-screen .profile-v2-cover {
+    height: 390px;
+    min-height: 390px;
+    background-position: center top !important;
+  }
+}
+@media (max-width: 560px) {
+  .profile-screen .profile-v2-cover {
+    height: 325px;
+    min-height: 325px;
+    background-position: center top !important;
+  }
+}
