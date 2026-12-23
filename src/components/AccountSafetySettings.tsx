@@ -154,6 +154,7 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
       setError('Enter an administrative reason of at least 8 characters.');
       return;
     }
+    if (action === 'suspend' && !window.confirm('Suspend this member account for the selected duration?')) return;
     if (action === 'delete' && !window.confirm('Permanently delete this member account? Their published content will remain anonymously.')) return;
     setAdminBusy(member.id + ':' + action);
     setError('');
