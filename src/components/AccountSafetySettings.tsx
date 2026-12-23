@@ -25,7 +25,7 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
   const [adminBusy, setAdminBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const client = requireSupabase() as any;
+    const client = requireSupabase();
     setLoading(true);
     setError('');
     try {
@@ -60,7 +60,7 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
   const searchMembers = async () => {
     const term = query.trim();
     if (term.length < 2) { setMembers([]); return; }
-    const client = requireSupabase() as any;
+    const client = requireSupabase();
     setBusy('search');
     setError('');
     try {
@@ -84,7 +84,7 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
   const apply = async (member: Member, type: ControlType) => {
     const key = member.id + ':' + type;
     if (busy) return;
-    const client = requireSupabase() as any;
+    const client = requireSupabase();
     setBusy(key);
     setError('');
     try {
@@ -107,7 +107,7 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
   const remove = async (entry: ActiveControl) => {
     const key = entry.targetId + ':' + entry.type;
     if (busy) return;
-    const client = requireSupabase() as any;
+    const client = requireSupabase();
     setBusy(key);
     setError('');
     try {
