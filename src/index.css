@@ -1334,3 +1334,18 @@ button, a, input, select, textarea { touch-action: manipulation; }
   outline: 3px solid rgba(0, 187, 208, .45);
   outline-offset: 2px;
 }
+
+/* My Profile title only — match the app's warm brown backdrop and reduce title scale by 50%. */
+.profile-screen > .profile-v2-heading > div:first-child {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border: 1px solid rgba(139,91,52,.18);
+  border-radius: 12px;
+  background: linear-gradient(110deg, rgba(139,91,52,.60), rgba(177,125,76,.56));
+}
+.profile-screen > .profile-v2-heading > div:first-child h1 {
+  margin: 0;
+  font-size: clamp(15px, 1.6vw, 24px);
+  line-height: 1.2;
+}
