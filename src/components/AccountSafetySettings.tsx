@@ -6,6 +6,7 @@ import './AccountSafetySettings.css';
 type ControlType = 'block' | 'mute' | 'restrict';
 type Member = { id: string; display_name: string; username: string | null };
 type ActiveControl = { targetId: string; type: ControlType; member: Member | null };
+type AdminMember = Member & { email: string | null };
 
 export function AccountSafetySettings({ userId }: { userId: string }) {
   const [query, setQuery] = useState('');
@@ -16,12 +17,20 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
   const [error, setError] = useState('');
   const [deletionPhrase, setDeletionPhrase] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminSearch, setAdminSearch] = useState('');
+  const [adminMembers, setAdminMembers] = useState<AdminMember[]>([]);
+  const [adminReason, setAdminReason] = useState('');
+  const [adminDuration, setAdminDuration] = useState('720h');
+  const [adminBusy, setAdminBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const client = requireSupabase() as any;
     setLoading(true);
     setError('');
     try {
+      const { data: adminStatus, error: adminStatusError } = await client.rpc('is_visitme_admin');
+      if (!adminStatusError) setIsAdmin(adminStatus === true);
       const [{ data: blocks, error: blockError }, { data: controls, error: controlError }] = await Promise.all([
         client.from('user_blocks').select('blocked_id, target_display_name, target_username').eq('blocker_id', userId),
         client.from('user_account_controls').select('target_id, control_type, target_display_name, target_username').eq('owner_id', userId),
@@ -114,6 +123,48 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
     }
   };
 
+  const searchAdminMembers = async () => {
+    if (!isAdmin || adminSearch.trim().length < 2 || adminBusy) return;
+    setAdminBusy('search');
+    setError('');
+    try {
+      const { data, error: invokeError } = await requireSupabase().functions.invoke('manage-accounts', {
+        body: { action: 'list-users', query: adminSearch.trim() },
+      });
+      if (invokeError) throw invokeError;
+      if (!Array.isArray(data?.users)) throw new Error(data?.error || 'Member search failed.');
+      setAdminMembers(data.users as AdminMember[]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Member search failed.');
+    } finally {
+      setAdminBusy(null);
+    }
+  };
+
+  const runAdminAction = async (member: AdminMember, action: 'suspend' | 'delete') => {
+    if (!isAdmin || adminBusy || adminReason.trim().length < 8) {
+      setError('Enter an administrative reason of at least 8 characters.');
+      return;
+    }
+    if (action === 'delete' && !window.confirm('Permanently delete this member account? Their published content will remain anonymously.')) return;
+    setAdminBusy(member.id + ':' + action);
+    setError('');
+    try {
+      const { data, error: invokeError } = await requireSupabase().functions.invoke('manage-accounts', {
+        body: { action, target_user_id: member.id, reason: adminReason.trim(), duration: adminDuration },
+      });
+      if (invokeError) throw invokeError;
+      if (!data?.success) throw new Error(data?.error || 'The administrator action failed.');
+      setAdminMembers((current) => action === 'delete' ? current.filter((item) => item.id !== member.id) : current);
+      setAdminReason('');
+      setError('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The administrator action failed.');
+    } finally {
+      setAdminBusy(null);
+    }
+  };
+
   const deleteAccount = async () => {
     if (deletionPhrase !== 'DELETE MY ACCOUNT' || deleting) return;
     if (!window.confirm('Permanently delete your VISITME account? Your profile and sign-in will be removed. Your published posts, comments and shared conversation history will remain anonymously.')) return;
@@ -152,6 +203,19 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
       {members.length > 0 && <div className="account-safety-results"><h3>Search results</h3>{members.map((member) => <article key={member.id}><div><strong>{member.display_name || 'VISITME member'}</strong><small>{member.username ? '@' + member.username : 'Member'}</small></div><div className="account-safety-actions">{(['mute', 'restrict', 'block'] as ControlType[]).map((type) => <button key={type} type="button" disabled={Boolean(busy) || existing.has(member.id + ':' + type)} onClick={() => void apply(member, type)}>{iconFor(type)} {existing.has(member.id + ':' + type) ? labelFor(type) : type[0].toUpperCase() + type.slice(1)}</button>)}</div></article>)}</div>}
       <div className="account-safety-current"><h3>Your active controls</h3>{loading ? <p>Loading safety settings…</p> : active.length ? active.map((entry) => <article key={entry.targetId + ':' + entry.type}><div><strong>{entry.member?.display_name || 'VISITME member'}</strong><small>{entry.member?.username ? '@' + entry.member.username : 'Member'} · {labelFor(entry.type)}</small></div><button type="button" className="account-safety-remove" disabled={Boolean(busy)} onClick={() => void remove(entry)} aria-label={'Remove ' + entry.type + ' for ' + (entry.member?.display_name || 'member')}><X size={16} /> Remove</button></article>) : <p>You have not muted, restricted or blocked anyone.</p>}</div>
       <p className="account-safety-note"><strong>Block:</strong> hides each other's profiles and prevents new connections or messages. <strong>Mute:</strong> hides their posts from your feed. <strong>Restrict:</strong> prevents them from commenting on your posts or messaging you. These controls do not delete anyone's content.</p>
+      {isAdmin && <section className="account-safety-admin" aria-labelledby="account-safety-admin-title">
+        <div><span>ADMINISTRATOR TOOLS</span><h3 id="account-safety-admin-title">Member moderation</h3><p>Search member accounts, suspend harmful accounts or permanently remove accounts when necessary. Every action requires a reason and is audited.</p></div>
+        <form className="account-safety-search" onSubmit={(event) => { event.preventDefault(); void searchAdminMembers(); }}>
+          <label htmlFor="account-safety-admin-search">Search members by name, username or email</label>
+          <div><Search size={17} /><input id="account-safety-admin-search" value={adminSearch} onChange={(event) => setAdminSearch(event.target.value)} placeholder="Name, username or email" /><button type="submit" disabled={adminBusy === 'search' || adminSearch.trim().length < 2}>{adminBusy === 'search' ? 'Searching…' : 'Search'}</button></div>
+        </form>
+        {adminMembers.length > 0 && <div className="account-safety-admin-results">{adminMembers.map((member) => <article key={member.id}>
+          <div><strong>{member.display_name || 'VISITME member'}</strong><small>{member.email || member.username || member.id}</small></div>
+          <div className="account-safety-admin-actions"><button type="button" disabled={Boolean(adminBusy)} onClick={() => void runAdminAction(member, 'suspend')}>Suspend</button><button type="button" disabled={Boolean(adminBusy)} onClick={() => void runAdminAction(member, 'delete')}>Delete account</button></div>
+        </article>)}</div>}
+        <label className="account-safety-admin-reason">Reason for this action<textarea value={adminReason} onChange={(event) => setAdminReason(event.target.value)} minLength={8} maxLength={1000} rows={2} placeholder="Record the reason for the moderation decision…" /></label>
+        <label className="account-safety-admin-duration">Suspension duration<select value={adminDuration} onChange={(event) => setAdminDuration(event.target.value)}><option value="24h">24 hours</option><option value="168h">7 days</option><option value="720h">30 days</option><option value="876000h">Permanent (100 years)</option></select></label>
+      </section>}
       <section className="account-safety-delete" aria-labelledby="account-safety-delete-title">
         <div><h3 id="account-safety-delete-title">Permanently delete my account</h3>
           <p>This removes your sign-in and private profile information, including your profile and cover photos. Your published posts, comments and shared conversation history remain under “Former VISITME Member”.</p>
