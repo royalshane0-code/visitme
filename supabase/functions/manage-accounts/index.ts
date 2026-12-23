@@ -105,6 +105,32 @@ Deno.serve(async (req: Request) => {
     const { data: isAdmin, error: roleError } = await userClient.rpc("is_visitme_admin");
     if (roleError || isAdmin !== true) return respond(origin, { error: "Administrator access is required." }, 403);
 
+    if (action === "list-users") {
+      const rawQuery = typeof payload?.query === "string" ? payload.query.trim() : "";
+      if (rawQuery.length < 2) return respond(origin, { error: "Enter at least two characters to search members." }, 400);
+      const term = rawQuery.replace(/[,%()]/g, " ").trim();
+      const [profileMatches, authUsers] = await Promise.all([
+        admin.from("profiles").select("id, display_name, username").or(`display_name.ilike.%${term}%,username.ilike.%${term}%`).limit(20),
+        admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+      ]);
+      if (profileMatches.error || authUsers.error) return respond(origin, { error: "Member records could not be searched." }, 503);
+      const emailMatches = authUsers.data.users.filter((item) => item.email?.toLowerCase().includes(rawQuery.toLowerCase()));
+      const ids = [...new Set([...(profileMatches.data ?? []).map((item) => item.id), ...emailMatches.map((item) => item.id)])].slice(0, 20);
+      const profiles = ids.length
+        ? await admin.from("profiles").select("id, display_name, username").in("id", ids)
+        : { data: [], error: null };
+      if (profiles.error) return respond(origin, { error: "Member profiles could not be loaded." }, 503);
+      const profileById = new Map((profiles.data ?? []).map((item) => [item.id, item]));
+      const emailById = new Map(authUsers.data.users.map((item) => [item.id, item.email ?? null]));
+      const results = ids.map((id) => ({
+        id,
+        email: emailById.get(id) ?? null,
+        display_name: profileById.get(id)?.display_name ?? "VISITME member",
+        username: profileById.get(id)?.username ?? null,
+      }));
+      return respond(origin, { users: results });
+    }
+
     const targetUserId = typeof payload?.target_user_id === "string" ? payload.target_user_id : "";
     const reason = typeof payload?.reason === "string" ? payload.reason.trim() : "";
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId)) {
@@ -120,27 +146,37 @@ Deno.serve(async (req: Request) => {
       const duration = payload?.duration === "24h" || payload?.duration === "168h" || payload?.duration === "720h" || payload?.duration === "876000h"
         ? payload.duration
         : "720h";
-      const { error: suspendError } = await admin.auth.admin.updateUserById(targetUserId, { ban_duration: duration });
-      if (suspendError) return respond(origin, { error: "The account could not be suspended." }, 500);
-      const { error: auditError } = await admin.rpc("record_visitme_admin_audit", {
+      const { error: initialAuditError } = await admin.rpc("record_visitme_admin_audit", {
         _actor_id: actor.id, _target_user_id: targetUserId, _action: "suspend", _reason: reason,
-        _details: { duration },
+        _details: { duration, phase: "requested" },
       });
-      if (auditError) return respond(origin, { error: "The account was suspended, but its audit record needs attention. Contact support." }, 503);
-      return respond(origin, { success: true, message: "The account has been suspended and the action recorded." });
+      if (initialAuditError) return respond(origin, { error: "The moderation audit service is unavailable. No action was taken." }, 503);
+      const { error: suspendError } = await admin.auth.admin.updateUserById(targetUserId, { ban_duration: duration });
+      if (suspendError) return respond(origin, { error: "The suspension failed. The attempted action remains in the audit log." }, 500);
+      const { error: completionAuditError } = await admin.rpc("record_visitme_admin_audit", {
+        _actor_id: actor.id, _target_user_id: targetUserId, _action: "suspend", _reason: reason,
+        _details: { duration, phase: "completed" },
+      });
+      if (completionAuditError) return respond(origin, { error: "The account was suspended. Its initial audit entry was saved, but the completion entry needs attention." }, 503);
+      return respond(origin, { success: true, message: "The account has been suspended and both audit entries recorded." });
     }
 
     if (action === "delete") {
       if (targetUserId === actor.id) return respond(origin, { error: "Use the personal account deletion flow to delete your own account." }, 400);
+      const { error: initialAuditError } = await admin.rpc("record_visitme_admin_audit", {
+        _actor_id: actor.id, _target_user_id: targetUserId, _action: "delete", _reason: reason,
+        _details: { phase: "requested" },
+      });
+      if (initialAuditError) return respond(origin, { error: "The moderation audit service is unavailable. No action was taken." }, 503);
       await removePersonalImages(admin, targetUserId);
       const { error: deleteError } = await admin.auth.admin.deleteUser(targetUserId);
-      if (deleteError) return respond(origin, { error: "The member account could not be deleted." }, 500);
-      const { error: auditError } = await admin.rpc("record_visitme_admin_audit", {
+      if (deleteError) return respond(origin, { error: "The deletion failed. The attempted action remains in the audit log." }, 500);
+      const { error: completionAuditError } = await admin.rpc("record_visitme_admin_audit", {
         _actor_id: actor.id, _target_user_id: targetUserId, _action: "delete", _reason: reason,
-        _details: { completed: true },
+        _details: { phase: "completed" },
       });
-      if (auditError) return respond(origin, { error: "The account was deleted, but its audit record needs attention. Contact support." }, 503);
-      return respond(origin, { success: true, message: "The account was deleted and the action recorded." });
+      if (completionAuditError) return respond(origin, { error: "The account was deleted. Its initial audit entry was saved, but the completion entry needs attention." }, 503);
+      return respond(origin, { success: true, message: "The account was deleted and both audit entries recorded." });
     }
 
     return respond(origin, { error: "Choose a supported account action." }, 400);
