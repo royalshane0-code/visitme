@@ -349,6 +349,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
         <label className="sr-only" htmlFor="feed-post-body">Write a post</label>
         <textarea
           id="feed-post-body"
+          spellCheck={true}
           value={body}
           onChange={(event) => setBody(event.target.value)}
           placeholder={user ? "What's on your mind? Write a thought or share a moment…" : 'Sign in to share a post…'}
@@ -420,7 +421,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                 <div className="feed-post-context"><span className="feed-category-label">{post.category || 'Community'}</span></div>
                 {editingPostId === post.id ? (
                   <form className="feed-edit-form" onSubmit={(event) => void handleSaveEdit(event, post.id)}>
-                    <textarea value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={5000} rows={4} />
+                    <textarea spellCheck={true} value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={5000} rows={4} />
                     <div><select value={editVisibility} onChange={(event) => setEditVisibility(event.target.value as 'public' | 'connections')} disabled={savingEdit}><option value="public">Everyone</option><option value="connections">My connections</option></select><button className="button button-primary" type="submit" disabled={savingEdit || !editDraft.trim()}>{savingEdit ? 'Checking…' : 'Save edit'}</button><button className="button button-outline" type="button" onClick={() => setEditingPostId(null)} disabled={savingEdit}>Cancel</button></div>
                   </form>
                 ) : <div className="feed-post-body"><FormattedPostBody body={post.body} /></div>}
@@ -453,7 +454,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                       {activeReplyTo === comment.id && (
                         <form className="feed-comment-form feed-reply-form" onSubmit={(event) => void handleAddComment(event, post.id, comment.id)}>
                           <label className="sr-only" htmlFor={'reply-' + comment.id}>Write a reply</label>
-                          <input id={'reply-' + comment.id} value={replyDrafts[comment.id] ?? ''} onChange={(event) => setReplyDrafts((current) => ({ ...current, [comment.id]: event.target.value }))} placeholder="Write a reply…" maxLength={5000} disabled={!user || commentingOn === post.id} />
+                          <input id={'reply-' + comment.id} spellCheck={true} value={replyDrafts[comment.id] ?? ''} onChange={(event) => setReplyDrafts((current) => ({ ...current, [comment.id]: event.target.value }))} placeholder="Write a reply…" maxLength={5000} disabled={!user || commentingOn === post.id} />
                           <button className="icon-button" type="submit" aria-label="Send reply" disabled={!user || commentingOn === post.id || !(replyDrafts[comment.id] ?? '').trim()}><Send size={17} /></button>
                         </form>
                       )}
@@ -463,6 +464,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                     <label className="sr-only" htmlFor={`comment-${post.id}`}>Write a comment</label>
                     <input
                       id={`comment-${post.id}`}
+                      spellCheck={true}
                       value={commentDrafts[post.id] ?? ''}
                       onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))}
                       placeholder={user ? 'Write a thoughtful comment…' : 'Sign in to comment'}
