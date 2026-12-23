@@ -158,8 +158,15 @@ Deno.serve(async (req: Request) => {
         _details: { duration, phase: "requested" },
       });
       if (initialAuditError) return respond(origin, { error: "The moderation audit service is unavailable. No action was taken." }, 503);
+      const { error: databaseSuspensionError } = await admin.rpc("set_visitme_suspension", {
+        _target_user_id: targetUserId,
+        _duration: duration,
+        _actor_id: actor.id,
+        _reason: reason,
+      });
+      if (databaseSuspensionError) return respond(origin, { error: "The account suspension could not be enforced across the app. No Auth ban was applied." }, 503);
       const { error: suspendError } = await admin.auth.admin.updateUserById(targetUserId, { ban_duration: duration });
-      if (suspendError) return respond(origin, { error: "The suspension failed. The attempted action remains in the audit log." }, 500);
+      if (suspendError) return respond(origin, { error: "The account is blocked from app data immediately. The Auth sign-in ban needs administrator attention." }, 500);
       const { error: completionAuditError } = await admin.rpc("record_visitme_admin_audit", {
         _actor_id: actor.id, _target_user_id: targetUserId, _action: "suspend", _reason: reason,
         _details: { duration, phase: "completed" },
