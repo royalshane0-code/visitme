@@ -112,6 +112,10 @@ Deno.serve(async (req: Request) => {
     }
     if (reason.length < 8 || reason.length > 1000) return respond(origin, { error: "Provide an administrative reason of at least 8 characters." }, 400);
 
+    const { data: targetIsAdmin, error: targetRoleError } = await admin.rpc("is_visitme_admin_target", { _target_user_id: targetUserId });
+    if (targetRoleError) return respond(origin, { error: "The target account role could not be verified. No action was taken." }, 503);
+    if (targetIsAdmin === true) return respond(origin, { error: "Administrator accounts are protected from suspension or deletion through this tool." }, 403);
+
     if (action === "suspend") {
       const duration = payload?.duration === "24h" || payload?.duration === "168h" || payload?.duration === "720h" || payload?.duration === "876000h"
         ? payload.duration
