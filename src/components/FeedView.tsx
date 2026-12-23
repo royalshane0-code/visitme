@@ -314,7 +314,13 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       if (parentCommentId) setReplyDrafts((current) => ({ ...current, [parentCommentId]: '' }));
       else setCommentDrafts((current) => ({ ...current, [postId]: '' }));
       setActiveReplyTo(null);
-      setComments((current) => [...current, result as FeedComment]);
+      try {
+        const latestComments = await getPostComments([postId]);
+        setComments((current) => [...current.filter((comment) => comment.post_id !== postId), ...latestComments]);
+      } catch (refreshError) {
+        console.warn('VISITME could not refresh the new comment profile photo:', refreshError);
+        setComments((current) => [...current, result as FeedComment]);
+      }
       if (result.moderation_status === 'review') {
         onShowToast('Your comment is private while it awaits review.');
       } else {
