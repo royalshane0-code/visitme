@@ -538,6 +538,13 @@ export async function getMyProfileInterests(profileId: string): Promise<string[]
 export async function saveMyProfileInterests(profileId: string, names: string[]): Promise<string[]> {
   const client = requireSupabase();
   const cleanNames = [...new Set(names.map((name) => name.trim()).filter(Boolean))].slice(0, 12);
+  if (!cleanNames.length) {
+    const { error: deleteError } = await client.from('profile_interests')
+      .delete()
+      .eq('profile_id', profileId);
+    if (deleteError) throw deleteError;
+    return [];
+  }
   const { data: available, error: lookupError } = await client.from('interests')
     .select('id,name')
     .in('name', cleanNames);
@@ -640,7 +647,8 @@ export async function getDiscoveryItems(category: DiscoveryCategory = 'All disco
 
 export async function getMyMemberPlaces(userId: string) {
   const { data, error } = await requireSupabase().from('member_places')
-    .select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    .select('id,user_id,place_name,location_label,kind,category,description,visibility,created_at,updated_at')
+    .eq('user_id', userId).order('created_at', { ascending: false });
   if (error) throw error;
   return data ?? [];
 }
