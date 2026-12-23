@@ -7,6 +7,7 @@ type ControlType = 'block' | 'mute' | 'restrict';
 type Member = { id: string; display_name: string; username: string | null };
 type ActiveControl = { targetId: string; type: ControlType; member: Member | null };
 type AdminMember = Member & { email: string | null };
+type AuditEntry = { id: string; actor_id: string | null; target_user_id: string | null; action: string; reason: string; details: Record<string, unknown>; created_at: string };
 
 export function AccountSafetySettings({ userId }: { userId: string }) {
   const [query, setQuery] = useState('');
@@ -23,6 +24,7 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
   const [adminReason, setAdminReason] = useState('');
   const [adminDuration, setAdminDuration] = useState('720h');
   const [adminBusy, setAdminBusy] = useState<string | null>(null);
+  const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([]);
 
   const load = useCallback(async () => {
     const client = requireSupabase();
@@ -30,7 +32,15 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
     setError('');
     try {
       const { data: adminStatus, error: adminStatusError } = await client.rpc('is_visitme_admin');
-      if (!adminStatusError) setIsAdmin(adminStatus === true);
+      if (!adminStatusError) {
+        setIsAdmin(adminStatus === true);
+        if (adminStatus === true) {
+          const { data: auditData, error: auditError } = await client.rpc('get_visitme_admin_audit');
+          if (!auditError) setAuditEntries((auditData ?? []) as AuditEntry[]);
+        } else {
+          setAuditEntries([]);
+        }
+      }
       const [{ data: blocks, error: blockError }, { data: controls, error: controlError }] = await Promise.all([
         client.from('user_blocks').select('blocked_id, target_display_name, target_username').eq('blocker_id', userId),
         client.from('user_account_controls').select('target_id, control_type, target_display_name, target_username').eq('owner_id', userId),
@@ -213,6 +223,9 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
         </article>)}</div>}
         <label className="account-safety-admin-reason">Reason for this action<textarea value={adminReason} onChange={(event) => setAdminReason(event.target.value)} minLength={8} maxLength={1000} rows={2} placeholder="Record the reason for the moderation decision…" /></label>
         <label className="account-safety-admin-duration">Suspension duration<select value={adminDuration} onChange={(event) => setAdminDuration(event.target.value)}><option value="24h">24 hours</option><option value="168h">7 days</option><option value="720h">30 days</option><option value="876000h">Permanent (100 years)</option></select></label>
+        <div className="account-safety-audit"><div><h4>Recent administrator audit log</h4><button type="button" disabled={Boolean(adminBusy)} onClick={() => void load()}>Refresh</button></div>
+          {auditEntries.length ? auditEntries.map((entry) => <article key={entry.id}><div><strong>{entry.action.toUpperCase()} · {entry.details?.phase === 'completed' ? 'Completed' : 'Requested'}</strong><small>Target: {entry.target_user_id ? entry.target_user_id.slice(0, 8) : 'Unknown'} · {new Date(entry.created_at).toLocaleString()}</small><p>{entry.reason}</p></div></article>) : <p>No administrator actions have been recorded yet.</p>}
+        </div>
       </section>}
       <section className="account-safety-delete" aria-labelledby="account-safety-delete-title">
         <div><h3 id="account-safety-delete-title">Permanently delete my account</h3>
