@@ -1357,3 +1357,62 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .profile-screen > .profile-v2-heading > div:first-child h1 * {
   color: #000 !important;
 }
+
+
+/* My Profile: let the cover image own the full hero top edge; place controls over it. */
+.profile-screen:has(.profile-v2-hero) { gap: 22px; }
+.profile-v2-cover { min-height: 230px; }
+.profile-v2-cover > .profile-v2-heading {
+  position: absolute;
+  z-index: 3;
+  inset: 16px 18px auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  pointer-events: none;
+}
+.profile-v2-cover > .profile-v2-heading > div,
+.profile-v2-cover > .profile-v2-heading .profile-v2-heading-actions,
+.profile-v2-cover > .profile-v2-heading button { pointer-events: auto; }
+.profile-v2-cover > .profile-v2-heading .profile-v2-heading-actions {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+.profile-v2-cover > .profile-v2-heading > div:first-child {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border: 1px solid rgba(0,0,0,.10);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(0,0,0,.08);
+}
+.profile-v2-cover > .profile-v2-heading > div:first-child h1,
+.profile-v2-cover > .profile-v2-heading > div:first-child h1 * {
+  margin: 0;
+  color: #000 !important;
+  font-size: clamp(15px, 1.6vw, 24px);
+  line-height: 1.2;
+}
+@media (max-width: 560px) {
+  .profile-v2-cover { min-height: 185px; }
+  .profile-v2-cover > .profile-v2-heading {
+    inset: 10px 10px auto;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .profile-v2-cover > .profile-v2-heading > div:first-child { padding: 6px 9px; }
+  .profile-v2-cover > .profile-v2-heading .profile-v2-heading-actions {
+    width: auto;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .profile-v2-cover > .profile-v2-heading .profile-v2-heading-actions .button {
+    flex: 0 1 auto;
+    min-height: 34px;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+}
