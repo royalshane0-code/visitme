@@ -16,7 +16,7 @@ Resource Guardian is a backend-only storage hygiene service. It does not change 
 ## Deployment order
 
 1. Export and review the complete current remote Supabase schema/migration history before applying the new migration. The existing Supabase README explicitly warns that the current remote foundation is not fully represented in this repository.
-2. Apply `supabase/migrations/20261223040000_resource_guardian_ledger.sql`.
+2. Apply `supabase/migrations/20261223121836_resource_guardian_ledger.sql`.
 3. Deploy `supabase/functions/resource-guardian/index.ts` with JWT verification disabled; the function enforces its own high-entropy `x-resource-guardian-token` secret and uses the server-side service role key.
 4. Set Edge Function secrets:
    - `RESOURCE_GUARDIAN_CRON_SECRET` — high-entropy random secret.
