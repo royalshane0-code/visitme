@@ -324,7 +324,8 @@ export async function uploadProfileImage(userId: string, file: File, kind: 'avat
   const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const path = `${userId}/${crypto.randomUUID()}.${extension}`;
   const { error: uploadError } = await client.storage.from(bucket).upload(path, file, {
-    cacheControl: '3600',
+    // Profile image paths are unique and immutable; long CDN/browser caching avoids repeat downloads.
+    cacheControl: '31536000',
     upsert: false,
     contentType: file.type,
   });
