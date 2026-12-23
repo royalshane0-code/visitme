@@ -453,10 +453,6 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRe
   );
 }
 
-function EmptyState({ icon, title, description, actionLabel, onAction }: { icon: React.ReactNode; title: string; description: string; actionLabel?: string; onAction?: () => void }) {
-  return <div className="empty-state"><div className="empty-icon">{icon}</div><h2>{title}</h2><p>{description}</p>{actionLabel && onAction && <button className="button button-outline" type="button" onClick={onAction}>{actionLabel} <ArrowRight size={16} /></button>}</div>;
-}
-
 export default App;
 
 
