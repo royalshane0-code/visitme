@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { MemberPlacesManager } from '@/components/MemberPlacesManager';
+import { AccountSafetySettings } from '@/components/AccountSafetySettings';
 import {
   Camera, Check, Globe2, Heart, Image, LockKeyhole, MapPin, MessageCircle,
   Pencil, Plus, RefreshCw, ShieldCheck, Trash2, UserRound, Users, X,
@@ -433,6 +434,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
           )}
 
           <MemberPlacesManager userId={userId} onShowToast={onShowToast} />
+          {userId && <AccountSafetySettings userId={userId} />}
 
           <section className="profile-v2-content">
             <nav className="profile-v2-tabs" role="tablist" aria-label="Profile sections">

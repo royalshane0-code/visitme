@@ -16,7 +16,7 @@ export type Database = {
     Tables: {
       comments: {
         Row: {
-          author_id: string
+          author_id: string | null
           body: string
           created_at: string
           id: string
@@ -34,7 +34,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          author_id: string
+          author_id: string | null
           body: string
           created_at?: string
           id?: string
@@ -99,7 +99,7 @@ export type Database = {
           description: string
           id: string
           name: string
-          owner_id: string
+          owner_id: string | null
           updated_at: string
           visibility: string
         }
@@ -111,7 +111,7 @@ export type Database = {
           description?: string
           id?: string
           name: string
-          owner_id: string
+          owner_id: string | null
           updated_at?: string
           visibility?: string
         }
@@ -219,7 +219,7 @@ export type Database = {
       conversations: {
         Row: {
           created_at: string
-          created_by: string
+          created_by: string | null
           id: string
           is_group: boolean
           title: string | null
@@ -228,7 +228,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
-          created_by: string
+          created_by: string | null
           id?: string
           is_group?: boolean
           title?: string | null
@@ -384,7 +384,7 @@ export type Database = {
           deleted_at: string | null
           edited_at: string | null
           id: string
-          sender_id: string
+          sender_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -395,7 +395,7 @@ export type Database = {
           deleted_at?: string | null
           edited_at?: string | null
           id?: string
-          sender_id: string
+          sender_id: string | null
         }
         Update: {
           attachment_path?: string | null
@@ -568,7 +568,7 @@ export type Database = {
           object_path: string
           post_id: string
           sort_order: number
-          uploader_id: string
+          uploader_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -580,7 +580,7 @@ export type Database = {
           object_path: string
           post_id: string
           sort_order?: number
-          uploader_id: string
+          uploader_id: string | null
         }
         Update: {
           alt_text?: string | null
@@ -649,7 +649,7 @@ export type Database = {
       }
       posts: {
         Row: {
-          author_id: string
+          author_id: string | null
           body: string
           category: string
           client_request_id: string | null
@@ -670,7 +670,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          author_id: string
+          author_id: string | null
           body?: string
           category?: string
           client_request_id?: string | null
@@ -822,7 +822,7 @@ export type Database = {
           post_id: string | null
           reason: string
           reported_user_id: string | null
-          reporter_id: string
+          reporter_id: string | null
           status: string
         }
         ComputedFields: never
@@ -834,7 +834,7 @@ export type Database = {
           post_id?: string | null
           reason: string
           reported_user_id?: string | null
-          reporter_id: string
+          reporter_id: string | null
           status?: string
         }
         Update: {
@@ -913,22 +913,71 @@ export type Database = {
           },
         ]
       }
+      user_account_controls: {
+        Row: {
+          control_type: 'mute' | 'restrict'
+          created_at: string
+          owner_id: string
+          target_display_name: string | null
+          target_id: string
+          target_username: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          control_type: 'mute' | 'restrict'
+          created_at?: string
+          owner_id: string
+          target_display_name?: string | null
+          target_id: string
+          target_username?: string | null
+        }
+        Update: {
+          control_type?: string
+          created_at?: string
+          owner_id?: string
+          target_display_name?: string | null
+          target_id?: string
+          target_username?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_account_controls_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_account_controls_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_blocks: {
         Row: {
           blocked_id: string
           blocker_id: string
           created_at: string
+          target_display_name: string | null
+          target_username: string | null
         }
         ComputedFields: never
         Insert: {
           blocked_id: string
           blocker_id: string
           created_at?: string
+          target_display_name?: string | null
+          target_username?: string | null
         }
         Update: {
           blocked_id?: string
           blocker_id?: string
           created_at?: string
+          target_display_name?: string | null
+          target_username?: string | null
         }
         Relationships: [
           {
@@ -952,6 +1001,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      is_visitme_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      get_visitme_admin_audit: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          actor_id: string | null
+          target_user_id: string | null
+          action: string
+          reason: string
+          details: Json
+          created_at: string
+        }[]
+      }
       get_comment_moderation_count: {
         Args: { _actor_id: string; _since: string }
         Returns: number

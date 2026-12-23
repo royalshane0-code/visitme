@@ -142,6 +142,11 @@ Deno.serve(async (req: Request) => {
       return respond(origin, { error: "Your session could not be verified. Please sign in again." }, 401);
     }
 
+    const { data: activeProfile, error: activeProfileError } = await userClient
+      .from("profiles").select("id").eq("id", user.id).maybeSingle();
+    if (activeProfileError) return respond(origin, { error: "Your account status could not be verified. Please retry." }, 503);
+    if (!activeProfile) return respond(origin, { error: "This account is suspended or no longer active." }, 403);
+
     const payload = await req.json();
     const mode = payload?.mode === "edit" ? "edit" : "create";
     const postId = typeof payload?.post_id === "string" ? payload.post_id : "";
@@ -162,11 +167,25 @@ Deno.serve(async (req: Request) => {
     // Verify the caller can see the target post using their own RLS context.
     const { data: visiblePost, error: postError } = await userClient
       .from("posts")
-      .select("id")
+      .select("id, author_id")
       .eq("id", postId)
       .maybeSingle();
     if (postError || !visiblePost) {
       return respond(origin, { error: "This post is unavailable or you do not have permission to comment on it." }, 404);
+    }
+
+    if (visiblePost.author_id && visiblePost.author_id !== user.id) {
+      const [blockedByCaller, blockedByAuthor, restrictedByAuthor] = await Promise.all([
+        admin.from("user_blocks").select("blocker_id").eq("blocker_id", user.id).eq("blocked_id", visiblePost.author_id).maybeSingle(),
+        admin.from("user_blocks").select("blocker_id").eq("blocker_id", visiblePost.author_id).eq("blocked_id", user.id).maybeSingle(),
+        admin.from("user_account_controls").select("owner_id").eq("owner_id", visiblePost.author_id).eq("target_id", user.id).eq("control_type", "restrict").maybeSingle(),
+      ]);
+      if (blockedByCaller.error || blockedByAuthor.error || restrictedByAuthor.error) {
+        return respond(origin, { error: "Account safety settings could not be verified. Your comment has not been published." }, 503);
+      }
+      if (blockedByCaller.data || blockedByAuthor.data || restrictedByAuthor.data) {
+        return respond(origin, { error: "You cannot comment on this post because of an account safety setting." }, 403);
+      }
     }
 
     if (parentCommentId) {
