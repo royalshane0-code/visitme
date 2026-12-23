@@ -1360,10 +1360,10 @@ button, a, input, select, textarea { touch-action: manipulation; }
 
 /* My Profile cover alignment: let the cover start at the top of the profile card,
    with the page title and actions layered over the image instead of above it. */
-.profile-screen {
+.profile-screen:has(.profile-v2-hero) {
   position: relative;
 }
-.profile-screen > .profile-v2-heading {
+.profile-screen:has(.profile-v2-hero) > .profile-v2-heading {
   position: absolute;
   top: 0;
   left: 0;
@@ -1377,27 +1377,27 @@ button, a, input, select, textarea { touch-action: manipulation; }
   margin: 0;
   pointer-events: none;
 }
-.profile-screen > .profile-v2-heading > div,
-.profile-screen > .profile-v2-heading .profile-v2-heading-actions,
-.profile-screen > .profile-v2-heading button {
+.profile-screen:has(.profile-v2-hero) > .profile-v2-heading > div,
+.profile-screen:has(.profile-v2-hero) > .profile-v2-heading .profile-v2-heading-actions,
+.profile-screen:has(.profile-v2-hero) > .profile-v2-heading button {
   pointer-events: auto;
 }
-.profile-screen > .profile-v2-heading .profile-v2-heading-actions {
+.profile-screen:has(.profile-v2-hero) > .profile-v2-heading .profile-v2-heading-actions {
   margin-left: auto;
 }
 @media (max-width: 560px) {
-  .profile-screen > .profile-v2-heading {
+  .profile-screen:has(.profile-v2-hero) > .profile-v2-heading {
     align-items: flex-start;
     flex-wrap: wrap;
     gap: 8px;
     padding: 9px 10px;
   }
-  .profile-screen > .profile-v2-heading .profile-v2-heading-actions {
+  .profile-screen:has(.profile-v2-hero) > .profile-v2-heading .profile-v2-heading-actions {
     width: 100%;
     justify-content: flex-end;
     gap: 7px;
   }
-  .profile-screen > .profile-v2-heading .profile-v2-heading-actions .button {
+  .profile-screen:has(.profile-v2-hero) > .profile-v2-heading .profile-v2-heading-actions .button {
     flex: 0 1 auto;
     min-height: 34px;
     padding: 0 9px;
