@@ -7,3 +7,20 @@
 .account-safety-delete input{width:100%;min-width:0;padding:10px 12px;border:1px solid #e0c5c2;border-radius:9px;background:#fff;font:inherit}
 .account-safety-delete button{justify-self:start;padding:10px 13px;border:0;border-radius:9px;background:#a12f2a;color:#fff;font-size:12px;font-weight:750;cursor:pointer}
 .account-safety-delete button:disabled{opacity:.45;cursor:not-allowed}
+
+
+.account-safety-admin{display:grid;gap:13px;padding:16px;border:1px solid #d9c89e;border-radius:13px;background:#fffdf7}
+.account-safety-admin>div:first-child>span{font-size:10px;font-weight:800;letter-spacing:.13em;color:#8c7137}
+.account-safety-admin h3{margin:5px 0;font-size:15px;color:#47391e}
+.account-safety-admin p{margin:0;color:#74684e;font-size:12px;line-height:1.55}
+.account-safety-admin-results{display:grid;gap:8px}
+.account-safety-admin-results article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #eee5d0}
+.account-safety-admin-results article>div:first-child{display:grid;gap:3px;min-width:0}
+.account-safety-admin-results strong{font-size:13px}
+.account-safety-admin-results small{font-size:11px;color:#7a725f;overflow-wrap:anywhere}
+.account-safety-admin-actions{display:flex;gap:6px;flex-wrap:wrap}
+.account-safety-admin-actions button{padding:8px 10px;border:1px solid #d8c99f;border-radius:8px;background:#fff;color:#594722;font-size:11px;font-weight:750;cursor:pointer}
+.account-safety-admin-actions button:last-child{border-color:#e6c6c2;color:#9b2e27}
+.account-safety-admin-reason,.account-safety-admin-duration{display:grid;gap:6px;font-size:12px;font-weight:700;color:#4e4738}
+.account-safety-admin-reason textarea,.account-safety-admin-duration select{width:100%;min-width:0;padding:9px 11px;border:1px solid #ded4bc;border-radius:9px;background:#fff;color:#273244;font:inherit}
+@media(max-width:600px){.account-safety-admin-results article{align-items:flex-start;flex-direction:column}}
