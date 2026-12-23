@@ -184,10 +184,16 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
     event.preventDefault();
     if (!userId || saving) return;
     const cleanName = name.trim();
-    const cleanUsername = username.trim();
+    const cleanUsername = username.trim().replace(/\s+/gu, ' ');
+    const usernameLength = [...cleanUsername].length;
+    const usernameHasLetterOrNumber = /[\p{L}\p{N}]/u.test(cleanUsername);
+    const usernameHasUnsupportedCharacter = !/^[\p{L}\p{M}\p{N}\p{P}\p{S}\p{Zs}]+$/u.test(cleanUsername);
     if (!cleanName) { onShowToast('Please add your display name.'); return; }
-    if (cleanUsername && !/^[a-zA-Z0-9_.]{3,30}$/.test(cleanUsername)) {
-      onShowToast('Username must be 3–30 characters and use letters, numbers, dots or underscores.');
+    if (cleanUsername && (
+      usernameLength < 3 || usernameLength > 30 ||
+      !usernameHasLetterOrNumber || usernameHasUnsupportedCharacter
+    )) {
+      onShowToast('Username must be 3–30 characters and include a letter or number. Spaces and punctuation are allowed.');
       return;
     }
     setSaving(true);
@@ -411,7 +417,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
               </div>
               <div className="profile-v2-form-grid">
                 <label>Display name<input value={name} onChange={(event) => setName(event.target.value)} maxLength={70} required /></label>
-                <label>Username<input value={username} onChange={(event) => setUsername(event.target.value.replace(/[^a-zA-Z0-9_.]/g, '').slice(0, 30))} maxLength={30} placeholder="3–30 characters" /></label>
+                <label>Username<input value={username} onChange={(event) => setUsername(event.target.value)} maxLength={30} placeholder="3–30 characters; spaces & punctuation allowed" /></label>
                 <label className="profile-v2-wide">About you<textarea value={bio} onChange={(event) => setBio(event.target.value)} maxLength={240} rows={3} /><small>{bio.length}/240 characters</small></label>
                 <label>City or region<input value={city} onChange={(event) => setCity(event.target.value)} maxLength={80} placeholder="City or region" /></label>
                 <label>Country code<input value={countryCode} onChange={(event) => setCountryCode(event.target.value.toUpperCase().slice(0, 2))} maxLength={2} placeholder="e.g. ZM" /></label>
