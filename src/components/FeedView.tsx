@@ -408,7 +408,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
         <div className="feed-post-list">
           {posts.map((post, postIndex) => {
             const postComments = comments.filter((comment) => comment.post_id === post.id);
-            const author = post.author?.display_name || (post.author_id === user?.id ? 'You' : 'VISITME member');
+            const author = post.author?.display_name || (post.author_id === null ? 'Former VISITME Member' : post.author_id === user?.id ? 'You' : 'VISITME member');
             return (
               <article className="feed-post-card" key={post.id} data-post-id={post.id}>
                 <div className="feed-post-header">
@@ -438,7 +438,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                       <div className="feed-comment">
                         <FeedAvatar src={comment.author?.avatar_url} name={comment.author?.display_name || 'Community member'} small />
                         <div>
-                          <strong>{comment.author?.display_name || (comment.author_id === user?.id ? 'You' : 'VISITME member')}</strong>
+                          <strong>{comment.author?.display_name || (comment.author_id === null ? 'Former VISITME Member' : comment.author_id === user?.id ? 'You' : 'VISITME member')}</strong>
                           <p>{comment.body}</p>
                           {comment.moderation_status === 'review' && <small className="feed-review-note">Visible only to you while awaiting review.</small>}
                           <button className="feed-reply-link" type="button" onClick={() => setActiveReplyTo(activeReplyTo === comment.id ? null : comment.id)}>Reply</button>
@@ -447,7 +447,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                       {postComments.filter((reply) => reply.parent_comment_id === comment.id).map((reply) => (
                         <div className="feed-comment feed-comment-reply" key={reply.id}>
                           <FeedAvatar src={reply.author?.avatar_url} name={reply.author?.display_name || 'Community member'} small />
-                          <div><strong>{reply.author?.display_name || (reply.author_id === user?.id ? 'You' : 'VISITME member')}</strong><p>{reply.body}</p>{reply.moderation_status === 'review' && <small className="feed-review-note">Visible only to you while awaiting review.</small>}</div>
+                          <div><strong>{reply.author?.display_name || (reply.author_id === null ? 'Former VISITME Member' : reply.author_id === user?.id ? 'You' : 'VISITME member')}</strong><p>{reply.body}</p>{reply.moderation_status === 'review' && <small className="feed-review-note">Visible only to you while awaiting review.</small>}</div>
                         </div>
                       ))}
                       {activeReplyTo === comment.id && (
