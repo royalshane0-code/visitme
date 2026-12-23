@@ -141,6 +141,48 @@ export async function compressPostImage(file: File): Promise<File> {
   }
 }
 
+export async function compressProfileImage(file: File, kind: 'avatar' | 'cover'): Promise<File> {
+  if (!file.type.startsWith('image/')) throw new Error('Choose an image file.');
+  const isAvatar = kind === 'avatar';
+  const maxDimension = isAvatar ? 512 : 1800;
+  const maxBytes = isAvatar ? 350 * 1024 : 1_500 * 1024;
+  let source: CanvasImageSource;
+  let width: number;
+  let height: number;
+  let cleanup = () => {};
+  try {
+    const bitmap = await createImageBitmap(file);
+    source = bitmap; width = bitmap.width; height = bitmap.height; cleanup = () => bitmap.close();
+  } catch {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image(); image.src = objectUrl;
+    try {
+      if (typeof image.decode === 'function') await image.decode();
+      else await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error('Image decode failed')); });
+    } catch { URL.revokeObjectURL(objectUrl); throw new Error('This image could not be opened. Try a JPEG or PNG photo.'); }
+    source = image; width = image.naturalWidth; height = image.naturalHeight; cleanup = () => URL.revokeObjectURL(objectUrl);
+  }
+  try {
+    let scale = Math.min(1, maxDimension / Math.max(width, height));
+    const qualities = [0.82, 0.74, 0.66, 0.58];
+    for (let attempt = 0; attempt < 7; attempt += 1) {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(width * scale)); canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Your browser could not prepare this image.');
+      context.drawImage(source, 0, 0, canvas.width, canvas.height);
+      const quality = qualities[Math.min(attempt, qualities.length - 1)];
+      const webp = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+      let blob = webp && webp.type === 'image/webp' ? webp : null;
+      let extension = 'webp';
+      if (!blob) { blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality)); extension = 'jpg'; }
+      if (!blob) throw new Error('Your browser could not prepare this image.');
+      if (blob.size <= maxBytes) return new File([blob], 'visitme-' + crypto.randomUUID() + '.' + extension, { type: blob.type, lastModified: Date.now() });
+      scale *= 0.84;
+    }
+    throw new Error(isAvatar ? 'This photo is unusually large. Please choose a smaller image and try again.' : 'This cover image could not be optimized. Please choose a smaller image.');
+  } finally { cleanup(); }
+}
 export async function createPost(input: Pick<TablesInsert<'posts'>, 'body' | 'category' | 'visibility' | 'place_id' | 'group_id'> & { image?: File | null; altText?: string; requestId: string }) {
   const client = requireSupabase();
   let mediaPath: string | null = null;

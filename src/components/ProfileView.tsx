@@ -5,7 +5,7 @@ import {
   Pencil, Plus, RefreshCw, ShieldCheck, Trash2, UserRound, Users, X,
 } from 'lucide-react';
 import {
-  addComment, compressPostImage, createPost, deletePost, getMyConnections,
+  addComment, compressPostImage, compressProfileImage, createPost, deletePost, getMyConnections,
   getMyProfile, getMyProfileInterests, getPostComments, getPostReactions,
   getProfilePosts, getPublicProfileImage, removePostReaction, reactToPost,
   saveMyProfileInterests, updateMyProfile, uploadProfileImage,
@@ -21,35 +21,49 @@ type Props = {
 type ProfileTab = 'Posts' | 'About' | 'Photos' | 'Connections';
 type Reaction = { post_id: string; user_id: string; reaction: string };
 
+type ProfileViewCache = {
+  profile: VisitMeProfile;
+  posts: FeedPost[];
+  connections: Awaited<ReturnType<typeof getMyConnections>>;
+  reactions: Reaction[];
+  avatarUrl: string | null;
+  coverUrl: string | null;
+  interests: string[];
+};
+
+// Preserve the last successful profile payload between navigation changes.
+const profileViewCache = new Map<string, ProfileViewCache>();
+
 const dateLabel = (value: string) => new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
   timeStyle: 'short',
 }).format(new Date(value));
 
 export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props) {
-  const [profile, setProfile] = useState<VisitMeProfile | null>(null);
-  const [posts, setPosts] = useState<FeedPost[]>([]);
-  const [connections, setConnections] = useState<Awaited<ReturnType<typeof getMyConnections>>>([]);
-  const [reactions, setReactions] = useState<Reaction[]>([]);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const cachedProfile = profileViewCache.get(userId ?? '');
+  const [profile, setProfile] = useState<VisitMeProfile | null>(() => cachedProfile?.profile ?? null);
+  const [posts, setPosts] = useState<FeedPost[]>(() => profileViewCache.get(userId ?? '')?.posts ?? []);
+  const [connections, setConnections] = useState<Awaited<ReturnType<typeof getMyConnections>>>(() => profileViewCache.get(userId ?? '')?.connections ?? []);
+  const [reactions, setReactions] = useState<Reaction[]>(() => profileViewCache.get(userId ?? '')?.reactions ?? []);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => profileViewCache.get(userId ?? '')?.avatarUrl ?? null);
+  const [coverUrl, setCoverUrl] = useState<string | null>(() => profileViewCache.get(userId ?? '')?.coverUrl ?? null);
   const [tab, setTab] = useState<ProfileTab>('Posts');
-  const [loading, setLoading] = useState(Boolean(userId));
+  const [loading, setLoading] = useState(Boolean(userId && !profileViewCache.has(userId)));
   const [loadError, setLoadError] = useState('');
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState<'avatar' | 'cover' | null>(null);
   const [posting, setPosting] = useState(false);
   const [commentingOn, setCommentingOn] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [username, setUsername] = useState('');
-  const [bio, setBio] = useState('');
-  const [city, setCity] = useState('');
-  const [countryCode, setCountryCode] = useState('');
-  const [visibility, setVisibility] = useState('public');
-  const [discoverable, setDiscoverable] = useState(true);
-  const [interests, setInterests] = useState<string[]>([]);
-  const [interestDraft, setInterestDraft] = useState('');
+  const [name, setName] = useState(() => cachedProfile?.profile.display_name ?? '');
+  const [username, setUsername] = useState(() => cachedProfile?.profile.username ?? '');
+  const [bio, setBio] = useState(() => cachedProfile?.profile.bio ?? '');
+  const [city, setCity] = useState(() => cachedProfile?.profile.city ?? '');
+  const [countryCode, setCountryCode] = useState(() => cachedProfile?.profile.country_code ?? '');
+  const [visibility, setVisibility] = useState(() => cachedProfile?.profile.profile_visibility ?? 'public');
+  const [discoverable, setDiscoverable] = useState(() => Boolean(cachedProfile?.profile.is_discoverable ?? true));
+  const [interests, setInterests] = useState<string[]>(() => profileViewCache.get(userId ?? '')?.interests ?? []);
+  const [interestDraft, setInterestDraft] = useState(() => (cachedProfile?.interests ?? []).join(', '));
   const [composer, setComposer] = useState('');
   const [postCategory, setPostCategory] = useState<'Places & Travel' | 'Art & Design' | 'Local Experiences' | 'Nature & Wildlife' | 'Music' | 'Games' | 'Business' | 'Fun & Entertainment'>('Places & Travel');
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
@@ -60,73 +74,71 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
   const [openComments, setOpenComments] = useState<string[]>([]);
   const publishAttempt = useRef<{ fingerprint: string; requestId: string } | null>(null);
 
+  const showToastRef = useRef(onShowToast);
+  useEffect(() => { showToastRef.current = onShowToast; }, [onShowToast]);
+
   const refresh = useCallback(async () => {
     if (!userId) {
-      setProfile(null);
-      setPosts([]);
-      setConnections([]);
-      setReactions([]);
-      setLoading(false);
+      setProfile(null); setPosts([]); setConnections([]); setReactions([]);
+      setAvatarUrl(null); setCoverUrl(null); setInterests([]); setLoading(false);
       return;
     }
-    setLoading(true);
+    const cached = profileViewCache.get(userId);
+    if (!cached) setLoading(true);
     setLoadError('');
     try {
-      // Load the authenticated member's own profile first. Secondary sections
-      // must never prevent the real profile from opening.
+      // Reveal the lightweight profile row and avatar before loading secondary sections.
       const nextProfile = await getMyProfile(userId);
       if (!nextProfile) throw new Error('Your VisitMe profile could not be found for this signed-in account.');
-      setProfile(nextProfile);
-      setName(nextProfile.display_name?.trim() || email?.split('@')[0] || 'VISITME Member');
-      setUsername(nextProfile.username ?? '');
-      setBio(nextProfile.bio ?? '');
-      setCity(nextProfile.city ?? '');
-      setCountryCode(nextProfile.country_code ?? '');
-      setVisibility(nextProfile.profile_visibility ?? 'private');
-      setDiscoverable(Boolean(nextProfile.is_discoverable));
-
-      const [postsResult, connectionsResult, interestsResult, avatarResult, coverResult] = await Promise.allSettled([
-        getProfilePosts(userId, 50),
-        getMyConnections(userId),
-        getMyProfileInterests(userId),
+      const [nextAvatarUrl, nextCoverUrl] = await Promise.all([
         getPublicProfileImage(nextProfile.avatar_path, 'avatar'),
         getPublicProfileImage(nextProfile.cover_path, 'cover'),
       ]);
-
+      setProfile(nextProfile); setAvatarUrl(nextAvatarUrl); setCoverUrl(nextCoverUrl);
+      setName(nextProfile.display_name?.trim() || email?.split('@')[0] || 'VISITME Member');
+      setUsername(nextProfile.username ?? ''); setBio(nextProfile.bio ?? '');
+      setCity(nextProfile.city ?? ''); setCountryCode(nextProfile.country_code ?? '');
+      setVisibility(nextProfile.profile_visibility ?? 'private');
+      setDiscoverable(Boolean(nextProfile.is_discoverable));
+      setLoading(false);
+      const existing = profileViewCache.get(userId);
+      profileViewCache.set(userId, {
+        profile: nextProfile, posts: existing?.posts ?? [], connections: existing?.connections ?? [],
+        reactions: existing?.reactions ?? [], avatarUrl: nextAvatarUrl, coverUrl: nextCoverUrl,
+        interests: existing?.interests ?? [],
+      });
+      const [postsResult, connectionsResult, interestsResult] = await Promise.allSettled([
+        getProfilePosts(userId, 50), getMyConnections(userId), getMyProfileInterests(userId),
+      ]);
       const sectionErrors: string[] = [];
+      let nextPosts = profileViewCache.get(userId)?.posts ?? [];
+      let nextConnections = profileViewCache.get(userId)?.connections ?? [];
+      let nextInterests = profileViewCache.get(userId)?.interests ?? [];
       if (postsResult.status === 'fulfilled') {
-        setPosts(postsResult.value);
-        const reactionsResult = await Promise.allSettled([getPostReactions(postsResult.value.map((post) => post.id))]);
-        if (reactionsResult[0].status === 'fulfilled') setReactions(reactionsResult[0].value as Reaction[]);
-        else { setReactions([]); sectionErrors.push('post reactions'); }
-      } else { setPosts([]); setReactions([]); sectionErrors.push('posts'); }
-
-      if (connectionsResult.status === 'fulfilled') setConnections(connectionsResult.value);
-      else { setConnections([]); sectionErrors.push('connections'); }
-
+        nextPosts = postsResult.value; setPosts(nextPosts);
+        void getPostReactions(nextPosts.map((post) => post.id)).then((result) => {
+          const nextReactions = result as Reaction[]; setReactions(nextReactions);
+          const current = profileViewCache.get(userId);
+          if (current) profileViewCache.set(userId, { ...current, reactions: nextReactions });
+        }).catch(() => showToastRef.current('Your posts loaded, but reactions could not be refreshed.'));
+      } else sectionErrors.push('posts');
+      if (connectionsResult.status === 'fulfilled') { nextConnections = connectionsResult.value; setConnections(nextConnections); }
+      else sectionErrors.push('connections');
       if (interestsResult.status === 'fulfilled') {
-        setInterests(interestsResult.value);
-        setInterestDraft(interestsResult.value.join(', '));
-      } else { setInterests([]); setInterestDraft(''); sectionErrors.push('interests'); }
-
-      if (avatarResult.status === 'fulfilled') setAvatarUrl(avatarResult.value);
-      else { setAvatarUrl(null); sectionErrors.push('profile photo'); }
-
-      if (coverResult.status === 'fulfilled') setCoverUrl(coverResult.value);
-      else { setCoverUrl(null); sectionErrors.push('cover photo'); }
-
-      if (sectionErrors.length) {
-        onShowToast('Your profile is connected. Some sections need a refresh: ' + sectionErrors.join(', ') + '.');
-      }
+        nextInterests = interestsResult.value; setInterests(nextInterests); setInterestDraft(nextInterests.join(', '));
+      } else sectionErrors.push('interests');
+      const current = profileViewCache.get(userId);
+      profileViewCache.set(userId, {
+        profile: nextProfile, posts: nextPosts, connections: nextConnections,
+        reactions: current?.reactions ?? [], avatarUrl: nextAvatarUrl, coverUrl: nextCoverUrl, interests: nextInterests,
+      });
+      if (sectionErrors.length) showToastRef.current('Your profile is connected. Some sections need a refresh: ' + sectionErrors.join(', ') + '.');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Your profile could not be loaded.';
-      setProfile(null);
-      setLoadError(message);
-      onShowToast(message);
-    } finally {
-      setLoading(false);
-    }
-  }, [userId, email, onShowToast]);
+      if (!profileViewCache.has(userId)) { setProfile(null); setLoadError(message); showToastRef.current(message); }
+      else showToastRef.current('Could not refresh your profile just now. Showing your last loaded profile.');
+    } finally { setLoading(false); }
+  }, [userId, email]);
 
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => () => {
@@ -148,10 +160,16 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
     if (!file || !userId || uploadingImage) return;
     setUploadingImage(kind);
     try {
-      const compressed = await compressPostImage(file);
+      const compressed = await compressProfileImage(file, kind);
       const url = await uploadProfileImage(userId, compressed, kind);
       if (kind === 'avatar') setAvatarUrl(url);
       else setCoverUrl(url);
+      const cached = profileViewCache.get(userId);
+      if (cached) profileViewCache.set(userId, {
+        ...cached,
+        avatarUrl: kind === 'avatar' ? url : cached.avatarUrl,
+        coverUrl: kind === 'cover' ? url : cached.coverUrl,
+      });
       onShowToast(kind === 'avatar' ? 'Profile photo updated.' : 'Cover photo updated.');
     } catch (error) {
       onShowToast(error instanceof Error ? error.message : 'The image could not be uploaded.');
@@ -185,6 +203,8 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
       setProfile(updated);
       setInterests(savedInterests);
       setInterestDraft(savedInterests.join(', '));
+      const cached = profileViewCache.get(userId);
+      if (cached) profileViewCache.set(userId, { ...cached, profile: updated, interests: savedInterests });
       setEditing(false);
       onShowToast('Your profile has been updated.');
     } catch (error) {
