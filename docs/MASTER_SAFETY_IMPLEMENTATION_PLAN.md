@@ -71,7 +71,7 @@ Production Supabase project: `eoglvwystpfmvmcyxjgk`
 7. **Scam/phishing/fraud:** add risk signals and safe URL handling without treating every external link as malicious.
 8. **Spam/harassment:** centralize configurable rate limits, duplicate/burst detection and contextual escalation.
 9. **Child, identity and visit safety:** first design age eligibility, guardian and escalation workflows; do not imply age verification from date of birth alone.
-10. **Reports/moderation console:** add report submission for supported content types, reporter confidentiality, case workflow, evidence access, RBAC and audit.
+10. **Reports/moderation console:** foundation implemented on the safety branch; verification and remaining integrations are in progress.
 11. **Account security:** evaluate supported MFA/session/revocation and authentication protections; do not claim capabilities until verified.
 12. **Notifications and appeals:** integrate preference-aware safety notifications and review/appeal status.
 13. **Regression/accessibility:** test RLS and direct API bypass, all interaction paths, false-positive cases, mobile/desktop and assistive technology.
@@ -85,3 +85,18 @@ Production Supabase project: `eoglvwystpfmvmcyxjgk`
 - Never treat unverified local-language candidates as automatic rejection rules.
 - Do not use automated model output alone for severe account penalties.
 - No production migration, destructive operation, merge to `main` or deployment is authorized by this branch audit.
+
+
+## 7. Reporting and moderator workflow — source-only implementation
+
+The first reporting/case-management foundation is implemented on `feat/master-safety-system`. It is not deployed and the migration has not been applied to production.
+
+- Member-facing report actions are available in the People directory and on community posts/comments/replies. The dialog collects a reason and optional context, and uses a client-generated request ID for safe retries.
+- The server-side `report-case-management` Edge Function validates the signed-in member, validates access to post/comment/message targets through the caller's RLS context, prevents self-reporting and records only the specifically selected item.
+- Current member-facing report targets: members, posts, comments and replies. The endpoint also supports a member-selected private message; no conversation transcript is collected. A dedicated message UI entry point remains to be integrated.
+- The existing `public.reports` table is extended with typed target, assignment, resolution, timestamps and idempotency fields. Direct client INSERT is revoked; member submission goes through the Edge Function. Members receive a privacy-limited status view that omits reporter identity, report details, moderator notes and evidence.
+- Case events, evidence snapshots and appeals are stored in separate RLS-enabled `private` tables. No anon/authenticated table grants are given. Narrow public-schema RPC wrappers reject all callers except the service role.
+- The administrator console is added to Account Safety settings. It supports queue filtering, evidence review, event history, case assignment/status/decision, appeal queue and appeal decisions.
+- Case transitions and their immutable audit events are atomic. Appeal submission and decisions are also audited atomically. An accepted appeal reopens the case and requires a different moderator from the original decision-maker.
+- Regression coverage currently contains 25 pgTAP assertions. Full migration replay, frontend quality checks, Deno type-check and responsive smoke are pending for the latest commit.
+- Remaining work before this milestone is complete: resolve CI findings; add the message report entry point; add notification delivery for case/appeal status; verify end-to-end member/moderator flows with test identities; and complete direct-API/RLS and accessibility regression checks.
