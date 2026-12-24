@@ -45,8 +45,8 @@ type Props = {
 export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequireAuth, onShowToast }: Props) {
   const userId = user?.id ?? null;
   const [profile, setProfile] = useState<Awaited<ReturnType<typeof getMyProfile>>>(null);
-  const [visibility, setVisibility] = useState('public');
-  const [discoverable, setDiscoverable] = useState(true);
+  const [visibility, setVisibility] = useState('private');
+  const [discoverable, setDiscoverable] = useState(false);
   const [loading, setLoading] = useState(Boolean(userId));
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [preferences, setPreferences] = useState<Preferences>(() => user ? readPreferences(user) : defaultPreferences);
@@ -59,6 +59,8 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
   const loadProfile = useCallback(async () => {
     if (!userId) {
       setProfile(null);
+      setVisibility('private');
+      setDiscoverable(false);
       setLoading(false);
       return;
     }
@@ -70,6 +72,9 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
       setVisibility(result?.profile_visibility ?? 'private');
       setDiscoverable(Boolean(result?.is_discoverable));
     } catch (cause) {
+      setProfile(null);
+      setVisibility('private');
+      setDiscoverable(false);
       setError(cause instanceof Error ? cause.message : 'Your account settings could not be loaded.');
     } finally {
       setLoading(false);
@@ -82,7 +87,7 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
   }, [user]);
 
   const savePrivacy = async () => {
-    if (!userId || savingPrivacy) return;
+    if (!userId || !profile || loading || savingPrivacy) return;
     setSavingPrivacy(true);
     setError('');
     try {
@@ -198,15 +203,15 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
             <div className="settings-card-heading"><ShieldCheck size={19} /><div><h2>Privacy</h2><p>Choose how your profile appears to other VISITME members.</p></div></div>
             <div className="settings-form-grid">
               <label>Profile visibility
-                <select value={visibility} onChange={(event) => setVisibility(event.target.value)} disabled={loading || savingPrivacy}>
+                <select value={visibility} onChange={(event) => setVisibility(event.target.value)} disabled={loading || savingPrivacy || !profile}>
                   <option value="private">Private</option>
                   <option value="connections">Connections only</option>
                   <option value="public">Public</option>
                 </select>
               </label>
-              <label className="settings-switch-row"><span><strong>Appear in People discovery</strong><small>Allow other members to find your profile.</small></span><input type="checkbox" checked={discoverable} onChange={(event) => setDiscoverable(event.target.checked)} disabled={loading || savingPrivacy} /></label>
+              <label className="settings-switch-row"><span><strong>Appear in People discovery</strong><small>Allow other members to find your profile.</small></span><input type="checkbox" checked={discoverable} onChange={(event) => setDiscoverable(event.target.checked)} disabled={loading || savingPrivacy || !profile} /></label>
             </div>
-            <button className="button button-primary button-small" type="button" onClick={() => void savePrivacy()} disabled={loading || savingPrivacy}>{savingPrivacy ? 'Saving…' : 'Save privacy settings'}</button>
+            <button className="button button-primary button-small" type="button" onClick={() => void savePrivacy()} disabled={loading || savingPrivacy || !profile}>{savingPrivacy ? 'Saving…' : 'Save privacy settings'}</button>
             <div className="settings-safety-wrap">
               <h3>Member safety and account controls</h3>
               <p>Manage members you block, mute or restrict. Your account deletion controls are included below.</p>
