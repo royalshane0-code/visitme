@@ -66,7 +66,7 @@ export function ReportHistory() {
       {notice && <p className="visitme-workflow-notice" role="status">{notice}</p>}
       {cases.length ? <div className="visitme-report-history-list">{cases.map((item) => (
         <article key={item.id}>
-          <div><strong>{statusLabel(item.target_type)} · {item.category.replaceAll("_", " ")}</strong><small>{statusLabel(item.status)} · {new Date(item.created_at).toLocaleString()}</small></div>
+          <div><strong>{statusLabel(item.target_type)} · {item.category.replace(/_/g, " ")}</strong><small>{statusLabel(item.status)} · {new Date(item.created_at).toLocaleString()}</small></div>
           {item.can_appeal && <button type="button" disabled={busy} onClick={() => { setAppealFor(item.id); setGrounds(""); }}>Appeal decision</button>}
           {appealFor === item.id && <form onSubmit={(event) => void submitAppeal(event)}>
             <label htmlFor={"appeal-" + item.id}>Why should this decision be reviewed? (at least 20 characters)</label>
@@ -145,16 +145,16 @@ export function ModeratorCaseConsole() {
       {notice && <p className="visitme-workflow-notice" role="status">{notice}</p>}
       <div className="visitme-moderator-filter"><label htmlFor="visitme-case-filter">Case status</label><select id="visitme-case-filter" value={filter} onChange={(event) => { setFilter(event.target.value); setDetail(null); }}><option value="">All cases</option><option value="open">Open</option><option value="reviewing">Reviewing</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></div>
       <div className="visitme-moderator-queue">{cases.length ? cases.map((item) => <article key={item.id}>
-        <div><strong>{item.category.replaceAll("_", " ")} · {item.target_type}</strong><small>{statusLabel(item.status)} · {new Date(item.created_at).toLocaleString()}</small></div>
+        <div><strong>{item.category.replace(/_/g, " ")} · {item.target_type}</strong><small>{statusLabel(item.status)} · {new Date(item.created_at).toLocaleString()}</small></div>
         <button type="button" disabled={busy} onClick={() => void openCase(item.id)}>Review case</button>
       </article>) : <p className="visitme-workflow-empty">No cases in this queue.</p>}</div>
       {detail && <section className="visitme-case-detail" aria-labelledby="visitme-case-detail-title">
-        <div><h4 id="visitme-case-detail-title">Case {detail.report.id.slice(0, 8)}</h4><p>{detail.report.category.replaceAll("_", " ")} · {detail.report.target_type} · {statusLabel(detail.report.status)}</p></div>
+        <div><h4 id="visitme-case-detail-title">Case {detail.report.id.slice(0, 8)}</h4><p>{detail.report.category.replace(/_/g, " ")} · {detail.report.target_type} · {statusLabel(detail.report.status)}</p></div>
         <dl><dt>Reporter reference</dt><dd>{detail.report.reporter_id?.slice(0, 8) ?? "Former member"}</dd><dt>Reported account reference</dt><dd>{detail.report.reported_user_id?.slice(0, 8) ?? "Not available"}</dd><dt>Member's explanation</dt><dd>{detail.report.details || "No additional details provided."}</dd></dl>
         <h5>Submitted evidence</h5>
         {detail.evidence.map((item) => <article className="visitme-evidence-card" key={item.id}><small>{item.source_type} snapshot · {new Date(item.captured_at).toLocaleString()}</small><pre>{JSON.stringify(item.snapshot, null, 2)}</pre></article>)}
         <h5>Decision and audit history</h5>
-        <ol className="visitme-case-events">{detail.events.map((item) => <li key={item.id}><strong>{item.event_type.replaceAll("_", " ")}</strong><small>{new Date(item.created_at).toLocaleString()}</small>{item.from_status && <span>{item.from_status} → {item.to_status}</span>}{item.note && <p>{item.note}</p>}</li>)}</ol>
+        <ol className="visitme-case-events">{detail.events.map((item) => <li key={item.id}><strong>{item.event_type.replace(/_/g, " ")}</strong><small>{new Date(item.created_at).toLocaleString()}</small>{item.from_status && <span>{item.from_status} → {item.to_status}</span>}{item.note && <p>{item.note}</p>}</li>)}</ol>
         <form className="visitme-case-decision" onSubmit={(event) => void saveDecision(event)}>
           <h5>Record moderator decision</h5>
           <label htmlFor="visitme-case-next-status">Case status</label><select id="visitme-case-next-status" value={nextStatus} onChange={(event) => setNextStatus(event.target.value)}><option value="reviewing">Reviewing</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option><option value="open">Return to open queue</option></select>
