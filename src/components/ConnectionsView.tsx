@@ -147,7 +147,7 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
               {filtered.map((connection) => {
                 const profile = otherProfile(connection, userId) ?? {
                   id: connection.requester_id === userId ? connection.recipient_id : connection.requester_id,
-                  display_name: null, username: null, avatar_path: null, city: null, country_code: null,
+                  display_name: '', username: null, avatar_path: null, city: null, country_code: null,
                 };
                 const name = displayName(profile);
                 const location = [profile.city, profile.country_code].filter(Boolean).join(', ');
