@@ -213,6 +213,8 @@ begin
 end;
 $function$;
 
+revoke all on function public.create_connection_notification() from public, anon, authenticated;
+
 drop trigger if exists connections_create_notification on public.connections;
 create trigger connections_create_notification
 after insert or update of status on public.connections
