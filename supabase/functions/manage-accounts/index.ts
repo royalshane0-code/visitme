@@ -124,7 +124,16 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: isAdmin, error: roleError } = await userClient.rpc("is_visitme_admin");
-    if (roleError || isAdmin !== true) return respond(origin, { error: "Administrator access is required." }, 403);
+    if (action === "suspend") {
+      const { data: canEnforceAccount, error: permissionError } = await userClient.rpc(
+        "has_report_moderator_permission", { _permission: "enforce_account" },
+      );
+      if (permissionError || canEnforceAccount !== true) {
+        return respond(origin, { error: "Account-enforcement permission is required." }, 403);
+      }
+    } else if (roleError || isAdmin !== true) {
+      return respond(origin, { error: "Administrator access is required." }, 403);
+    }
 
     if (action === "list-users") {
       const rawQuery = typeof payload?.query === "string" ? payload.query.trim() : "";
