@@ -1,5 +1,5 @@
--- Run with: supabase test db
--- These fixtures and assertions are transaction-scoped and are rolled back.
+-- Run only in the isolated PostgreSQL harness in connection_lifecycle_setup.sql.
+-- The test transaction is rolled back; never run this against production.
 begin;
 
 create extension if not exists pgtap with schema extensions;
