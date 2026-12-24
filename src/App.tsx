@@ -44,6 +44,7 @@ function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [entryScreen, setEntryScreen] = useState<'welcome' | 'login' | 'guest'>('welcome');
   const [activeView, setActiveView] = useState<View>('home');
+  const [connectionsInitialTab, setConnectionsInitialTab] = useState<'connections' | 'received' | 'sent'>('connections');
   const [searchTerm, setSearchTerm] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -73,8 +74,9 @@ function App() {
 
   const showToast = useCallback((message: string) => setToast(message), []);
 
-  const openView = (view: View) => {
+  const openView = (view: View, connectionTab: 'connections' | 'received' | 'sent' = 'connections') => {
     const destination = view === 'places' ? 'home' : view;
+    if (destination === 'connections') setConnectionsInitialTab(connectionTab);
     setActiveView(destination);
     setAccountOpen(false);
     setMobileMenuOpen(false);
@@ -88,7 +90,7 @@ function App() {
       case 'people':
         return <PeopleView key={user?.id ?? 'guest'} userId={user?.id ?? null} searchTerm={searchTerm} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} />;
       case 'connections':
-        return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
+        return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} initialTab={connectionsInitialTab} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'settings':
         return <SettingsView key={user?.id ?? 'guest'} user={user} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} onShowToast={showToast} />;
       default:
@@ -144,7 +146,7 @@ function App() {
             )}
           </form>
           <div className="topbar-actions">
-            <NotificationBell key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenConnections={() => openView('connections')} />
+            <NotificationBell key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenConnections={(tab) => openView('connections', tab)} />
             <div className="account-wrap">
               <button className="account-button" type="button" onClick={() => setAccountOpen((current) => !current)} aria-expanded={accountOpen}>
                 <span className="account-avatar-placeholder"><UserRound size={18} /></span>
