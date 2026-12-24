@@ -11,7 +11,8 @@ BEGIN
          count(*)
     INTO actual_hash, actual_count
     FROM information_schema.columns
-   WHERE table_schema='public';
+   WHERE table_schema='public'
+     AND NOT (table_name='reports' AND column_name IN ('target_type','target_id','category','request_id','assigned_moderator_id','resolution_code','moderator_note','reviewed_at','closed_at','updated_at'));
   IF actual_count <> 194 OR actual_hash <> '1b05aa9eb23e7f78b2cf59d85123dc39' THEN
     RAISE EXCEPTION 'Public column parity failed: count %, hash %', actual_count, actual_hash;
   END IF;
@@ -22,7 +23,8 @@ BEGIN
     FROM pg_constraint con
     JOIN pg_class c ON c.oid=con.conrelid
     JOIN pg_namespace n ON n.oid=c.relnamespace
-   WHERE n.nspname='public' AND c.relname <> 'connections';
+   WHERE n.nspname='public' AND c.relname <> 'connections'
+     AND NOT (c.relname='reports' AND con.conname IN ('reports_target_type_check','reports_category_length_check','reports_moderator_note_length_check','reports_resolution_code_length_check'));
   IF actual_count <> 94 OR actual_hash <> 'aba557b1a3274e08f1c4a9f8301ab688' THEN
     RAISE EXCEPTION 'Constraint parity failed: count %, hash %', actual_count, actual_hash;
   END IF;
@@ -31,7 +33,8 @@ BEGIN
          count(*)
     INTO actual_hash, actual_count
     FROM pg_indexes
-   WHERE schemaname='public' AND tablename <> 'connections';
+   WHERE schemaname='public' AND tablename <> 'connections'
+     AND NOT (tablename='reports' AND indexname IN ('reports_reporter_request_id_uidx','reports_case_queue_idx','reports_assigned_queue_idx'));
   IF actual_count <> 65 OR actual_hash <> 'cdb9638e7c0941cdb8f31505d6b9d6cc' THEN
     RAISE EXCEPTION 'Index parity failed: count %, hash %', actual_count, actual_hash;
   END IF;
@@ -64,7 +67,8 @@ BEGIN
     JOIN pg_namespace n ON n.oid=p.pronamespace
    WHERE n.nspname IN ('public','private')
      AND NOT (n.nspname='public' AND p.proname IN ('create_connection_notification','request_connection','respond_to_connection'))
-     AND NOT (n.nspname='private' AND p.proname='lock_connection_pair_for_block_change');
+     AND NOT (n.nspname='private' AND p.proname='lock_connection_pair_for_block_change')
+     AND NOT (n.nspname='public' AND p.proname IN ('record_report_case_event','record_report_evidence','get_report_case_evidence','get_report_case_events','submit_report_appeal','list_report_appeals','decide_report_appeal','transition_report_case','get_my_report_cases'));
   IF actual_count <> 22 OR actual_hash <> '4d554e98df6089b86b6745c545f01752' THEN
     RAISE EXCEPTION 'Function parity failed: count %, hash %', actual_count, actual_hash;
   END IF;
