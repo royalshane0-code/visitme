@@ -4,7 +4,7 @@ begin;
 
 set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(25);
+select extensions.plan(26);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at, raw_user_meta_data
@@ -272,8 +272,39 @@ select extensions.is(
   4::bigint,
   'closed request history is preserved alongside the new pending request'
 );
+
+-- A suspended requester must still be able to cancel their own pending
+-- request when the recipient remains active.
+reset role;
+insert into private.suspended_accounts (user_id, suspended_until, reason, actor_id)
+values (
+  'a1000000-0000-4000-8000-000000000001',
+  now() + interval '1 day',
+  'pgTAP connection lifecycle test',
+  'c1000000-0000-4000-8000-000000000003'
+);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
+select extensions.is(
+  (public.respond_to_connection(
+    (select id from public.connections
+     where requester_id='a1000000-0000-4000-8000-000000000001'
+       and recipient_id='c1000000-0000-4000-8000-000000000003'
+       and status='pending'),
+    'cancelled'
+  )).status,
+  'cancelled',
+  'suspended requester can still cancel while recipient is active'
+);
+reset role;
+delete from private.suspended_accounts
+where user_id='a1000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
+select (public.request_connection('c1000000-0000-4000-8000-000000000003')).status;
+
 select extensions.throws_ok(
-  $$update public.connections set status='accepted'
+  $update public.connections set status='accepted'
     where requester_id='a1000000-0000-4000-8000-000000000001'
       and recipient_id='c1000000-0000-4000-8000-000000000003'
       and status='pending'$$,
@@ -319,7 +350,7 @@ select extensions.is(
     'cancelled'
   )).status,
   'cancelled',
-  'suspended requester can still cancel while recipient is suspended'
+  'active requester can still cancel while recipient is suspended'
 );
 reset role;
 delete from private.suspended_accounts
@@ -330,7 +361,7 @@ select extensions.is(
   (select count(*) from public.notifications
    where user_id='c1000000-0000-4000-8000-000000000003'
      and type='connection_cancelled'),
-  2::bigint,
+  3::bigint,
   'recipient receives cancellation notifications when updates are enabled'
 );
 
