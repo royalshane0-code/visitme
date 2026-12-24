@@ -90,7 +90,7 @@ function App() {
       case 'connections':
         return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'settings':
-        return <SettingsView user={user} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} onShowToast={showToast} />;
+        return <SettingsView key={user?.id ?? 'guest'} user={user} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} onShowToast={showToast} />;
       default:
         return <HomeView user={user} onOpenView={openView} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
     }
@@ -144,7 +144,7 @@ function App() {
             )}
           </form>
           <div className="topbar-actions">
-            <NotificationBell userId={user?.id ?? null} onOpenConnections={() => openView('connections')} />
+            <NotificationBell key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenConnections={() => openView('connections')} />
             <div className="account-wrap">
               <button className="account-button" type="button" onClick={() => setAccountOpen((current) => !current)} aria-expanded={accountOpen}>
                 <span className="account-avatar-placeholder"><UserRound size={18} /></span>
