@@ -2,7 +2,7 @@
 
 **Last updated:** 21 December 2026  
 **Repository:** `royalshane0-code/visitme`  
-**Active working branch:** `work/initial-source-import`  
+**Active working branch:** `feat/connection-notifications-settings` (PR #56; release-gated)  
 **Production URL:** https://visitme-7sy3.onrender.com  
 **Supabase project ref:** `eoglvwystpfmvmcyxjgk` (eu-west-1)
 
