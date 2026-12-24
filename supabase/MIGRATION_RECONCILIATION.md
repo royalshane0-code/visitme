@@ -20,7 +20,16 @@ Production reports 34 applied migration records. Before the connection work, the
 
 Several source migrations have different timestamps from the production records. The source file `20261222120100_profiles_discovery_realtime.sql` also differs in name from production's `include_profiles_in_discovery_realtime`. A filename match is not proof that the SQL contents are equivalent.
 
-The Git repository does not contain the SQL bodies for the nine production-only migrations. The Supabase migration-history API returns version/name records, not the original migration source. Reconstructing those files from names would be unsafe.
+The owner-provided recovery ZIP has now been inspected and passes ZIP integrity validation. It contains 24 SQL migration files whose version/name pairs match the first 24 production history records exactly. This recovers candidate source bodies for the nine files absent from the branch under their original names.
+
+However, filename/history agreement does not prove that the archived SQL bytes are the exact bytes executed in production. A Git blob comparison found 15 body mismatches:
+- 11 archived files have differently timestamped counterparts in the feature branch, and all 11 bodies differ.
+- Four files exist under the same original filenames in the feature branch, and all four bodies differ.
+- Nine archived files have no corresponding differently named counterpart in the feature branch.
+
+The archive's `schema-baseline.sql` is empty (0 bytes), so it is not a usable production schema export. The ten later production migrations (20261223121836 through 20261223161346) are represented in the feature branch.
+
+Do not blindly copy the 24 archived files into the live migration directory or retain renamed counterparts as separate unapplied versions. The original version IDs are already recorded in production; a second timestamped copy could be replayed as a new migration. Keep the archive as recovery evidence until every body difference is explained and a schema baseline is independently captured.
 
 ## Production catalog evidence
 
