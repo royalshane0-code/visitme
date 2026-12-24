@@ -139,7 +139,7 @@ Deno.serve(async (req: Request) => {
           reporter_id: actor.id, reported_user_id: reportedUserId, post_id: postId, comment_id: commentId,
           target_type: targetType, target_id: targetId, category, reason: category,
           details, request_id: requestId, status: "open",
-        }).select("id,status,created_at").single();
+        }).select("id,status,created_at,target_id,target_type,category").single();
 
         if (insertError?.code === "23505") {
           const { data: existing, error: existingError } = await admin.from("reports")
@@ -156,6 +156,7 @@ Deno.serve(async (req: Request) => {
         }
       }
 
+      if (!savedReport) return respond(origin, { error: "Your report could not be confirmed. Please retry." }, 503);
       const evidenceResult = await admin.rpc("record_report_evidence", {
         _report_id: savedReport.id, _evidence_type: "content_snapshot", _source_type: targetType,
         _source_id: targetId, _snapshot: evidence, _captured_by: actor.id,
