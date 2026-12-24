@@ -2,7 +2,7 @@
 begin;
 set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(59);
+select extensions.plan(63);
 
 select extensions.has_column('public','reports','target_type', 'reports identify the target type');
 select extensions.has_column('public','reports','target_id', 'reports identify the target record');
@@ -158,6 +158,12 @@ select extensions.ok(
   and public.has_report_moderator_permission('manage_moderators'),
   'active administrators retain full safety permissions'
 );
+
+
+select extensions.ok(to_regclass('public.notifications_report_case_new_uidx') is not null, 'new-case moderator notifications are deduplicated per recipient and case');
+select extensions.ok(has_function_privilege('service_role','public.notify_report_case_created(uuid)','EXECUTE'), 'only the trusted server can trigger new-case moderator notifications');
+select extensions.ok(not has_function_privilege('authenticated','public.notify_report_case_created(uuid)','EXECUTE'), 'members cannot trigger moderator case notifications');
+select extensions.ok(position('report_appeal_new' in pg_get_functiondef('public.submit_report_appeal(uuid,uuid,text)'::regprocedure)) > 0, 'appeal submissions notify eligible independent reviewers');
 
 select * from extensions.finish();
 rollback;
