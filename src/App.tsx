@@ -379,8 +379,11 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRe
   const connectionByMember = useMemo(() => {
     const result = new Map<string, { status: string; direction: 'incoming' | 'outgoing' }>();
     if (!userId) return result;
+    // getMyConnections is newest-first. Keep the first row per member so
+    // older declined/cancelled history cannot overwrite a newer pending request.
     for (const connection of connections) {
       const otherId = connection.requester_id === userId ? connection.recipient_id : connection.requester_id;
+      if (result.has(otherId)) continue;
       result.set(otherId, {
         status: connection.status,
         direction: connection.recipient_id === userId ? 'incoming' : 'outgoing',
