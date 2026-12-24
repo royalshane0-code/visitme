@@ -330,6 +330,14 @@ Deno.serve(async (req: Request) => {
 
         await admin.rpc("link_comment_moderation_event", { _event_id: eventId, _comment_id: comment.id });
       } catch {
+        const { data: errorEventId } = await admin.rpc("record_comment_moderation_event", {
+          _post_id: postId, _actor_id: user.id, _decision: "error", _categories: ["moderation_service_unavailable"],
+          _score: 0, _provider: "moderation_service", _model: MODEL, _ruleset_version: RULESET_VERSION,
+          _reason: "The safety check could not be completed. The comment remains private.",
+        });
+        if (typeof errorEventId === "string") {
+          await admin.rpc("link_comment_moderation_event", { _event_id: errorEventId, _comment_id: comment.id });
+        }
         await admin.from("comments").update({
           moderation_status: "review",
           moderation_provider: "moderation_service",
