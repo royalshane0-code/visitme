@@ -134,17 +134,19 @@ Deno.serve(async (req: Request) => {
         return respond(origin, { error: "Your report could not be saved. Please try again." }, 503);
       }
 
-      if (savedReport.id === report?.id) {
-        const evidenceResult = await admin.rpc("record_report_evidence", {
-          _report_id: report.id, _evidence_type: "content_snapshot", _source_type: targetType,
-          _source_id: targetId, _snapshot: evidence, _captured_by: actor.id,
-        });
-        if (evidenceResult.error) return respond(origin, { error: "The report was saved, but its evidence could not be secured. Please contact support with the report reference." }, 503);
-        const eventResult = await admin.rpc("record_report_case_event", {
-          _report_id: report.id, _actor_id: actor.id, _event_type: "submitted",
-          _to_status: "open", _details: { target_type: targetType, category },
-        });
-        if (eventResult.error) return respond(origin, { error: "The report was saved, but its audit record needs administrator attention." }, 503);
+      const evidenceResult = await admin.rpc("record_report_evidence", {
+        _report_id: savedReport.id, _evidence_type: "content_snapshot", _source_type: targetType,
+        _source_id: targetId, _snapshot: evidence, _captured_by: actor.id,
+      });
+      if (evidenceResult.error && evidenceResult.error.code !== "23505") {
+        return respond(origin, { error: "The report was saved, but its evidence could not be secured. Please contact support with the report reference." }, 503);
+      }
+      const eventResult = await admin.rpc("record_report_case_event", {
+        _report_id: savedReport.id, _actor_id: actor.id, _event_type: "submitted",
+        _to_status: "open", _details: { target_type: targetType, category },
+      });
+      if (eventResult.error && eventResult.error.code !== "23505") {
+        return respond(origin, { error: "The report was saved, but its audit record needs administrator attention." }, 503);
       }
       return respond(origin, { success: true, report: savedReport });
     }
@@ -165,10 +167,6 @@ Deno.serve(async (req: Request) => {
       });
       if (error) return respond(origin, { error: error.code === "23505" ? "An appeal is already pending for this case." : "Your appeal could not be submitted." }, 409);
       const appeal = Array.isArray(data) ? data[0] : data;
-      await admin.rpc("record_report_case_event", {
-        _report_id: reportId, _actor_id: actor.id, _event_type: "appeal_submitted",
-        _details: { appeal_id: appeal?.id },
-      });
       return respond(origin, { success: true, appeal });
     }
 
@@ -209,26 +207,13 @@ Deno.serve(async (req: Request) => {
       if (["resolved", "dismissed"].includes(nextStatus) && resolutionCode.length < 2) {
         return respond(origin, { error: "Choose a resolution code before closing the case." }, 400);
       }
-      const { data: before, error: beforeError } = await admin.from("reports").select("id,status,assigned_moderator_id").eq("id", reportId).maybeSingle();
-      if (beforeError || !before) return respond(origin, { error: "That case could not be found." }, 404);
-      const now = new Date().toISOString();
-      const patch: Record<string, unknown> = {
-        status: nextStatus, assigned_moderator_id: nextStatus === "open" ? null : actor.id,
-        moderator_note: note, resolution_code: ["resolved", "dismissed"].includes(nextStatus) ? resolutionCode : null,
-        reviewed_at: before.reviewed_at ?? now,
-        closed_at: ["resolved", "dismissed"].includes(nextStatus) ? now : null,
-        updated_at: now,
-      };
-      const { data: updated, error: updateError } = await admin.from("reports").update(patch).eq("id", reportId).select("*").single();
-      if (updateError || !updated) return respond(origin, { error: "The case decision could not be saved." }, 503);
-      const eventType = before.assigned_moderator_id !== updated.assigned_moderator_id ? "assigned" : "status_changed";
-      const event = await admin.rpc("record_report_case_event", {
-        _report_id: reportId, _actor_id: actor.id, _event_type: eventType,
-        _from_status: before.status, _to_status: nextStatus, _note: note,
-        _details: { assigned_moderator_id: updated.assigned_moderator_id, resolution_code: resolutionCode || null },
+      const { data, error } = await admin.rpc("transition_report_case", {
+        _report_id: reportId, _actor_id: actor.id, _status: nextStatus,
+        _note: note, _resolution_code: resolutionCode || null,
       });
-      if (event.error) return respond(origin, { error: "The decision was saved, but its audit event needs administrator attention." }, 503);
-      return respond(origin, { success: true, report: updated });
+      if (error) return respond(origin, { error: "The case decision could not be saved. Check that it is still open for review." }, 409);
+      const result = Array.isArray(data) ? data[0] : data;
+      return respond(origin, { success: true, report: result });
     }
 
     if (action === "list-appeals") {
@@ -249,10 +234,6 @@ Deno.serve(async (req: Request) => {
       });
       if (error) return respond(origin, { error: "The appeal could not be decided. It may already have been reviewed." }, 409);
       const result = Array.isArray(data) ? data[0] : data;
-      await admin.rpc("record_report_case_event", {
-        _report_id: result.report_id, _actor_id: actor.id, _event_type: "appeal_decided",
-        _details: { appeal_id: appealId, decision, reason },
-      });
       return respond(origin, { success: true, appeal: result });
     }
 
