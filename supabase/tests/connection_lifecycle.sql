@@ -28,6 +28,7 @@ select extensions.is(
   'pending',
   'requester can create a pending request'
 );
+select set_config('request.jwt.claim.sub', 'b1000000-0000-4000-8000-000000000002', true);
 select extensions.is(
   (select count(*) from public.notifications
    where user_id='b1000000-0000-4000-8000-000000000002'
