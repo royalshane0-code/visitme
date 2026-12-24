@@ -1,4 +1,4 @@
-/// <reference path="../edge-runtime.d.ts" />
+import "../edge-runtime.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
