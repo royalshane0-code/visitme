@@ -38,7 +38,7 @@ type ModerationResult = {
 
 function normalizeForModeration(text: string): string {
   const normalized = text.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "").toLowerCase();
-  const spacedLetters = normalized.replace(/\b(?:[a-z0-9][\s._*~\-]){2,}[a-z0-9]\b/g, (value) => value.replace(/[\s._*~\-]/g, ""));
+  const spacedLetters = normalized.replace(/\b(?:[a-z0-9][\s._*~-]){2,}[a-z0-9]\b/g, (value) => value.replace(/[\s._*~-]/g, ""));
   return spacedLetters
     .replace(/([a-z])0(?=[a-z]|\b)/g, "$1o")
     .replace(/([a-z])1(?=[a-z]|\b)/g, "$1i")
