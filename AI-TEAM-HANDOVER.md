@@ -597,3 +597,15 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 - The existing Home Feed hero remains visually unchanged. Its legacy “Explore places” action is safely routed back to Home rather than opening a page that no longer exists. Member Places data and the live Discover Places & Travel category/backend remain intact; no database rows, profile data, or saved member content were deleted.
 - Files changed: `src/App.tsx`, `src/index.css`, and this handover.
 - Validate typecheck, lint, production build, and responsive browser checks against the final commit. Physical-device testing is separate.
+
+## 2026-12-24 — Connection lifecycle security and notification automation
+- Added source migration `supabase/migrations/20261224100000_secure_connection_lifecycle_and_notifications.sql`.
+- Connection writes now use `public.request_connection(uuid)` and `public.respond_to_connection(uuid,text)`; ordinary authenticated clients retain participant-scoped reads but no direct connection insert/update/delete privileges.
+- Only the recipient can accept/decline a pending request; only the requester can cancel. Closed states are terminal. A member may re-request after a decline/cancellation only after a 24-hour safety cooldown; closed rows remain as history.
+- A partial unique index on the unordered member pair prevents two simultaneous pending requests in opposite directions. Pair advisory locks serialize requests/responses with block/unblock operations.
+- A database trigger creates the existing four notification event types and reads `visitme_preferences.notifications.connectionRequests` / `connectionUpdates` from Auth user metadata. Disabled preferences suppress the corresponding notification.
+- Added transaction-scoped pgTAP coverage in `supabase/tests/connection_lifecycle.sql` for role authorization, reciprocal requests, terminal states, re-request cooldown/history, direct table-write denial and notification preference behavior.
+- Added request-version and active-account guards to Connections data/avatar loads and realtime callbacks. Added active-account guards to NotificationBell realtime refresh callbacks.
+- Regenerated `src/lib/database.types.ts` from the live production public schema. This corrected the previous 21-table source type snapshot to the 23 tables present in production and restored four existing production RPC type definitions, then added the two new connection RPC signatures.
+- **Not deployed or applied to production.** The nine production-only migration foundations remain without source SQL bodies. `supabase/MIGRATION_RECONCILIATION.md` records the mismatch and the required schema-export/replay steps. Do not run `db push`, migration repair, or manual history edits until that baseline is reconstructed and replay-tested.
+- Verification status: GitHub PR checks are being re-run; pgTAP tests have been authored but not executed because the source baseline is incomplete and no isolated database is available in this environment. Real two-account acceptance/decline/cancel and live notification tests remain outstanding.
