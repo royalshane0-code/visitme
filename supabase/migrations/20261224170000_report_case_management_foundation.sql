@@ -420,40 +420,67 @@ end;
 $function$;
 
 
--- Bound report abuse without blocking legitimate safety reporting. The counter
--- is private and the atomic slot function allows at most five submissions in
--- any rolling ten-minute bucket per authenticated member.
-create table private.report_submission_counters (
+-- Bound report abuse without blocking legitimate safety reporting. Keep one
+-- timestamp per submission so the limit is a true rolling ten-minute window,
+-- not a fixed wall-clock bucket. The request key also makes retries idempotent.
+create table private.report_submission_events (
   reporter_id uuid not null references auth.users(id) on delete cascade,
-  window_start timestamptz not null,
-  report_count integer not null default 1 check (report_count between 1 and 5),
-  primary key (reporter_id,window_start)
+  request_id uuid not null,
+  created_at timestamptz not null default now(),
+  primary key (reporter_id,request_id)
 );
-create index report_submission_counters_window_idx
-  on private.report_submission_counters (window_start);
-alter table private.report_submission_counters enable row level security;
-revoke all privileges on table private.report_submission_counters from public,anon,authenticated;
-grant select,insert,update on table private.report_submission_counters to service_role;
+create index report_submission_events_recent_idx
+  on private.report_submission_events (reporter_id,created_at desc);
+alter table private.report_submission_events enable row level security;
+revoke all privileges on table private.report_submission_events from public,anon,authenticated;
+grant select,insert,delete on table private.report_submission_events to service_role;
 
-create or replace function public.consume_report_submission_slot(_reporter_id uuid)
+create or replace function public.consume_report_submission_slot(_reporter_id uuid,_request_id uuid)
 returns boolean
 language plpgsql security definer set search_path = ''
 as $function$
 declare
-  v_window timestamptz := to_timestamp(floor(extract(epoch from now())/600)*600);
   v_count integer;
 begin
   if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
     raise exception 'Not authorized';
   end if;
-  insert into private.report_submission_counters(reporter_id,window_start,report_count)
-    values (_reporter_id,v_window,1)
-    on conflict (reporter_id,window_start) do update
-      set report_count=private.report_submission_counters.report_count+1
-      where private.report_submission_counters.report_count < 5
-    returning report_count into v_count;
-  return found;
+  if _reporter_id is null or _request_id is null then
+    raise exception 'A reporter and request ID are required';
+  end if;
+
+  -- Serialize submissions per member to prevent concurrent requests from
+  -- exceeding the five-report threshold.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(_reporter_id::text, 0)
+  );
+
+  -- A retried request consumes no additional slot, even if the first attempt
+  -- failed after reserving its rate-limit entry.
+  if exists (
+    select 1 from private.report_submission_events e
+    where e.reporter_id=_reporter_id and e.request_id=_request_id
+  ) then
+    return true;
+  end if;
+
+  delete from private.report_submission_events e
+    where e.reporter_id=_reporter_id
+      and e.created_at <= now() - interval '10 minutes';
+
+  select count(*)::integer into v_count
+    from private.report_submission_events e
+    where e.reporter_id=_reporter_id
+      and e.created_at > now() - interval '10 minutes';
+
+  if v_count >= 5 then
+    return false;
+  end if;
+
+  insert into private.report_submission_events(reporter_id,request_id)
+    values (_reporter_id,_request_id);
+  return true;
 end;
 $function$;
-revoke all on function public.consume_report_submission_slot(uuid) from public,anon,authenticated;
-grant execute on function public.consume_report_submission_slot(uuid) to service_role;
+revoke all on function public.consume_report_submission_slot(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.consume_report_submission_slot(uuid,uuid) to service_role;
