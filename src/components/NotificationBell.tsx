@@ -36,8 +36,11 @@ export function NotificationBell({ userId, onOpenConnections }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const requestVersion = useRef(0);
+  const activeUserId = useRef(userId);
+  activeUserId.current = userId;
 
   const refresh = useCallback(async (showLoading = false) => {
+    if (activeUserId.current !== userId) return;
     const version = ++requestVersion.current;
     if (!userId) {
       setNotifications([]);
@@ -79,6 +82,7 @@ export function NotificationBell({ userId, onOpenConnections }: Props) {
     const client = requireSupabase();
     let timer: ReturnType<typeof setTimeout> | null = null;
     const scheduleRefresh = () => {
+      if (activeUserId.current !== userId) return;
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         timer = null;
