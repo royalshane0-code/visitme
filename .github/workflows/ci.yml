@@ -118,7 +118,7 @@ jobs:
               const homeSerious = homeA11y.violations.filter(item => ['critical', 'serious'].includes(item.impact));
               const homeBlocking = homeSerious.filter(item => item.id !== 'color-contrast');
               const lockedContrast = homeSerious.filter(item => item.id === 'color-contrast');
-              console.log(`Accessibility Home / ${viewport.name}: ${JSON.stringify({ violations: homeA11y.violations.length, serious: homeSerious.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.length })), lockedHomeContrastException: lockedContrast.map(item => ({ id: item.id, nodes: item.nodes.length })) })}`);
+              console.log(`Accessibility Home / ${viewport.name}: ${JSON.stringify({ violations: homeA11y.violations.length, serious: homeSerious.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ target: node.target, html: node.html, failureSummary: node.failureSummary })) })), lockedHomeContrastException: lockedContrast.map(item => ({ id: item.id, nodes: item.nodes.length })) })}`);
               if (homeBlocking.length) throw new Error(`Critical/serious accessibility violations on Home / ${viewport.name}: ${homeBlocking.map(item => item.id).join(', ')}`);
               await page.screenshot({ path: `artifacts/home-${viewport.name}.png`, fullPage: true });
               if (metrics.welcome || !metrics.home || !metrics.hero || !metrics.feed || !metrics.discover || !metrics.music || !metrics.footer) {
@@ -143,7 +143,7 @@ jobs:
                 const routeSerious = routeA11y.violations.filter(item => ['critical', 'serious'].includes(item.impact));
                 const routeBlocking = routeSerious.filter(item => item.id !== 'color-contrast');
                 const routeContrast = routeSerious.filter(item => item.id === 'color-contrast');
-                console.log(`Accessibility ${label} / ${viewport.name}: ${JSON.stringify({ violations: routeA11y.violations.length, serious: routeSerious.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.length })), contrastExceptions: routeContrast.map(item => ({ id: item.id, nodes: item.nodes.length })) })}`);
+                console.log(`Accessibility ${label} / ${viewport.name}: ${JSON.stringify({ violations: routeA11y.violations.length, serious: routeSerious.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ target: node.target, html: node.html, failureSummary: node.failureSummary })) })), contrastExceptions: routeContrast.map(item => ({ id: item.id, nodes: item.nodes.length })) })}`);
                 if (routeBlocking.length) throw new Error(`Critical/serious accessibility violations on ${label} / ${viewport.name}: ${routeBlocking.map(item => item.id).join(', ')}`);
                 if (routeMetrics.document > routeMetrics.viewport || routeMetrics.body > routeMetrics.viewport) {
                   throw new Error(`Horizontal overflow on ${label} / ${viewport.name}: ${JSON.stringify(routeMetrics)}`);
