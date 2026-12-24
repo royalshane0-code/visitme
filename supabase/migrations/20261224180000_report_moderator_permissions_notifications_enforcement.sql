@@ -451,7 +451,7 @@ begin
   end if;
   select * into v_report from public.reports r where r.id=_report_id for update;
   if not found or v_report.status not in ('resolved','dismissed')
-     or _appellant_id not in (v_report.reporter_id,v_report.reported_user_id) then
+     or not (coalesce(_appellant_id=v_report.reporter_id,false) or coalesce(_appellant_id=v_report.reported_user_id,false)) then
     raise exception 'The appellant is not eligible to appeal this case';
   end if;
   insert into private.report_appeals(report_id,appellant_id,grounds)
@@ -463,10 +463,12 @@ begin
       jsonb_build_object('message','A VISITME safety case has received an appeal.','appeal_id',v_appeal.id)
     from (
       select a.user_id from private.admin_users a where a.role='admin' and a.is_active=true
+        and a.user_id is distinct from v_report.assigned_moderator_id
       union
       select m.user_id from private.report_moderator_assignments m
         join private.report_moderator_role_permissions p on p.role=m.role
         where m.is_active=true and p.permission='appeal_decide'
+          and m.user_id is distinct from v_report.assigned_moderator_id
     ) recipients;
   return query select v_appeal.id,v_appeal.status,v_appeal.created_at;
 end;
