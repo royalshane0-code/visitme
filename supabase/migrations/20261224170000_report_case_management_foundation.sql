@@ -123,3 +123,133 @@ grant select, insert on table private.report_case_events to service_role;
 grant select, insert on table private.report_evidence to service_role;
 grant select, insert, update on table private.report_appeals to service_role;
 grant all privileges on table public.reports to service_role;
+
+
+-- Narrow public-schema RPCs are the only bridge into the private case tables.
+-- They reject every caller except the service-role Edge Function client.
+create or replace function public.record_report_case_event(
+  _report_id uuid, _actor_id uuid, _event_type text,
+  _from_status text default null, _to_status text default null,
+  _note text default null, _details jsonb default '{}'::jsonb
+)
+returns uuid
+language plpgsql security definer set search_path = ''
+as $function$
+declare v_id uuid;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  insert into private.report_case_events(report_id,actor_id,event_type,from_status,to_status,note,details)
+  values (_report_id,_actor_id,_event_type,_from_status,_to_status,_note,coalesce(_details,'{}'::jsonb))
+  returning id into v_id;
+  return v_id;
+end;
+$function$;
+
+create or replace function public.record_report_evidence(
+  _report_id uuid, _evidence_type text, _source_type text,
+  _source_id uuid, _snapshot jsonb, _captured_by uuid
+)
+returns uuid
+language plpgsql security definer set search_path = ''
+as $function$
+declare v_id uuid;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  insert into private.report_evidence(report_id,evidence_type,source_type,source_id,snapshot,captured_by)
+  values (_report_id,_evidence_type,_source_type,_source_id,coalesce(_snapshot,'{}'::jsonb),_captured_by)
+  returning id into v_id;
+  return v_id;
+end;
+$function$;
+
+create or replace function public.get_report_case_evidence(_report_id uuid)
+returns table(id uuid,evidence_type text,source_type text,source_id uuid,snapshot jsonb,captured_at timestamptz)
+language plpgsql stable security definer set search_path = ''
+as $function$
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  return query select e.id,e.evidence_type,e.source_type,e.source_id,e.snapshot,e.captured_at
+    from private.report_evidence e where e.report_id=_report_id order by e.captured_at;
+end;
+$function$;
+
+create or replace function public.get_report_case_events(_report_id uuid)
+returns table(id uuid,actor_id uuid,event_type text,from_status text,to_status text,note text,details jsonb,created_at timestamptz)
+language plpgsql stable security definer set search_path = ''
+as $function$
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  return query select e.id,e.actor_id,e.event_type,e.from_status,e.to_status,e.note,e.details,e.created_at
+    from private.report_case_events e where e.report_id=_report_id order by e.created_at;
+end;
+$function$;
+
+create or replace function public.submit_report_appeal(_report_id uuid,_appellant_id uuid,_grounds text)
+returns table(id uuid,status text,created_at timestamptz)
+language plpgsql security definer set search_path = ''
+as $function$
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  return query insert into private.report_appeals(report_id,appellant_id,grounds)
+    values (_report_id,_appellant_id,btrim(_grounds))
+    returning report_appeals.id,report_appeals.status,report_appeals.created_at;
+end;
+$function$;
+
+create or replace function public.list_report_appeals(_report_id uuid default null)
+returns table(id uuid,report_id uuid,appellant_id uuid,grounds text,status text,decision_reason text,decided_by uuid,decided_at timestamptz,created_at timestamptz)
+language plpgsql stable security definer set search_path = ''
+as $function$
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  return query select a.id,a.report_id,a.appellant_id,a.grounds,a.status,a.decision_reason,a.decided_by,a.decided_at,a.created_at
+    from private.report_appeals a where _report_id is null or a.report_id=_report_id
+    order by a.created_at desc;
+end;
+$function$;
+
+create or replace function public.decide_report_appeal(_appeal_id uuid,_decided_by uuid,_status text,_reason text)
+returns table(report_id uuid,status text)
+language plpgsql security definer set search_path = ''
+as $function$
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  if _status not in ('accepted','rejected') or char_length(btrim(_reason)) < 8 then
+    raise exception 'A valid appeal decision and reason are required';
+  end if;
+  return query update private.report_appeals a
+    set status=_status,decision_reason=btrim(_reason),decided_by=_decided_by,decided_at=now(),updated_at=now()
+    where a.id=_appeal_id and a.status='pending'
+    returning a.report_id,a.status;
+  if not found then raise exception 'Appeal is missing or no longer pending'; end if;
+end;
+$function$;
+
+revoke all on function public.record_report_case_event(uuid,uuid,text,text,text,text,jsonb) from public,anon,authenticated;
+revoke all on function public.record_report_evidence(uuid,text,text,uuid,jsonb,uuid) from public,anon,authenticated;
+revoke all on function public.get_report_case_evidence(uuid) from public,anon,authenticated;
+revoke all on function public.get_report_case_events(uuid) from public,anon,authenticated;
+revoke all on function public.submit_report_appeal(uuid,uuid,text) from public,anon,authenticated;
+revoke all on function public.list_report_appeals(uuid) from public,anon,authenticated;
+revoke all on function public.decide_report_appeal(uuid,uuid,text,text) from public,anon,authenticated;
+grant execute on function public.record_report_case_event(uuid,uuid,text,text,text,text,jsonb) to service_role;
+grant execute on function public.record_report_evidence(uuid,text,text,uuid,jsonb,uuid) to service_role;
+grant execute on function public.get_report_case_evidence(uuid) to service_role;
+grant execute on function public.get_report_case_events(uuid) to service_role;
+grant execute on function public.submit_report_appeal(uuid,uuid,text) to service_role;
+grant execute on function public.list_report_appeals(uuid) to service_role;
+grant execute on function public.decide_report_appeal(uuid,uuid,text,text) to service_role;
