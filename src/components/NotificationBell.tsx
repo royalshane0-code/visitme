@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck, X } from 'lucide-react';
 import { requireSupabase } from '@/lib/supabase';
 import {
@@ -35,11 +35,14 @@ export function NotificationBell({ userId, onOpenConnections }: Props) {
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const requestVersion = useRef(0);
 
   const refresh = useCallback(async (showLoading = false) => {
+    const version = ++requestVersion.current;
     if (!userId) {
       setNotifications([]);
       setUnreadCount(0);
+      if (showLoading) setLoading(false);
       return;
     }
     if (showLoading) setLoading(true);
@@ -49,19 +52,27 @@ export function NotificationBell({ userId, onOpenConnections }: Props) {
         getMyNotifications(userId, 20),
         getUnreadNotificationCount(userId),
       ]);
+      if (version !== requestVersion.current) return;
       setNotifications(rows);
       setUnreadCount(count);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Notifications could not be loaded.');
+      if (version === requestVersion.current) {
+        setError(cause instanceof Error ? cause.message : 'Notifications could not be loaded.');
+      }
     } finally {
-      if (showLoading) setLoading(false);
+      if (version === requestVersion.current && showLoading) setLoading(false);
     }
   }, [userId]);
 
   useEffect(() => {
+    requestVersion.current += 1;
+    setNotifications([]);
+    setUnreadCount(0);
+    setOpen(false);
+    setBusyId(null);
+    setError('');
     if (!userId) {
-      setNotifications([]);
-      setUnreadCount(0);
+      setLoading(false);
       return;
     }
     void refresh(true);
@@ -87,14 +98,17 @@ export function NotificationBell({ userId, onOpenConnections }: Props) {
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
+      requestVersion.current += 1;
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (timer) clearTimeout(timer);
       void client.removeChannel(channel);
     };
   }, [userId, refresh]);
 
-  const markRead = async (item: VisitMeNotification) => {
-    if (!userId || item.read_at || busyId) return;
+  const markRead = async (item: VisitMeNotification): Promise<boolean> => {
+    if (!userId) return false;
+    if (item.read_at) return true;
+    if (busyId) return false;
     setBusyId(item.id);
     setError('');
     try {
@@ -103,8 +117,10 @@ export function NotificationBell({ userId, onOpenConnections }: Props) {
         ? { ...row, read_at: new Date().toISOString() }
         : row));
       setUnreadCount((current) => Math.max(0, current - 1));
+      return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'This notification could not be marked as read.');
+      return false;
     } finally {
       setBusyId(null);
     }
@@ -164,11 +180,11 @@ export function NotificationBell({ userId, onOpenConnections }: Props) {
                   type="button"
                   className={'notification-item' + (item.read_at ? '' : ' unread')}
                   key={item.id}
-                  disabled={busyId === item.id}
+                  disabled={busyId !== null}
                   onClick={() => {
                     void (async () => {
-                      await markRead(item);
-                      if (item.type.startsWith('connection_')) {
+                      const marked = await markRead(item);
+                      if (marked && item.type.startsWith('connection_')) {
                         setOpen(false);
                         onOpenConnections();
                       }
