@@ -175,8 +175,9 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   }, [user?.id]);
 
   const postIdsKey = posts.map((post) => post.id).join(',');
+  const feedUserId = user?.id;
   useEffect(() => {
-    if (!user || !postIdsKey) return;
+    if (!feedUserId || !postIdsKey) return;
     const client = requireSupabase();
     const postIds = postIdsKey.split(',');
     let refreshTimer: number | undefined;
@@ -194,7 +195,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
         void getFeed().then(setPosts).catch((error) => console.warn('VISITME could not refresh live posts:', error));
       }, 180);
     };
-    const channel = client.channel('visitme-feed-moderation-' + user.id)
+    const channel = client.channel('visitme-feed-moderation-' + feedUserId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, scheduleCommentRefresh)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts' }, schedulePostRefresh)
       .subscribe();
@@ -202,7 +203,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       if (refreshTimer) window.clearTimeout(refreshTimer);
       void client.removeChannel(channel);
     };
-  }, [user?.id, postIdsKey]);
+  }, [feedUserId, postIdsKey]);
 
   useEffect(() => {
     if (!user || !posts.length) return;
