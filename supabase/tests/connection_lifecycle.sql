@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(16);
+select extensions.plan(18);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at, raw_user_meta_data
@@ -155,13 +155,30 @@ select extensions.is(
   'closed request history is preserved alongside the new pending request'
 );
 select extensions.throws_ok(
-  $$update public.connections set status='accepted'
+  $update public.connections set status='accepted'
     where requester_id='a1000000-0000-4000-8000-000000000001'
       and recipient_id='c1000000-0000-4000-8000-000000000003'
-      and status='pending'$$,
+      and status='pending'$,
   '42501',
   'permission denied for table connections',
   'direct table status updates are denied'
+);
+select extensions.throws_ok(
+  $insert into public.connections (requester_id, recipient_id)
+    values ('a1000000-0000-4000-8000-000000000001',
+            'c1000000-0000-4000-8000-000000000003')$,
+  '42501',
+  'permission denied for table connections',
+  'direct connection inserts are denied'
+);
+select extensions.throws_ok(
+  $insert into public.notifications (user_id, actor_id, type)
+    values ('a1000000-0000-4000-8000-000000000001',
+            'a1000000-0000-4000-8000-000000000001',
+            'connection_request')$,
+  '42501',
+  'permission denied for table notifications',
+  'direct notification inserts are denied'
 );
 select extensions.is(
   (public.respond_to_connection(
