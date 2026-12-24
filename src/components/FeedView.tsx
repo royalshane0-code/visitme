@@ -251,7 +251,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       return;
     }
     if (!cleanBody) {
-      setErrorMessage('Add a caption so your share can be safety checked.');
+      setErrorMessage('Add a caption before sharing.');
       return;
     }
     const fingerprint = JSON.stringify({
@@ -473,7 +473,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                 {editingPostId === post.id ? (
                   <form className="feed-edit-form" onSubmit={(event) => void handleSaveEdit(event, post.id)}>
                     <textarea spellCheck={true} value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={5000} rows={4} />
-                    <div><select value={editVisibility} onChange={(event) => setEditVisibility(event.target.value as 'public' | 'connections')} disabled={savingEdit}><option value="public">Everyone</option><option value="connections">My connections</option></select><button className="button button-primary" type="submit" disabled={savingEdit || !editDraft.trim()}>{savingEdit ? 'Checking…' : 'Save edit'}</button><button className="button button-outline" type="button" onClick={() => setEditingPostId(null)} disabled={savingEdit}>Cancel</button></div>
+                    <div><select value={editVisibility} onChange={(event) => setEditVisibility(event.target.value as 'public' | 'connections')} disabled={savingEdit}><option value="public">Everyone</option><option value="connections">My connections</option></select><button className="button button-primary" type="submit" disabled={savingEdit || !editDraft.trim()}>{savingEdit ? 'Saving…' : 'Save edit'}</button><button className="button button-outline" type="button" onClick={() => setEditingPostId(null)} disabled={savingEdit}>Cancel</button></div>
                   </form>
                 ) : <div className="feed-post-body"><FormattedPostBody body={post.body} /></div>}
                 {post.media?.filter((media) => media.media_type === 'image').map((media) => <img className="feed-post-image" key={media.id} src={media.signed_url} alt={media.alt_text || 'Photo shared with the community'} loading="lazy" />)}
@@ -492,7 +492,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                         <div>
                           <strong>{comment.author?.display_name || (comment.author_id === null ? 'Former VISITME Member' : comment.author_id === user?.id ? 'You' : 'VISITME member')}</strong>
                           <p>{comment.body}</p>
-                          {comment.moderation_status === 'review' && <small className="feed-review-note">{comment.moderated_at ? 'Visible only to you while awaiting review.' : 'Sending…'}</small>}
+                          {comment.moderation_status === 'review' && <small className="feed-review-note">{comment.moderated_at ? 'Only you can see this for now.' : 'Sending…'}</small>}
                           <button className="feed-reply-link" type="button" onClick={() => setActiveReplyTo(activeReplyTo === comment.id ? null : comment.id)}>Reply</button>
                         </div>
                       </div>
