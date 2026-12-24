@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(17);
+select extensions.plan(19);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at, raw_user_meta_data
@@ -107,14 +107,45 @@ select extensions.is(
   'request notification preference is respected'
 );
 
+-- Suspend the requester temporarily: acceptance must fail, but decline
+-- must remain available to the active recipient.
+reset role;
+insert into private.suspended_accounts (user_id, suspended_until, reason, actor_id)
+values (
+  'a1000000-0000-4000-8000-000000000001',
+  now() + interval '1 day',
+  'pgTAP connection lifecycle test',
+  'c1000000-0000-4000-8000-000000000003'
+);
+set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000003', true);
-select (public.respond_to_connection(
-  (select id from public.connections
-   where requester_id='a1000000-0000-4000-8000-000000000001'
-     and recipient_id='c1000000-0000-4000-8000-000000000003'
-     and status='pending'),
-  'declined'
-)).status;
+select extensions.throws_ok(
+  $select public.respond_to_connection(
+    (select id from public.connections
+     where requester_id='a1000000-0000-4000-8000-000000000001'
+       and recipient_id='c1000000-0000-4000-8000-000000000003'
+       and status='pending'),
+    'accepted'
+  )$,
+  '42501',
+  'A connection cannot be accepted while either member account is suspended.',
+  'active recipient cannot accept while requester is suspended'
+);
+select extensions.is(
+  (public.respond_to_connection(
+    (select id from public.connections
+     where requester_id='a1000000-0000-4000-8000-000000000001'
+       and recipient_id='c1000000-0000-4000-8000-000000000003'
+       and status='pending'),
+    'declined'
+  )).status,
+  'declined',
+  'active recipient can still decline while requester is suspended'
+);
+reset role;
+delete from private.suspended_accounts
+where user_id='a1000000-0000-4000-8000-000000000001';
+set local role authenticated;
 
 select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 select extensions.is(
@@ -165,6 +196,18 @@ select extensions.throws_ok(
   'permission denied for table notifications',
   'direct notification inserts are denied'
 );
+-- Suspend the recipient temporarily: the active requester must still
+-- be able to cancel the pending request.
+reset role;
+insert into private.suspended_accounts (user_id, suspended_until, reason, actor_id)
+values (
+  'c1000000-0000-4000-8000-000000000003',
+  now() + interval '1 day',
+  'pgTAP connection lifecycle test',
+  'a1000000-0000-4000-8000-000000000001'
+);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 select extensions.is(
   (public.respond_to_connection(
     (select id from public.connections
@@ -174,8 +217,12 @@ select extensions.is(
     'cancelled'
   )).status,
   'cancelled',
-  'requester can cancel a pending request'
+  'active requester can still cancel while recipient is suspended'
 );
+reset role;
+delete from private.suspended_accounts
+where user_id='c1000000-0000-4000-8000-000000000003';
+set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000003', true);
 select extensions.is(
   (select count(*) from public.notifications
