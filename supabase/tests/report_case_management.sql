@@ -4,11 +4,11 @@ set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
 select extensions.plan(28);
 
-select extensions.ok(extensions.has_column('public','reports','target_type'), 'reports identify the target type');
-select extensions.ok(extensions.has_column('public','reports','target_id'), 'reports identify the target record');
-select extensions.ok(extensions.has_column('public','reports','assigned_moderator_id'), 'cases can be assigned to a moderator');
-select extensions.ok(extensions.has_column('public','reports','resolution_code'), 'cases retain a structured resolution');
-select extensions.ok(extensions.has_column('public','reports','request_id'), 'report submissions support idempotency');
+select extensions.has_column('public','reports','target_type', 'reports identify the target type');
+select extensions.has_column('public','reports','target_id', 'reports identify the target record');
+select extensions.has_column('public','reports','assigned_moderator_id', 'cases can be assigned to a moderator');
+select extensions.has_column('public','reports','resolution_code', 'cases retain a structured resolution');
+select extensions.has_column('public','reports','request_id', 'report submissions support idempotency');
 
 select extensions.ok(has_table_privilege('authenticated','public.reports','SELECT'), 'members can read their own report status subject to RLS');
 select extensions.ok(not has_table_privilege('authenticated','public.reports','INSERT'), 'members cannot bypass the reporting endpoint');
