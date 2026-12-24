@@ -502,7 +502,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                       {postComments.filter((reply) => reply.parent_comment_id === comment.id).map((reply) => (
                         <div className="feed-comment feed-comment-reply" key={reply.id}>
                           <FeedAvatar src={reply.author?.avatar_url} name={reply.author?.display_name || 'Community member'} small />
-                          <div><strong>{reply.author?.display_name || (reply.author_id === null ? 'Former VISITME Member' : reply.author_id === user?.id ? 'You' : 'VISITME member')}</strong><p>{reply.body}</p>{reply.moderation_status === 'review' && <small className="feed-review-note">{reply.moderated_at ? 'Visible only to you while awaiting review.' : 'Sending…'}</small>}</div>
+                          <div><strong>{reply.author?.display_name || (reply.author_id === null ? 'Former VISITME Member' : reply.author_id === user?.id ? 'You' : 'VISITME member')}</strong><p>{reply.body}</p>{reply.moderation_status === 'review' && <small className="feed-review-note">{reply.moderated_at ? 'Only you can see this for now.' : 'Sending…'}</small>}</div>
                         </div>
                       ))}
                       {activeReplyTo === comment.id && (
