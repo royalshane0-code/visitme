@@ -159,9 +159,11 @@ export async function respondToConnection(connectionId: string, status: 'accepte
     .from('connections')
     .update(updates)
     .eq('id', connectionId)
+    .eq('status', 'pending')
     .select()
-    .single();
+    .maybeSingle();
   if (error) throw error;
+  if (!data) throw new Error('This connection request is no longer pending. Refresh your Connections list.');
   return data;
 }
 
