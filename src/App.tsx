@@ -8,6 +8,7 @@ import { FeedView } from '@/components/FeedView';
 import { ProfileView } from '@/components/ProfileView';
 import '@/components/PeopleDirectory.css';
 import { useAuth } from '@/lib/AuthContext';
+import { requireSupabase } from '@/lib/supabase';
 import { discoverPublicProfiles, getDiscoveryItems, getMyConnections, getMyProfile, getPublicProfileImage, requestConnection, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import { ConnectionsView } from '@/components/ConnectionsView';
 import {
@@ -341,6 +342,26 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRe
     return () => { active = false; };
   }, [userId]);
 
+  useEffect(() => {
+    if (!userId) return;
+    const client = requireSupabase();
+    const applyConnectionChange = (payload: { new: Record<string, unknown> }) => {
+      const row = payload.new as Awaited<ReturnType<typeof getMyConnections>>[number];
+      if (!row?.id) return;
+      setConnections((current) => {
+        const existing = current.some((item) => item.id === row.id);
+        return existing
+          ? current.map((item) => item.id === row.id ? { ...item, ...row } : item)
+          : [row, ...current];
+      });
+    };
+    const channel = client.channel('visitme-people-connections-' + userId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'connections', filter: 'requester_id=eq.' + userId }, applyConnectionChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'connections', filter: 'recipient_id=eq.' + userId }, applyConnectionChange)
+      .subscribe();
+    return () => { void client.removeChannel(channel); };
+  }, [userId]);
+
   const connectionByMember = useMemo(() => {
     const result = new Map<string, { status: string; direction: 'incoming' | 'outgoing' }>();
     if (!userId) return result;
@@ -360,9 +381,8 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRe
     setConnectingTo(memberId);
     setError('');
     try {
-      await requestConnection(userId, memberId);
-      const updated = await getMyConnections(userId);
-      setConnections(updated);
+      const created = await requestConnection(userId, memberId);
+      setConnections((current) => [created, ...current.filter((item) => item.id !== created.id)]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The connection request could not be sent.');
     } finally {
@@ -409,6 +429,8 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRe
                         const label = relation?.status === 'accepted' ? 'Connected'
                           : relation?.status === 'pending' && relation.direction === 'incoming' ? 'Review request'
                           : relation?.status === 'pending' ? 'Requested'
+                          : relation?.status === 'declined' ? 'Declined'
+                          : relation?.status === 'cancelled' ? 'Cancelled'
                           : relation ? 'Request closed' : 'Connect';
                         return <button className="button button-outline button-small people-connect-action" type="button"
                           disabled={!connectionsLoaded || Boolean(connectingTo) || label === 'Connected' || label === 'Requested' || label === 'Request closed'}
