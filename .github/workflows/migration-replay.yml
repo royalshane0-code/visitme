@@ -1,6 +1,9 @@
 name: VISITME full migration replay
 
 on:
+  push:
+    branches:
+      - reconcile/migration-source-history
   pull_request:
     branches:
       - main
