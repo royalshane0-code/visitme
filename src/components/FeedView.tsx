@@ -198,8 +198,8 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     const channel = client.channel('visitme-feed-moderation-' + feedUserId);
     for (const postId of postIds) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table: 'comments', filter: 'post_id=eq.' + postId }, scheduleCommentRefresh);
+      channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts', filter: 'id=eq.' + postId }, schedulePostRefresh);
     }
-    channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts' }, schedulePostRefresh);
     channel.subscribe();
     return () => {
       if (refreshTimer) window.clearTimeout(refreshTimer);
