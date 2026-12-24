@@ -347,3 +347,24 @@ $function$;
 
 revoke all on function public.transition_report_case(uuid,uuid,text,text,text) from public,anon,authenticated;
 grant execute on function public.transition_report_case(uuid,uuid,text,text,text) to service_role;
+
+
+-- A member can see only the status of cases in which they are a participant.
+-- This function deliberately omits reporter identity, report details, evidence,
+-- moderator notes and the other participant's identity.
+create or replace function public.get_my_report_cases()
+returns table(id uuid,target_type text,category text,status text,created_at timestamptz,closed_at timestamptz,can_appeal boolean)
+language sql stable security definer set search_path = ''
+as $function$
+  select r.id,r.target_type,r.category,r.status,r.created_at,r.closed_at,
+    (r.status in ('resolved','dismissed') and not exists (
+      select 1 from private.report_appeals a where a.report_id=r.id and a.status='pending'
+    )) as can_appeal
+  from public.reports r
+  where (r.reporter_id=(select auth.uid()) or r.reported_user_id=(select auth.uid()))
+    and (select auth.uid()) is not null
+  order by r.created_at desc
+  limit 50;
+$function$;
+revoke all on function public.get_my_report_cases() from public,anon;
+grant execute on function public.get_my_report_cases() to authenticated;
