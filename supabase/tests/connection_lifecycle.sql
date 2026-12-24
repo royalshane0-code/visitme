@@ -2,6 +2,7 @@
 -- The test transaction is rolled back; never run this against production.
 begin;
 
+set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
 select extensions.plan(25);
 
