@@ -131,7 +131,7 @@ Deno.serve(async (req: Request) => {
       }
       let savedReport = previousReport;
       if (!savedReport) {
-        const { data: allowed, error: limitError } = await admin.rpc("consume_report_submission_slot", { _reporter_id: actor.id });
+        const { data: allowed, error: limitError } = await admin.rpc("consume_report_submission_slot", { _reporter_id: actor.id, _request_id: requestId });
         if (limitError) return respond(origin, { error: "The reporting safety limit could not be checked. Please try again." }, 503);
         if (allowed !== true) return respond(origin, { error: "You have submitted several reports recently. Please wait a few minutes before trying again." }, 429);
 
