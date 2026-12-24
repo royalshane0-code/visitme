@@ -1,0 +1,265 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const allowedOrigins = new Set([
+  "https://visitme-7sy3.onrender.com",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
+const categories = new Set([
+  "harassment", "bullying", "hate", "threats", "sexual_exploitation",
+  "scam_or_fraud", "impersonation", "spam", "privacy_violation",
+  "unsafe_content", "other",
+]);
+const targetTypes = new Set(["member", "post", "comment", "message"]);
+type TargetType = "member" | "post" | "comment" | "message";
+
+function corsHeaders(origin: string | null) {
+  const permitted = origin && allowedOrigins.has(origin) ? origin : "https://visitme-7sy3.onrender.com";
+  return {
+    "Access-Control-Allow-Origin": permitted,
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+function respond(origin: string | null, body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders(origin), "Content-Type": "application/json" },
+  });
+}
+function isUuid(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+function cleanText(value: unknown, max: number): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(origin) });
+  if (req.method !== "POST") return respond(origin, { error: "Method not allowed." }, 405);
+  const authorization = req.headers.get("Authorization");
+  if (!authorization?.startsWith("Bearer ")) return respond(origin, { error: "Please sign in to continue." }, 401);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !anonKey || !serviceKey) return respond(origin, { error: "Reporting is temporarily unavailable." }, 503);
+
+  const userClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  try {
+    const token = authorization.slice("Bearer ".length);
+    const { data: authData, error: authError } = await userClient.auth.getUser(token);
+    if (authError || !authData.user) return respond(origin, { error: "Your session could not be verified. Please sign in again." }, 401);
+    const actor = authData.user;
+    const payload = await req.json();
+    const action = cleanText(payload?.action, 40);
+
+    const requireAdmin = async () => {
+      const { data, error } = await userClient.rpc("is_visitme_admin");
+      if (error || data !== true) throw Object.assign(new Error("Administrator access is required."), { status: 403 });
+    };
+
+    if (action === "submit-report") {
+      const targetType = cleanText(payload?.target_type, 20) as TargetType;
+      const targetId = payload?.target_id;
+      const category = cleanText(payload?.category, 80);
+      const details = cleanText(payload?.details, 2000);
+      const requestId = payload?.request_id;
+      if (!targetTypes.has(targetType) || !isUuid(targetId) || !categories.has(category) || !isUuid(requestId)) {
+        return respond(origin, { error: "Choose a valid report target and reason." }, 400);
+      }
+      if (details.length > 2000) return respond(origin, { error: "Report details are too long." }, 400);
+
+      let evidence: Record<string, unknown>;
+      let reportedUserId: string | null = null;
+      let postId: string | null = null;
+      let commentId: string | null = null;
+
+      if (targetType === "member") {
+        if (targetId === actor.id) return respond(origin, { error: "You cannot report your own account." }, 400);
+        const { data, error } = await admin.from("profiles").select("id,display_name,username").eq("id", targetId).maybeSingle();
+        if (error || !data) return respond(origin, { error: "That member could not be found." }, 404);
+        reportedUserId = data.id;
+        evidence = { member_id: data.id, display_name: data.display_name, username: data.username };
+      } else if (targetType === "post") {
+        const { data, error } = await userClient.from("posts").select("id,author_id,body,category,created_at").eq("id", targetId).maybeSingle();
+        if (error || !data) return respond(origin, { error: "That post is unavailable or you do not have access to it." }, 404);
+        if (data.author_id === actor.id) return respond(origin, { error: "You cannot report your own post." }, 400);
+        postId = data.id;
+        reportedUserId = data.author_id;
+        evidence = { post_id: data.id, author_id: data.author_id, body: data.body, category: data.category, created_at: data.created_at };
+      } else if (targetType === "comment") {
+        const { data, error } = await userClient.from("comments").select("id,author_id,post_id,body,created_at").eq("id", targetId).maybeSingle();
+        if (error || !data) return respond(origin, { error: "That comment is unavailable or you do not have access to it." }, 404);
+        if (data.author_id === actor.id) return respond(origin, { error: "You cannot report your own comment." }, 400);
+        commentId = data.id;
+        postId = data.post_id;
+        reportedUserId = data.author_id;
+        evidence = { comment_id: data.id, post_id: data.post_id, author_id: data.author_id, body: data.body, created_at: data.created_at };
+      } else {
+        // A private message is examined only after the reporter selects it.
+        // RLS on the caller's client proves conversation membership. Only this
+        // message is snapshotted; no conversation transcript is collected.
+        const { data, error } = await userClient.from("messages")
+          .select("id,sender_id,conversation_id,body,created_at")
+          .eq("id", targetId).maybeSingle();
+        if (error || !data) return respond(origin, { error: "That message is unavailable or you are not a participant." }, 404);
+        if (data.sender_id === actor.id) return respond(origin, { error: "You cannot report your own message." }, 400);
+        reportedUserId = data.sender_id;
+        evidence = { message_id: data.id, sender_id: data.sender_id, conversation_id: data.conversation_id, body: data.body, created_at: data.created_at };
+      }
+
+      const { data: report, error: insertError } = await admin.from("reports").insert({
+        reporter_id: actor.id, reported_user_id: reportedUserId, post_id: postId, comment_id: commentId,
+        target_type: targetType, target_id: targetId, category, reason: category,
+        details, request_id: requestId, status: "open",
+      }).select("id,status,created_at").single();
+
+      let savedReport = report;
+      if (insertError?.code === "23505") {
+        const { data: existing, error: existingError } = await admin.from("reports")
+          .select("id,status,created_at").eq("reporter_id", actor.id).eq("request_id", requestId).maybeSingle();
+        if (existingError || !existing) return respond(origin, { error: "Your report could not be confirmed. Please retry." }, 503);
+        savedReport = existing;
+      } else if (insertError || !report) {
+        return respond(origin, { error: "Your report could not be saved. Please try again." }, 503);
+      }
+
+      if (savedReport.id === report?.id) {
+        const evidenceResult = await admin.rpc("record_report_evidence", {
+          _report_id: report.id, _evidence_type: "content_snapshot", _source_type: targetType,
+          _source_id: targetId, _snapshot: evidence, _captured_by: actor.id,
+        });
+        if (evidenceResult.error) return respond(origin, { error: "The report was saved, but its evidence could not be secured. Please contact support with the report reference." }, 503);
+        const eventResult = await admin.rpc("record_report_case_event", {
+          _report_id: report.id, _actor_id: actor.id, _event_type: "submitted",
+          _to_status: "open", _details: { target_type: targetType, category },
+        });
+        if (eventResult.error) return respond(origin, { error: "The report was saved, but its audit record needs administrator attention." }, 503);
+      }
+      return respond(origin, { success: true, report: savedReport });
+    }
+
+    if (action === "submit-appeal") {
+      const reportId = payload?.report_id;
+      const grounds = cleanText(payload?.grounds, 4000);
+      if (!isUuid(reportId) || grounds.length < 20) return respond(origin, { error: "Please provide at least 20 characters explaining your appeal." }, 400);
+      const { data: report, error: reportError } = await admin.from("reports")
+        .select("id,reporter_id,reported_user_id,status").eq("id", reportId).maybeSingle();
+      if (reportError || !report) return respond(origin, { error: "That case could not be found." }, 404);
+      if (report.reporter_id !== actor.id && report.reported_user_id !== actor.id) {
+        return respond(origin, { error: "You are not a participant in this case." }, 403);
+      }
+      if (!["resolved", "dismissed"].includes(report.status)) return respond(origin, { error: "This case must have a decision before it can be appealed." }, 409);
+      const { data, error } = await admin.rpc("submit_report_appeal", {
+        _report_id: reportId, _appellant_id: actor.id, _grounds: grounds,
+      });
+      if (error) return respond(origin, { error: error.code === "23505" ? "An appeal is already pending for this case." : "Your appeal could not be submitted." }, 409);
+      const appeal = Array.isArray(data) ? data[0] : data;
+      await admin.rpc("record_report_case_event", {
+        _report_id: reportId, _actor_id: actor.id, _event_type: "appeal_submitted",
+        _details: { appeal_id: appeal?.id },
+      });
+      return respond(origin, { success: true, appeal });
+    }
+
+    await requireAdmin();
+
+    if (action === "list-cases") {
+      const status = cleanText(payload?.status, 20);
+      let query = admin.from("reports").select("*").order("created_at", { ascending: false }).limit(100);
+      if (["open", "reviewing", "resolved", "dismissed"].includes(status)) query = query.eq("status", status);
+      const { data, error } = await query;
+      if (error) return respond(origin, { error: "The report queue could not be loaded." }, 503);
+      return respond(origin, { cases: data ?? [] });
+    }
+
+    if (action === "get-case") {
+      const reportId = payload?.report_id;
+      if (!isUuid(reportId)) return respond(origin, { error: "Choose a valid case." }, 400);
+      const { data: report, error } = await admin.from("reports").select("*").eq("id", reportId).maybeSingle();
+      if (error || !report) return respond(origin, { error: "That case could not be found." }, 404);
+      const [evidence, events, appeals] = await Promise.all([
+        admin.rpc("get_report_case_evidence", { _report_id: reportId }),
+        admin.rpc("get_report_case_events", { _report_id: reportId }),
+        admin.rpc("list_report_appeals", { _report_id: reportId }),
+      ]);
+      if (evidence.error || events.error || appeals.error) return respond(origin, { error: "The case record could not be fully loaded." }, 503);
+      return respond(origin, { report, evidence: evidence.data ?? [], events: events.data ?? [], appeals: appeals.data ?? [] });
+    }
+
+    if (action === "update-case") {
+      const reportId = payload?.report_id;
+      const nextStatus = cleanText(payload?.status, 20);
+      const note = cleanText(payload?.note, 4000);
+      const resolutionCode = cleanText(payload?.resolution_code, 80);
+      if (!isUuid(reportId) || !["open", "reviewing", "resolved", "dismissed"].includes(nextStatus)) {
+        return respond(origin, { error: "Choose a valid case and status." }, 400);
+      }
+      if (note.length < 8) return respond(origin, { error: "Record a decision note of at least 8 characters." }, 400);
+      if (["resolved", "dismissed"].includes(nextStatus) && resolutionCode.length < 2) {
+        return respond(origin, { error: "Choose a resolution code before closing the case." }, 400);
+      }
+      const { data: before, error: beforeError } = await admin.from("reports").select("id,status,assigned_moderator_id").eq("id", reportId).maybeSingle();
+      if (beforeError || !before) return respond(origin, { error: "That case could not be found." }, 404);
+      const now = new Date().toISOString();
+      const patch: Record<string, unknown> = {
+        status: nextStatus, assigned_moderator_id: nextStatus === "open" ? null : actor.id,
+        moderator_note: note, resolution_code: ["resolved", "dismissed"].includes(nextStatus) ? resolutionCode : null,
+        reviewed_at: before.reviewed_at ?? now,
+        closed_at: ["resolved", "dismissed"].includes(nextStatus) ? now : null,
+        updated_at: now,
+      };
+      const { data: updated, error: updateError } = await admin.from("reports").update(patch).eq("id", reportId).select("*").single();
+      if (updateError || !updated) return respond(origin, { error: "The case decision could not be saved." }, 503);
+      const eventType = before.assigned_moderator_id !== updated.assigned_moderator_id ? "assigned" : "status_changed";
+      const event = await admin.rpc("record_report_case_event", {
+        _report_id: reportId, _actor_id: actor.id, _event_type: eventType,
+        _from_status: before.status, _to_status: nextStatus, _note: note,
+        _details: { assigned_moderator_id: updated.assigned_moderator_id, resolution_code: resolutionCode || null },
+      });
+      if (event.error) return respond(origin, { error: "The decision was saved, but its audit event needs administrator attention." }, 503);
+      return respond(origin, { success: true, report: updated });
+    }
+
+    if (action === "list-appeals") {
+      const { data, error } = await admin.rpc("list_report_appeals", { _report_id: null });
+      if (error) return respond(origin, { error: "The appeal queue could not be loaded." }, 503);
+      return respond(origin, { appeals: data ?? [] });
+    }
+
+    if (action === "decide-appeal") {
+      const appealId = payload?.appeal_id;
+      const decision = cleanText(payload?.decision, 20);
+      const reason = cleanText(payload?.reason, 4000);
+      if (!isUuid(appealId) || !["accepted", "rejected"].includes(decision) || reason.length < 8) {
+        return respond(origin, { error: "Choose a decision and record a reason of at least 8 characters." }, 400);
+      }
+      const { data, error } = await admin.rpc("decide_report_appeal", {
+        _appeal_id: appealId, _decided_by: actor.id, _status: decision, _reason: reason,
+      });
+      if (error) return respond(origin, { error: "The appeal could not be decided. It may already have been reviewed." }, 409);
+      const result = Array.isArray(data) ? data[0] : data;
+      await admin.rpc("record_report_case_event", {
+        _report_id: result.report_id, _actor_id: actor.id, _event_type: "appeal_decided",
+        _details: { appeal_id: appealId, decision, reason },
+      });
+      return respond(origin, { success: true, appeal: result });
+    }
+
+    return respond(origin, { error: "Choose a supported reporting action." }, 400);
+  } catch (error) {
+    const status = typeof error === "object" && error !== null && "status" in error
+      ? Number((error as { status: number }).status) : 500;
+    return respond(origin, { error: status === 403 ? "Administrator access is required." : "The reporting workflow encountered an unexpected error." }, status);
+  }
+});
