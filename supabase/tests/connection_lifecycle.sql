@@ -131,11 +131,13 @@ select extensions.throws_ok(
   're-request is rate-limited for 24 hours after decline'
 );
 reset role;
+alter table public.connections disable trigger set_updated_at;
 update public.connections
 set updated_at = now() - interval '25 hours'
 where requester_id='a1000000-0000-4000-8000-000000000001'
   and recipient_id='c1000000-0000-4000-8000-000000000003'
   and status='declined';
+alter table public.connections enable trigger set_updated_at;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 select extensions.is(
