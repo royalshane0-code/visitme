@@ -195,7 +195,7 @@ export function NotificationBell({ userId, onOpenConnections }: Props) {
                   onClick={() => {
                     void (async () => {
                       const marked = await markRead(item);
-                      if (marked && item.type.startsWith('connection_')) {
+                      if (marked && activeUserId.current === userId && item.type.startsWith('connection_')) {
                         setOpen(false);
                         onOpenConnections();
                       }
