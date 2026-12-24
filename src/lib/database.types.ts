@@ -1001,6 +1001,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      request_connection: {
+        Args: { _recipient_id: string }
+        Returns: {
+          id: string
+          requester_id: string
+          recipient_id: string
+          status: string
+          created_at: string
+          updated_at: string
+        }
+      }
+      respond_to_connection: {
+        Args: { _connection_id: string; _status: string }
+        Returns: {
+          id: string
+          requester_id: string
+          recipient_id: string
+          status: string
+          created_at: string
+          updated_at: string
+        }
+      }
       is_visitme_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
