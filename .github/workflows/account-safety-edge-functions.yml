@@ -29,10 +29,10 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check account management function
-        run: deno check supabase/functions/manage-accounts/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/manage-accounts/index.ts
       - name: Type-check comment moderation enforcement
-        run: deno check supabase/functions/moderate-comment/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/moderate-comment/index.ts
       - name: Type-check privileged post publishing
-        run: deno check supabase/functions/create-post/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/create-post/index.ts
       - name: Type-check reporting and moderator case management
-        run: deno check supabase/functions/report-case-management/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/report-case-management/index.ts
