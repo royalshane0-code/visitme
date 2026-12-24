@@ -105,11 +105,11 @@ begin
   if v_actor_id is null then
     raise exception 'You must be signed in to respond to a connection request.' using errcode = '28000';
   end if;
-  if not private.is_account_active() then
-    raise exception 'Your account is not active.' using errcode = '42501';
-  end if;
   if _status is null or _status not in ('accepted', 'declined', 'cancelled') then
     raise exception 'Invalid connection status.' using errcode = '22023';
+  end if;
+  if _status = 'accepted' and not private.is_account_active() then
+    raise exception 'Your account is not active.' using errcode = '42501';
   end if;
 
   select * into v_connection
