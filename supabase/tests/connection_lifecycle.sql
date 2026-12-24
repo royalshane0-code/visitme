@@ -196,7 +196,7 @@ select extensions.throws_ok(
   $$update public.connections set status='accepted
     where requester_id='a1000000-0000-4000-8000-000000000001'
       and recipient_id='c1000000-0000-4000-8000-000000000003'
-      and status='pending'$,
+      and status='pending'$$,
   '42501',
   'permission denied for table connections',
   'direct table status updates are denied'
