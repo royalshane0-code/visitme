@@ -2,7 +2,7 @@
 begin;
 set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(18);
+select extensions.plan(22);
 
 select extensions.ok(extensions.has_column('public','reports','target_type'), 'reports identify the target type');
 select extensions.ok(extensions.has_column('public','reports','target_id'), 'reports identify the target record');
@@ -26,6 +26,11 @@ select extensions.ok(not has_table_privilege('authenticated','private.report_app
 select extensions.ok(has_table_privilege('service_role','private.report_case_events','INSERT') and has_table_privilege('service_role','private.report_evidence','INSERT'), 'only the trusted server workflow can record case events and evidence');
 select extensions.ok(to_regclass('public.reports_reporter_request_id_uidx') is not null, 'report request IDs have a uniqueness guard');
 select extensions.ok(to_regclass('private.report_appeals_one_pending_per_case_uidx') is not null, 'a case cannot have multiple pending appeals');
+
+select extensions.ok(not has_function_privilege('authenticated','public.transition_report_case(uuid,uuid,text,text,text)','EXECUTE'), 'authenticated members cannot invoke privileged case transitions');
+select extensions.ok(has_function_privilege('service_role','public.transition_report_case(uuid,uuid,text,text,text)','EXECUTE'), 'the trusted server can invoke atomic case transitions');
+select extensions.ok(to_regclass('private.report_evidence_source_uidx') is not null, 'evidence snapshots are deduplicated per reported source');
+select extensions.ok(to_regclass('private.report_case_events_submitted_uidx') is not null, 'a report has only one submission event');
 
 select * from extensions.finish();
 rollback;
