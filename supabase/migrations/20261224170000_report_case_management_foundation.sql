@@ -51,7 +51,6 @@ create index reports_assigned_queue_idx
 -- endpoint. Members may read their own report status; moderators use a
 -- separately authorized server-side workflow and never receive broad table
 -- access through the public Data API.
-drop policy if exists reports_insert_self on public.reports;
 revoke all privileges on table public.reports from anon, authenticated;
 grant select on table public.reports to authenticated;
 
