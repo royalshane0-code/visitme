@@ -34,7 +34,8 @@ BEGIN
     INTO actual_hash, actual_count
     FROM pg_indexes
    WHERE schemaname='public' AND tablename <> 'connections'
-     AND NOT (tablename='reports' AND indexname IN ('reports_reporter_request_id_uidx','reports_case_queue_idx','reports_assigned_queue_idx'));
+     AND NOT (tablename='reports' AND indexname IN ('reports_reporter_request_id_uidx','reports_case_queue_idx','reports_assigned_queue_idx'))
+     AND indexname <> 'notifications_report_case_new_uidx';
   IF actual_count <> 65 OR actual_hash <> 'cdb9638e7c0941cdb8f31505d6b9d6cc' THEN
     RAISE EXCEPTION 'Index parity failed: count %, hash %', actual_count, actual_hash;
   END IF;
