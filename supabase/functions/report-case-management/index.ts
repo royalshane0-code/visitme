@@ -205,6 +205,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "get-case") {
       await requirePermission("case_view");
+      await requirePermission("appeal_view");
       const reportId = payload?.report_id;
       if (!isUuid(reportId)) return respond(origin, { error: "Choose a valid case." }, 400);
       const { data: report, error } = await admin.from("reports").select("*").eq("id", reportId).maybeSingle();
