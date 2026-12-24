@@ -191,7 +191,7 @@ Deno.serve(async (req: Request) => {
           place_id: null,
           client_request_id: requestId,
         }).select("*").single();
-    let post = postWrite.data;
+    const post = postWrite.data;
 
     if ((postWrite.error || !post) && mode === "create" && requestId) {
       const { data: existingPost } = await admin.from("posts").select("*")
