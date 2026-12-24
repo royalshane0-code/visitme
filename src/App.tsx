@@ -77,7 +77,7 @@ function App() {
       case 'people':
         return <PeopleView key={user?.id ?? 'guest'} userId={user?.id ?? null} searchTerm={searchTerm} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} />;
       case 'connections':
-        return <ConnectionsView userId={user?.id ?? null} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
+        return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       default:
         return <HomeView user={user} onOpenView={openView} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
     }
