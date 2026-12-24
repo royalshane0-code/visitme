@@ -296,7 +296,11 @@ begin
         updated_at=now()
     where r.id=_report_id
     returning * into v_after;
-  v_event := case when v_before.assigned_moderator_id is distinct from v_after.assigned_moderator_id then 'assigned' else 'status_changed' end;
+  v_event := case
+    when v_before.assigned_moderator_id is distinct from v_after.assigned_moderator_id
+      then case when v_after.assigned_moderator_id is null then 'unassigned' else 'assigned' end
+    else 'status_changed'
+  end;
   insert into private.report_case_events(report_id,actor_id,event_type,from_status,to_status,note,details)
     values (_report_id,_actor_id,v_event,v_before.status,_status,btrim(_note),
       jsonb_build_object('assigned_moderator_id',v_after.assigned_moderator_id,'resolution_code',v_after.resolution_code));
