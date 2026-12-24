@@ -36,10 +36,10 @@ select extensions.ok(
 );
 select extensions.ok(
   has_table_privilege('authenticated', 'public.reports', 'SELECT')
-  and has_table_privilege('authenticated', 'public.reports', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.reports', 'INSERT')
   and not has_table_privilege('authenticated', 'public.reports', 'UPDATE')
   and not has_table_privilege('authenticated', 'public.reports', 'DELETE'),
-  'members can submit and read reports but cannot alter or erase them'
+  'members can read their own reports but must submit through the secure endpoint'
 );
 select extensions.ok(
   exists (
