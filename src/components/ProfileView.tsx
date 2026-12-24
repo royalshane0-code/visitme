@@ -102,10 +102,12 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
         void getProfilePosts(userId).then(setPosts).catch((error) => console.warn('VISITME could not refresh profile posts:', error));
       }, 180);
     };
-    const channel = client.channel('visitme-profile-moderation-' + userId)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, refreshComments)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts', filter: 'author_id=eq.' + userId }, refreshPosts)
-      .subscribe();
+    const channel = client.channel('visitme-profile-moderation-' + userId);
+    for (const postId of postIds) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'comments', filter: 'post_id=eq.' + postId }, refreshComments);
+    }
+    channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts', filter: 'author_id=eq.' + userId }, refreshPosts);
+    channel.subscribe();
     return () => {
       if (timer) window.clearTimeout(timer);
       void client.removeChannel(channel);
