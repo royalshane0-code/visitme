@@ -68,10 +68,10 @@ function decide(result: ModerationResult): {
 
   if (score >= 0.25) {
     return {
-      decision: "warn",
+      decision: "review",
       categories,
       score,
-      reason: "This text may be hurtful or inappropriate. Please review and rephrase it before posting.",
+      reason: "Potentially harmful or ambiguous content has been held for review.",
     };
   }
 
@@ -153,6 +153,7 @@ Deno.serve(async (req: Request) => {
     const body = typeof payload?.body === "string" ? payload.body.trim() : "";
     const parentCommentId = typeof payload?.parent_comment_id === "string" ? payload.parent_comment_id : null;
     const commentId = typeof payload?.comment_id === "string" ? payload.comment_id : null;
+    const requestId = typeof payload?.client_request_id === "string" ? payload.client_request_id : null;
 
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(postId)) {
       return respond(origin, { error: "A valid post is required." }, 400);
@@ -162,6 +163,9 @@ Deno.serve(async (req: Request) => {
     }
     if (mode === "edit" && !commentId) {
       return respond(origin, { error: "A comment to edit is required." }, 400);
+    }
+    if (mode === "create" && (!requestId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))) {
+      return respond(origin, { error: "The comment submission could not be verified. Please try again." }, 400);
     }
 
     // Verify the caller can see the target post using their own RLS context.
@@ -212,127 +216,132 @@ Deno.serve(async (req: Request) => {
       existingComment = existing;
     }
 
+    if (mode === "create") {
+      const { data: priorComment, error: priorError } = await admin.from("comments")
+        .select("id, post_id, author_id, parent_comment_id, body, moderation_status, moderated_at")
+        .eq("id", requestId)
+        .maybeSingle();
+      if (priorError) return respond(origin, { error: "We could not confirm whether this comment was saved. Retry the same attempt." }, 503);
+      if (priorComment) {
+        if (priorComment.author_id !== user.id || priorComment.post_id !== postId || priorComment.parent_comment_id !== parentCommentId || priorComment.body !== body) {
+          return respond(origin, { error: "This submission identifier belongs to a different comment." }, 409);
+        }
+        return respond(origin, { decision: "pending", comment: priorComment }, 202);
+      }
+    }
+
     const since = new Date(Date.now() - RATE_LIMIT_WINDOW_MINUTES * 60_000).toISOString();
-    const { data: recentCount, error: rateError } = await admin.rpc("get_comment_moderation_count", {
-      _actor_id: user.id,
-      _since: since,
-    });
+    const { count: recentCount, error: rateError } = await admin.from("comments")
+      .select("id", { count: "exact", head: true })
+      .eq("author_id", user.id)
+      .gte("created_at", since);
     if (rateError || typeof recentCount !== "number") {
-      return respond(origin, { error: "Comment protection could not verify the rate limit. Please retry shortly." }, 503);
+      return respond(origin, { error: "Comment protection could not verify the rate limit. Please retry." }, 503);
     }
     if (recentCount >= RATE_LIMIT_MAX) {
       return respond(origin, { error: "You have submitted comments too quickly. Please wait a few minutes." }, 429);
     }
 
-    let decision: Decision;
-    let categories: string[] = [];
-    let score = 0;
-    let reason = "";
-    let provider = "openai";
-    let model = MODEL;
-
-    if (looksLikeSuspectedChildSexualExploitation(body)) {
-      // Do not transmit suspected CSAM-related text to the OpenAI moderation API.
-      decision = "review";
-      categories = ["child_safety_manual_review"];
-      reason = "A child-safety signal requires authorized human review. This text was not sent to an external moderation provider.";
-      provider = "local_safety_gate";
-      model = "local-pattern-screen-1";
-    } else {
-      const moderationResponse = await fetch("https://api.openai.com/v1/moderations", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${openAiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ model: MODEL, input: body }),
-        signal: AbortSignal.timeout(12_000),
-      });
-
-      if (!moderationResponse.ok) {
-        return respond(origin, { error: "Comment protection could not complete its safety check. Your comment has not been published." }, 503);
-      }
-      const moderationJson = await moderationResponse.json();
-      const result = moderationJson?.results?.[0] as ModerationResult | undefined;
-      if (!result || typeof result.flagged !== "boolean" || !result.category_scores) {
-        return respond(origin, { error: "Comment protection returned an incomplete result. Your comment has not been published." }, 503);
-      }
-      const evaluated = decide(result);
-      decision = evaluated.decision;
-      categories = evaluated.categories;
-      score = evaluated.score;
-      reason = evaluated.reason;
-      model = typeof moderationJson.model === "string" ? moderationJson.model : MODEL;
-    }
-
-    // Record the decision without storing rejected raw text in the audit log.
-    const { data: eventId, error: auditError } = await admin.rpc("record_comment_moderation_event", {
-      _post_id: postId,
-      _actor_id: user.id,
-      _decision: decision,
-      _categories: categories,
-      _score: score,
-      _provider: provider,
-      _model: model,
-      _ruleset_version: RULESET_VERSION,
-      _reason: reason,
-    });
-    if (auditError || typeof eventId !== "string") {
-      return respond(origin, { error: "Comment protection could not record its safety decision. Your comment has not been published." }, 503);
-    }
-
-    if (decision === "block") {
-      return respond(origin, { decision, message: "This comment cannot be posted because it appears to contain a serious threat or violent harm." }, 422);
-    }
-    if (decision === "warn") {
-      return respond(origin, { decision, message: reason }, 200);
-    }
-
-    const row = {
+    const pendingRow = {
       post_id: postId,
       author_id: user.id,
       parent_comment_id: parentCommentId,
       body,
-      moderation_status: decision === "allow" ? "approved" : "review",
-      moderation_categories: categories,
-      moderation_score: score,
-      moderation_provider: provider,
-      moderation_model: model,
+      moderation_status: "review",
+      moderation_categories: [],
+      moderation_score: null,
+      moderation_provider: null,
+      moderation_model: null,
       moderation_ruleset_version: RULESET_VERSION,
-      moderation_reason: reason,
-      moderated_at: new Date().toISOString(),
+      moderation_reason: null,
+      moderated_at: null,
     };
-
     const write = mode === "edit"
-      ? await admin.from("comments").update(row).eq("id", existingComment!.id).eq("author_id", user.id).select("id, post_id, author_id, parent_comment_id, body, created_at, updated_at, moderation_status").single()
-      : await admin.from("comments").insert(row).select("id, post_id, author_id, parent_comment_id, body, created_at, updated_at, moderation_status").single();
+      ? await admin.from("comments").update(pendingRow).eq("id", existingComment!.id).eq("author_id", user.id)
+          .select("id, post_id, author_id, parent_comment_id, body, created_at, updated_at, moderation_status, moderated_at").single()
+      : await admin.from("comments").insert({ id: requestId, ...pendingRow })
+          .select("id, post_id, author_id, parent_comment_id, body, created_at, updated_at, moderation_status, moderated_at").single();
 
     if (write.error || !write.data) {
+      if (mode === "create") {
+        const { data: priorComment } = await admin.from("comments")
+          .select("id, post_id, author_id, parent_comment_id, body, moderation_status, moderated_at")
+          .eq("id", requestId).maybeSingle();
+        if (priorComment && priorComment.author_id === user.id && priorComment.post_id === postId &&
+            priorComment.parent_comment_id === parentCommentId && priorComment.body === body) {
+          return respond(origin, { decision: "pending", comment: priorComment }, 202);
+        }
+      }
       return respond(origin, { error: "The comment could not be saved. Nothing has been published." }, 500);
     }
 
-    const { error: linkError } = await admin.rpc("link_comment_moderation_event", {
-      _event_id: eventId,
-      _comment_id: write.data.id,
-    });
-    if (linkError) {
-      // The comment's moderation decision is still enforced. The event exists
-      // even if linking the resulting comment ID needs later reconciliation.
-    }
+    const comment = write.data;
+    EdgeRuntime.waitUntil((async () => {
+      try {
+        let decision: "allow" | "review" = "allow";
+        let categories: string[] = [];
+        let score = 0;
+        let reason = "No moderation concern was detected by the current checks.";
+        let provider = "openai";
+        let model = MODEL;
 
-    if (decision === "review") {
-      return respond(origin, {
-        decision,
-        comment: write.data,
-        message: "Your comment has been submitted privately for review. It is not visible to other members yet.",
-      }, 202);
-    }
+        if (looksLikeSuspectedChildSexualExploitation(body)) {
+          decision = "review";
+          categories = ["child_safety_manual_review"];
+          reason = "A child-safety signal requires authorized human review. This text was not sent to an external moderation provider.";
+          provider = "local_safety_gate";
+          model = "local-pattern-screen-1";
+        } else {
+          const moderationResponse = await fetch("https://api.openai.com/v1/moderations", {
+            method: "POST",
+            headers: { "Authorization": `Bearer ${openAiKey}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ model: MODEL, input: body }),
+            signal: AbortSignal.timeout(12_000),
+          });
+          if (!moderationResponse.ok) throw new Error("Moderation provider unavailable");
+          const moderationJson = await moderationResponse.json();
+          const result = moderationJson?.results?.[0] as ModerationResult | undefined;
+          if (!result || typeof result.flagged !== "boolean" || !result.category_scores) throw new Error("Incomplete moderation result");
+          const evaluated = decide(result);
+          decision = evaluated.decision === "allow" ? "allow" : "review";
+          categories = evaluated.categories;
+          score = evaluated.score;
+          reason = evaluated.reason;
+          model = typeof moderationJson.model === "string" ? moderationJson.model : MODEL;
+        }
 
-    return respond(origin, {
-      decision,
-      comment: write.data,
-      message: "Your comment has been checked and published.",
-    });
+        const { data: eventId, error: auditError } = await admin.rpc("record_comment_moderation_event", {
+          _post_id: postId, _actor_id: user.id, _decision: decision, _categories: categories,
+          _score: score, _provider: provider, _model: model, _ruleset_version: RULESET_VERSION, _reason: reason,
+        });
+        if (auditError || typeof eventId !== "string") throw new Error("Moderation audit could not be recorded");
+
+        const { error: updateError } = await admin.from("comments").update({
+          moderation_status: decision === "allow" ? "approved" : "review",
+          moderation_categories: categories,
+          moderation_score: score,
+          moderation_provider: provider,
+          moderation_model: model,
+          moderation_ruleset_version: RULESET_VERSION,
+          moderation_reason: reason,
+          moderated_at: new Date().toISOString(),
+        }).eq("id", comment.id).eq("body", body);
+        if (updateError) throw new Error("Moderation result could not be saved");
+
+        await admin.rpc("link_comment_moderation_event", { _event_id: eventId, _comment_id: comment.id });
+      } catch {
+        await admin.from("comments").update({
+          moderation_status: "review",
+          moderation_provider: "moderation_service",
+          moderation_model: MODEL,
+          moderation_ruleset_version: RULESET_VERSION,
+          moderation_reason: "The safety check could not be completed. This comment remains private.",
+          moderated_at: new Date().toISOString(),
+        }).eq("id", comment.id).eq("body", body);
+      }
+    })());
+
+    return respond(origin, { decision: "pending", comment }, 202);
   } catch {
     // Never echo raw input or provider error details to the client or logs.
     return respond(origin, { error: "Comment protection encountered a temporary error. Your comment has not been published." }, 503);
