@@ -12,6 +12,7 @@ import { requireSupabase } from '@/lib/supabase';
 import { discoverPublicProfiles, getDiscoveryItems, getMyConnections, getMyProfile, getPublicProfileImage, requestConnection, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import { ConnectionsView } from '@/components/ConnectionsView';
 import { NotificationBell } from '@/components/NotificationBell';
+import { SettingsView } from '@/components/SettingsView';
 import {
   ArrowRight,
   Check,
@@ -23,17 +24,19 @@ import {
   MapPin,
   RefreshCw,
   Search,
+  Settings,
   Users,
   UserRound,
   X,
 } from 'lucide-react';
 
-type View = 'home' | 'people' | 'places' | 'connections' | 'profile';
+type View = 'home' | 'people' | 'places' | 'connections' | 'profile' | 'settings';
 const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'profile', label: 'My Profile', icon: UserRound },
   { id: 'people', label: 'People', icon: Users },
   { id: 'connections', label: 'Connections', icon: Heart },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 function App() {
@@ -60,6 +63,12 @@ function App() {
     return () => window.clearTimeout(timeout);
   }, [toast]);
 
+  useEffect(() => {
+    const preferences = user?.user_metadata?.visitme_preferences as { appearance?: { reduceMotion?: boolean } } | undefined;
+    document.documentElement.classList.toggle('visitme-reduce-motion', preferences?.appearance?.reduceMotion === true);
+    return () => { document.documentElement.classList.remove('visitme-reduce-motion'); };
+  }, [user?.id, user?.user_metadata]);
+
 
 
   const showToast = useCallback((message: string) => setToast(message), []);
@@ -80,6 +89,8 @@ function App() {
         return <PeopleView key={user?.id ?? 'guest'} userId={user?.id ?? null} searchTerm={searchTerm} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} />;
       case 'connections':
         return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
+      case 'settings':
+        return <SettingsView user={user} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} onShowToast={showToast} />;
       default:
         return <HomeView user={user} onOpenView={openView} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
     }
@@ -144,6 +155,7 @@ function App() {
                 <div className="account-menu" role="menu" aria-label="Account options">
                   {user ? <>
                     <button type="button" role="menuitem" aria-label="Open My Profile" onClick={() => openView('profile')}><UserRound size={16} /> My Profile</button>
+                    <button type="button" role="menuitem" aria-label="Open Settings" onClick={() => openView('settings')}><Settings size={16} /> Settings</button>
                     <div className="menu-divider" />
                     <button type="button" onClick={() => { void signOut().then(() => { setAccountOpen(false); showToast('You have signed out.'); }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Sign out failed.')); }}>Sign out</button>
                   </> : <>
