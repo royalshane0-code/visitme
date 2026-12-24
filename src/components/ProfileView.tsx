@@ -12,6 +12,7 @@ import {
   saveMyProfileInterests, updateMyProfile, uploadProfileImage,
   type FeedComment, type FeedPost, type VisitMeProfile,
 } from '@/lib/visitme-api';
+import { requireSupabase } from '@/lib/supabase';
 
 type Props = {
   userId: string | null;
@@ -75,6 +76,43 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [openComments, setOpenComments] = useState<string[]>([]);
   const publishAttempt = useRef<{ fingerprint: string; requestId: string } | null>(null);
+  const commentAttempts = useRef(new Map<string, { fingerprint: string; requestId: string }>());
+
+  const profilePostIdsKey = posts.map((post) => post.id).join(',');
+  useEffect(() => {
+    if (!userId || !profilePostIdsKey) return;
+    const client = requireSupabase();
+    const postIds = profilePostIdsKey.split(',');
+    let timer: number | undefined;
+    const refreshComments = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void getPostComments(postIds).then((latest) => {
+          setComments((current) => {
+            const next = { ...current };
+            for (const postId of postIds) next[postId] = latest.filter((comment) => comment.post_id === postId);
+            return next;
+          });
+        }).catch((error) => console.warn('VISITME could not refresh profile comments:', error));
+      }, 180);
+    };
+    const refreshPosts = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void getProfilePosts(userId).then(setPosts).catch((error) => console.warn('VISITME could not refresh profile posts:', error));
+      }, 180);
+    };
+    const channel = client.channel('visitme-profile-moderation-' + userId);
+    for (const postId of postIds) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'comments', filter: 'post_id=eq.' + postId }, refreshComments);
+    }
+    channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts', filter: 'author_id=eq.' + userId }, refreshPosts);
+    channel.subscribe();
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      void client.removeChannel(channel);
+    };
+  }, [userId, profilePostIdsKey]);
 
   const showToastRef = useRef(onShowToast);
   useEffect(() => { showToastRef.current = onShowToast; }, [onShowToast]);
@@ -259,7 +297,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
     setPosting(true);
     try {
       const image = selectedImage ? await compressPostImage(selectedImage) : null;
-      const result = await createPost({
+      await createPost({
         body: cleanBody || 'Shared a photo',
         category: postCategory,
         visibility: postVisibility,
@@ -272,10 +310,8 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
       setComposer('');
       setSelectedImage(null);
       setImagePreview('');
-      await refresh();
-      onShowToast(result.moderation_status === 'review'
-        ? 'Your post is saved privately while it awaits review.'
-        : 'Your post has been checked and published.');
+      void refresh();
+      // The post is visible to its author while background moderation finishes; no success toast is needed.
     } catch (error) {
       onShowToast(error instanceof Error ? error.message : 'Your post could not be confirmed. Retry the same attempt.');
     } finally {
@@ -316,14 +352,19 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
     event.preventDefault();
     const cleanBody = (commentDrafts[postId] ?? '').trim();
     if (!cleanBody || commentingOn === postId) return;
+    const previousAttempt = commentAttempts.current.get(postId);
+    if (!previousAttempt || previousAttempt.fingerprint !== cleanBody) {
+      commentAttempts.current.set(postId, { fingerprint: cleanBody, requestId: crypto.randomUUID() });
+    }
+    const requestId = commentAttempts.current.get(postId)!.requestId;
     setCommentingOn(postId);
     try {
-      const result = await addComment({ post_id: postId, body: cleanBody, parent_comment_id: null });
-      setComments((current) => ({ ...current, [postId]: [...(current[postId] ?? []), result as FeedComment] }));
+      const result = await addComment({ post_id: postId, body: cleanBody, parent_comment_id: null, requestId });
+      commentAttempts.current.delete(postId);
+      setComments((current) => ({ ...current, [postId]: [...(current[postId] ?? []).filter((comment) => comment.id !== result.id), result as FeedComment] }));
       setCommentDrafts((current) => ({ ...current, [postId]: '' }));
-      onShowToast(result.moderation_status === 'review'
-        ? 'Your comment is private while it awaits review.'
-        : 'Your comment has been checked and published.');
+      void getPostComments([postId]).then((latest) => setComments((current) => ({ ...current, [postId]: latest })))
+        .catch((error) => console.warn('VISITME could not refresh profile comments:', error));
     } catch (error) {
       onShowToast(error instanceof Error ? error.message : 'Your comment could not be submitted.');
     } finally {
@@ -461,7 +502,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                       </div>
                       <small>{composer.length}/5000</small>
                       <button className="button button-primary button-small" type="button" onClick={() => void publishPost()} disabled={posting || (!composer.trim() && !selectedImage)}>
-                        {posting ? 'Checking…' : <><Plus size={15} /> Share post</>}
+                        {posting ? 'Publishing…' : <><Plus size={15} /> Share post</>}
                       </button>
                     </div>
                     {imagePreview && (
@@ -482,7 +523,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                         <div><strong>{profile.display_name || 'You'}</strong><small>@{profile.username || 'member'} · {dateLabel(post.created_at)}</small></div>
                         <button className="profile-v2-delete" type="button" aria-label="Delete your post" onClick={() => void removeOwnPost(post.id)}><Trash2 size={16} /></button>
                       </header>
-                      {post.moderation_status === 'review' && <div className="profile-v2-review"><ShieldCheck size={14} /> This post is visible only to you while awaiting review.</div>}
+                      {post.moderation_status === 'review' && <div className="profile-v2-review">{post.moderated_at ? 'Only you can see this for now.' : 'Posting…'}</div>}
                       {post.body && <p className="profile-v2-post-body">{post.body}</p>}
                       {(post.media ?? []).filter((media) => media.media_type === 'image').map((media) => <img className="profile-v2-post-image" key={media.id} src={media.signed_url} alt={media.alt_text || 'Shared photo'} loading="lazy" />)}
                       {post.moderation_status !== 'review' && (
@@ -498,12 +539,12 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                                 <div className="profile-v2-comment" key={comment.id}>
                                   <strong>{comment.author?.display_name || (comment.author_id === userId ? 'You' : 'VisitMe member')}</strong>
                                   <p>{comment.body}</p>
-                                  {comment.moderation_status === 'review' && <small>Visible only to you while awaiting review.</small>}
+                                  {comment.moderation_status === 'review' && <small>{comment.moderated_at ? 'Only you can see this for now.' : 'Sending…'}</small>}
                                 </div>
                               ))}
                               <form className="profile-v2-comment-form" onSubmit={(event) => void submitComment(event, post.id)}>
                                 <input spellCheck={true} value={commentDrafts[post.id] ?? ''} onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a thoughtful comment…" maxLength={5000} disabled={commentingOn === post.id} />
-                                <button type="submit" disabled={commentingOn === post.id || !(commentDrafts[post.id] ?? '').trim()}>{commentingOn === post.id ? 'Checking…' : 'Send'}</button>
+                                <button type="submit" disabled={commentingOn === post.id || !(commentDrafts[post.id] ?? '').trim()}>{commentingOn === post.id ? 'Sending…' : 'Send'}</button>
                               </form>
                             </div>
                           )}

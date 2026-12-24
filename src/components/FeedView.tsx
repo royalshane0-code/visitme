@@ -19,6 +19,7 @@ import {
 } from '@/lib/visitme-api';
 import type { User } from '@supabase/supabase-js';
 import './FeedView.css';
+import { requireSupabase } from '@/lib/supabase';
 
 
 type FeedAvatarProps = {
@@ -115,6 +116,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   const [editVisibility, setEditVisibility] = useState<'public' | 'connections'>('public');
   const [savingEdit, setSavingEdit] = useState(false);
   const publishAttempt = useRef<{ fingerprint: string; requestId: string } | null>(null);
+  const commentAttempts = useRef(new Map<string, { fingerprint: string; requestId: string }>());
 
   const refreshFeed = useCallback(async (quiet = false) => {
     if (!user) {
@@ -172,6 +174,39 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     return () => { active = false; };
   }, [user?.id]);
 
+  const postIdsKey = posts.map((post) => post.id).join(',');
+  const feedUserId = user?.id;
+  useEffect(() => {
+    if (!feedUserId || !postIdsKey) return;
+    const client = requireSupabase();
+    const postIds = postIdsKey.split(',');
+    let refreshTimer: number | undefined;
+    const scheduleCommentRefresh = () => {
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        void getPostComments(postIds).then((latest) => {
+          setComments((current) => [...current.filter((comment) => !postIds.includes(comment.post_id)), ...latest]);
+        }).catch((error) => console.warn('VISITME could not refresh live comments:', error));
+      }, 180);
+    };
+    const schedulePostRefresh = () => {
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        void getFeed().then(setPosts).catch((error) => console.warn('VISITME could not refresh live posts:', error));
+      }, 180);
+    };
+    const channel = client.channel('visitme-feed-moderation-' + feedUserId);
+    for (const postId of postIds) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'comments', filter: 'post_id=eq.' + postId }, scheduleCommentRefresh);
+      channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts', filter: 'id=eq.' + postId }, schedulePostRefresh);
+    }
+    channel.subscribe();
+    return () => {
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+      void client.removeChannel(channel);
+    };
+  }, [feedUserId, postIdsKey]);
+
   useEffect(() => {
     if (!user || !posts.length) return;
     const seen = new Set<string>();
@@ -219,7 +254,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       return;
     }
     if (!cleanBody) {
-      setErrorMessage('Add a caption so your share can be safety checked.');
+      setErrorMessage('Add a caption before sharing.');
       return;
     }
     const fingerprint = JSON.stringify({
@@ -235,7 +270,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     setPosting(true);
     setErrorMessage('');
     try {
-      const result = await createPost({
+      await createPost({
         body: cleanBody,
         category: postCategory,
         visibility,
@@ -247,9 +282,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       publishAttempt.current = null;
       setBody('');
       setSelectedImage(null);
-      onShowToast(result.moderation_status === 'review'
-        ? 'Your post is saved privately while it awaits review.'
-        : 'Your post has been checked and published.');
+      // Moderation continues privately in the background; no success announcement is needed.
       // Confirm the publish immediately; load secondary feed details in the background.
       void refreshFeed(true);
     } catch (error) {
@@ -270,11 +303,10 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     setSavingEdit(true);
     setPosts((current) => current.map((post) => post.id === postId ? optimistic : post));
     setEditingPostId(null);
-    onShowToast('Saving your edit securely…');
     try {
       const updated = await editPost({ postId, body: cleanBody, visibility: editVisibility, category: previous.category });
       setPosts((current) => current.map((post) => post.id === postId ? { ...post, ...updated } : post));
-      onShowToast(updated.moderation_status === 'review' ? 'Your edit is held privately for review.' : 'Your post has been updated.');
+      // Keep successful edits quiet; only surface errors.
     } catch (error) {
       setPosts((current) => current.map((post) => post.id === postId && post.body === cleanBody ? previous : post));
       onShowToast(error instanceof Error ? error.message : 'Your edit could not be confirmed. The previous post is restored.');
@@ -315,25 +347,41 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       return;
     }
     if (!cleanBody) return;
+    const attemptKey = `${postId}:${parentCommentId ?? 'root'}`;
+    const previousAttempt = commentAttempts.current.get(attemptKey);
+    if (!previousAttempt || previousAttempt.fingerprint !== cleanBody) {
+      commentAttempts.current.set(attemptKey, { fingerprint: cleanBody, requestId: crypto.randomUUID() });
+    }
+    const requestId = commentAttempts.current.get(attemptKey)!.requestId;
     setCommentingOn(postId);
     setErrorMessage('');
     try {
-      const result = await addComment({ post_id: postId, body: cleanBody, parent_comment_id: parentCommentId });
+      const result = await addComment({
+        post_id: postId,
+        body: cleanBody,
+        parent_comment_id: parentCommentId,
+        requestId,
+      });
+      commentAttempts.current.delete(attemptKey);
       if (parentCommentId) setReplyDrafts((current) => ({ ...current, [parentCommentId]: '' }));
       else setCommentDrafts((current) => ({ ...current, [postId]: '' }));
       setActiveReplyTo(null);
-      try {
-        const latestComments = await getPostComments([postId]);
+      const optimistic = {
+        ...result,
+        author: {
+          display_name: user.user_metadata?.display_name || 'You',
+          username: null,
+          avatar_path: null,
+          avatar_url: composerAvatarUrl,
+        },
+      } as FeedComment;
+      setComments((current) => [...current.filter((comment) => comment.id !== optimistic.id), optimistic]);
+      // Refresh joined author details without delaying the submit interaction.
+      void getPostComments([postId]).then((latestComments) => {
         setComments((current) => [...current.filter((comment) => comment.post_id !== postId), ...latestComments]);
-      } catch (refreshError) {
-        console.warn('VISITME could not refresh the new comment profile photo:', refreshError);
-        setComments((current) => [...current, result as FeedComment]);
-      }
-      if (result.moderation_status === 'review') {
-        onShowToast('Your comment is private while it awaits review.');
-      } else {
-        onShowToast('Your comment has been checked and published.');
-      }
+      }).catch((refreshError) => {
+        console.warn('VISITME could not refresh comment details:', refreshError);
+      });
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Your comment could not be submitted.');
     } finally {
@@ -423,14 +471,14 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                 <div className="feed-post-header">
                   <FeedAvatar src={post.author?.avatar_url} name={author} eager={postIndex < 3} />
                   <div className="feed-post-author"><strong>{author}</strong><small>{new Date(post.created_at).toLocaleString()} · {post.visibility === 'public' ? 'Everyone' : 'Connections'}</small></div>
-                  {post.moderation_status === 'review' && <span className="feed-review-label">In review</span>}
+                  {post.moderation_status === 'review' && post.author_id === user?.id && <small className="feed-review-note">{post.moderated_at ? 'Only you can see this for now.' : 'Posting…'}</small>}
                   {post.author_id === user?.id && <div className="feed-post-actions"><button type="button" disabled={savingEdit} onClick={() => { setEditingPostId(post.id); setEditDraft(post.body); setEditVisibility(post.visibility === 'connections' ? 'connections' : 'public'); }}>Edit</button><button type="button" onClick={() => void handleDeletePost(post.id)}>Delete</button></div>}
                 </div>
                 <div className="feed-post-context"><span className="feed-category-label">{post.category || 'Community'}</span></div>
                 {editingPostId === post.id ? (
                   <form className="feed-edit-form" onSubmit={(event) => void handleSaveEdit(event, post.id)}>
                     <textarea spellCheck={true} value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={5000} rows={4} />
-                    <div><select value={editVisibility} onChange={(event) => setEditVisibility(event.target.value as 'public' | 'connections')} disabled={savingEdit}><option value="public">Everyone</option><option value="connections">My connections</option></select><button className="button button-primary" type="submit" disabled={savingEdit || !editDraft.trim()}>{savingEdit ? 'Checking…' : 'Save edit'}</button><button className="button button-outline" type="button" onClick={() => setEditingPostId(null)} disabled={savingEdit}>Cancel</button></div>
+                    <div><select value={editVisibility} onChange={(event) => setEditVisibility(event.target.value as 'public' | 'connections')} disabled={savingEdit}><option value="public">Everyone</option><option value="connections">My connections</option></select><button className="button button-primary" type="submit" disabled={savingEdit || !editDraft.trim()}>{savingEdit ? 'Saving…' : 'Save edit'}</button><button className="button button-outline" type="button" onClick={() => setEditingPostId(null)} disabled={savingEdit}>Cancel</button></div>
                   </form>
                 ) : <div className="feed-post-body"><FormattedPostBody body={post.body} /></div>}
                 {post.media?.filter((media) => media.media_type === 'image').map((media) => <img className="feed-post-image" key={media.id} src={media.signed_url} alt={media.alt_text || 'Photo shared with the community'} loading="lazy" />)}
@@ -449,14 +497,14 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                         <div>
                           <strong>{comment.author?.display_name || (comment.author_id === null ? 'Former VISITME Member' : comment.author_id === user?.id ? 'You' : 'VISITME member')}</strong>
                           <p>{comment.body}</p>
-                          {comment.moderation_status === 'review' && <small className="feed-review-note">Visible only to you while awaiting review.</small>}
+                          {comment.moderation_status === 'review' && <small className="feed-review-note">{comment.moderated_at ? 'Only you can see this for now.' : 'Sending…'}</small>}
                           <button className="feed-reply-link" type="button" onClick={() => setActiveReplyTo(activeReplyTo === comment.id ? null : comment.id)}>Reply</button>
                         </div>
                       </div>
                       {postComments.filter((reply) => reply.parent_comment_id === comment.id).map((reply) => (
                         <div className="feed-comment feed-comment-reply" key={reply.id}>
                           <FeedAvatar src={reply.author?.avatar_url} name={reply.author?.display_name || 'Community member'} small />
-                          <div><strong>{reply.author?.display_name || (reply.author_id === null ? 'Former VISITME Member' : reply.author_id === user?.id ? 'You' : 'VISITME member')}</strong><p>{reply.body}</p>{reply.moderation_status === 'review' && <small className="feed-review-note">Visible only to you while awaiting review.</small>}</div>
+                          <div><strong>{reply.author?.display_name || (reply.author_id === null ? 'Former VISITME Member' : reply.author_id === user?.id ? 'You' : 'VISITME member')}</strong><p>{reply.body}</p>{reply.moderation_status === 'review' && <small className="feed-review-note">{reply.moderated_at ? 'Only you can see this for now.' : 'Sending…'}</small>}</div>
                         </div>
                       ))}
                       {activeReplyTo === comment.id && (

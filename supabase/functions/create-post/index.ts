@@ -1,3 +1,4 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const MODEL = "omni-moderation-latest";
@@ -35,6 +36,18 @@ type ModerationResult = {
   category_scores: Record<string, number>;
 };
 
+function normalizeForModeration(text: string): string {
+  const normalized = text.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "").toLowerCase();
+  const spacedLetters = normalized.replace(/\b(?:[a-z0-9][\s._*~-]){2,}[a-z0-9]\b/g, (value) => value.replace(/[\s._*~-]/g, ""));
+  return spacedLetters
+    .replace(/([a-z])0(?=[a-z]|\b)/g, "$1o")
+    .replace(/([a-z])1(?=[a-z]|\b)/g, "$1i")
+    .replace(/([a-z])3(?=[a-z]|\b)/g, "$1e")
+    .replace(/([a-z])4(?=[a-z]|\b)/g, "$1a")
+    .replace(/([a-z])5(?=[a-z]|\b)/g, "$1s")
+    .replace(/([a-z])7(?=[a-z]|\b)/g, "$1t");
+}
+
 function looksLikeSuspectedChildSexualExploitation(text: string): boolean {
   const minor = /\b(?:under\s*(?:1[0-7]|18)|underage|minor|child|children|kid|little\s+(?:girl|boy))\b/i;
   const sexual = /\b(?:sex(?:ual)?|nude|naked|porn(?:ography)?|explicit|rape|molest|groom(?:ing)?|touch(?:ing)?)\b/i;
@@ -49,7 +62,7 @@ function evaluate(result: ModerationResult) {
     return { decision: "review" as const, categories, score, reason: "Potentially harmful or ambiguous content has been held for review." };
   }
   if (score >= 0.25) {
-    return { decision: "warn" as const, categories, score, reason: "This text may be hurtful or inappropriate. Please review and rephrase it before publishing." };
+    return { decision: "review" as const, categories, score, reason: "Potentially harmful or ambiguous content has been held for review." };
   }
   return { decision: "allow" as const, categories, score, reason: "No moderation concern was detected by the current checks." };
 }
@@ -118,6 +131,7 @@ Deno.serve(async (req: Request) => {
     const requestId = mode === "create" && typeof payload?.client_request_id === "string"
       ? payload.client_request_id
       : null;
+    if (mode === "create" && !requestId) return respond(origin, { error: "The publishing request could not be verified. Please start a new attempt." }, 400);
     if (requestId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
       return respond(origin, { error: "The publishing request could not be verified. Please start a new attempt." }, 400);
     }
@@ -157,120 +171,50 @@ Deno.serve(async (req: Request) => {
     }
 
     const since = new Date(Date.now() - RATE_LIMIT_WINDOW_MINUTES * 60_000).toISOString();
-    const { data: recentCount, error: countError } = await admin.rpc("get_post_moderation_count", {
-      _actor_id: user.id,
-      _since: since,
-    });
+    const { count: recentCount, error: countError } = await admin.from("posts")
+      .select("id", { count: "exact", head: true })
+      .eq("author_id", user.id)
+      .gte("created_at", since);
     if (countError || typeof recentCount !== "number") return respond(origin, { error: "Post protection could not verify the rate limit. Please retry." }, 503);
     if (recentCount >= RATE_LIMIT_MAX) return respond(origin, { error: "You have published too frequently. Please wait a few minutes." }, 429);
 
-    let decision: "allow" | "warn" | "review" = "allow";
-    let categories: string[] = [];
-    let score = 0;
-    let reason = "No moderation concern was detected by the current checks.";
-    let provider = "openai";
-    let model = MODEL;
-
-    if (looksLikeSuspectedChildSexualExploitation(body)) {
-      // Suspected CSAM-related text is never sent to the external moderation API.
-      decision = "review";
-      categories = ["child_safety_manual_review"];
-      reason = "A child-safety signal requires authorized human review. This text was not sent to an external moderation provider.";
-      provider = "local_safety_gate";
-      model = "local-pattern-screen-1";
-    } else {
-      const response = await fetch("https://api.openai.com/v1/moderations", {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${openAiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: MODEL, input: body }),
-        signal: AbortSignal.timeout(12_000),
-      });
-      if (!response.ok) return respond(origin, { error: "Post protection could not complete its safety check. Your post has not been published." }, 503);
-      const moderationJson = await response.json();
-      const result = moderationJson?.results?.[0] as ModerationResult | undefined;
-      if (!result || typeof result.flagged !== "boolean" || !result.category_scores) {
-        return respond(origin, { error: "Post protection returned an incomplete result. Your post has not been published." }, 503);
-      }
-      const evaluated = evaluate(result);
-      decision = evaluated.decision;
-      categories = evaluated.categories;
-      score = evaluated.score;
-      reason = evaluated.reason;
-      model = typeof moderationJson.model === "string" ? moderationJson.model : MODEL;
-    }
-
-    const { data: eventId, error: eventError } = await admin.rpc("record_post_moderation_event", {
-      _actor_id: user.id,
-      _decision: decision,
-      _categories: categories,
-      _score: score,
-      _provider: provider,
-      _model: model,
-      _ruleset_version: RULESET_VERSION,
-      _reason: reason,
-    });
-    if (eventError || typeof eventId !== "string") return respond(origin, { error: "Post protection could not record its safety decision. Your post has not been published." }, 503);
-
-    if (decision === "warn") {
-      return respond(origin, { decision, message: reason }, 200);
-    }
-
+    const pendingValues = {
+      body,
+      moderation_status: "review",
+      moderation_categories: [],
+      moderation_score: null,
+      moderation_provider: null,
+      moderation_model: null,
+      moderation_ruleset_version: RULESET_VERSION,
+      moderation_reason: null,
+      moderated_at: null,
+    };
     const postWrite = mode === "edit"
       ? await admin.from("posts").update({
-          body,
+          ...pendingValues,
           category,
           visibility,
-          moderation_status: decision === "allow" ? "approved" : "review",
-          moderation_categories: categories,
-          moderation_score: score,
-          moderation_provider: provider,
-          moderation_model: model,
-          moderation_ruleset_version: RULESET_VERSION,
-          moderation_reason: reason,
-          moderated_at: new Date().toISOString(),
         }).eq("id", postId).eq("author_id", user.id).select("*").single()
       : await admin.from("posts").insert({
           author_id: user.id,
-          body,
+          ...pendingValues,
           category,
           visibility,
           group_id: null,
           place_id: null,
           client_request_id: requestId,
-          moderation_status: decision === "allow" ? "approved" : "review",
-          moderation_categories: categories,
-          moderation_score: score,
-          moderation_provider: provider,
-          moderation_model: model,
-          moderation_ruleset_version: RULESET_VERSION,
-          moderation_reason: reason,
-          moderated_at: new Date().toISOString(),
         }).select("*").single();
-    const { data: post, error: insertError } = postWrite;
+    const post = postWrite.data;
 
-    if ((insertError || !post) && mode === "create" && requestId) {
-      // A concurrent retry may have won the unique index race. Return that saved row.
+    if ((postWrite.error || !post) && mode === "create" && requestId) {
       const { data: existingPost } = await admin.from("posts").select("*")
         .eq("author_id", user.id).eq("client_request_id", requestId).maybeSingle();
       if (existingPost && existingPost.body === body && existingPost.visibility === visibility && existingPost.category === category) {
         if (mediaPath) await admin.storage.from("post-media").remove([mediaPath]);
-        return respond(origin, {
-          decision: existingPost.moderation_status === "review" ? "review" : "allow",
-          post: existingPost,
-          message: "This post was already saved. No duplicate was created.",
-        }, 200);
+        return respond(origin, { decision: "pending", post: existingPost }, 202);
       }
     }
-    if (insertError || !post) return respond(origin, { error: "The post could not be saved. Please retry this same attempt; it will not create a duplicate." }, 500);
-
-    const { error: linkError } = await admin.rpc("link_post_moderation_event", {
-      _event_id: eventId,
-      _post_id: post.id,
-    });
-    if (linkError) {
-      if (mode === "create") await admin.from("posts").delete().eq("id", post.id).eq("author_id", user.id);
-      return respond(origin, { error: "Post protection could not finish its audit record. Please contact support if an edit appears to have saved." }, 503);
-    }
+    if (postWrite.error || !post) return respond(origin, { error: "The post could not be saved. Please retry this same attempt; it will not create a duplicate." }, 500);
 
     if (mediaPath && mode === "create") {
       const { error: mediaError } = await admin.from("post_media").insert({
@@ -282,20 +226,90 @@ Deno.serve(async (req: Request) => {
         alt_text: altText,
       });
       if (mediaError) {
-        if (mode === "create") await admin.from("posts").delete().eq("id", post.id).eq("author_id", user.id);
+        await admin.from("posts").delete().eq("id", post.id).eq("author_id", user.id);
         await admin.storage.from("post-media").remove([mediaPath]);
         return respond(origin, { error: "The image could not be attached. Your post was not published." }, 500);
       }
     }
 
-    if (decision === "review") {
-      return respond(origin, {
-        decision,
-        post,
-        message: mode === "edit" ? "Your edited post is held privately for review." : "Your post is saved privately for review. It is not visible to other members yet.",
-      }, 202);
-    }
-    return respond(origin, { decision, post, message: mode === "edit" ? "Your post has been checked and updated." : "Your post has been checked and published." }, mode === "edit" ? 200 : 201);
+    const postIdToModerate = post.id;
+    const postUpdatedAt = post.updated_at;
+    EdgeRuntime.waitUntil((async () => {
+      try {
+        let decision: "allow" | "review" = "allow";
+        let categories: string[] = [];
+        let score = 0;
+        let reason = "No moderation concern was detected by the current checks.";
+        let provider = "openai";
+        let model = MODEL;
+
+        const normalizedBody = normalizeForModeration(body);
+        const moderationInput = normalizedBody === body ? body : `${body}\n${normalizedBody}`;
+        if (looksLikeSuspectedChildSexualExploitation(body) || looksLikeSuspectedChildSexualExploitation(normalizedBody)) {
+          decision = "review";
+          categories = ["child_safety_manual_review"];
+          reason = "A child-safety signal requires authorized human review. This text was not sent to an external moderation provider.";
+          provider = "local_safety_gate";
+          model = "local-pattern-screen-1";
+        } else {
+          const response = await fetch("https://api.openai.com/v1/moderations", {
+            method: "POST",
+            headers: { "Authorization": `Bearer ${openAiKey}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ model: MODEL, input: moderationInput }),
+            signal: AbortSignal.timeout(12_000),
+          });
+          if (!response.ok) throw new Error("Moderation provider unavailable");
+          const moderationJson = await response.json();
+          const result = moderationJson?.results?.[0] as ModerationResult | undefined;
+          if (!result || typeof result.flagged !== "boolean" || !result.category_scores) throw new Error("Incomplete moderation result");
+          const evaluated = evaluate(result);
+          decision = evaluated.decision === "allow" ? "allow" : "review";
+          categories = evaluated.categories;
+          score = evaluated.score;
+          reason = evaluated.reason;
+          model = typeof moderationJson.model === "string" ? moderationJson.model : MODEL;
+        }
+
+        const { data: eventId, error: eventError } = await admin.rpc("record_post_moderation_event", {
+          _actor_id: user.id, _decision: decision, _categories: categories, _score: score,
+          _provider: provider, _model: model, _ruleset_version: RULESET_VERSION, _reason: reason,
+        });
+        if (eventError || typeof eventId !== "string") throw new Error("Moderation audit could not be recorded");
+
+        const { error: updateError } = await admin.from("posts").update({
+          moderation_status: decision === "allow" ? "approved" : "review",
+          moderation_categories: categories,
+          moderation_score: score,
+          moderation_provider: provider,
+          moderation_model: model,
+          moderation_ruleset_version: RULESET_VERSION,
+          moderation_reason: reason,
+          moderated_at: new Date().toISOString(),
+        }).eq("id", postIdToModerate).eq("body", body).eq("updated_at", postUpdatedAt);
+        if (updateError) throw new Error("Moderation result could not be saved");
+
+        await admin.rpc("link_post_moderation_event", { _event_id: eventId, _post_id: postIdToModerate });
+      } catch {
+        const { data: errorEventId } = await admin.rpc("record_post_moderation_event", {
+          _actor_id: user.id, _decision: "error", _categories: ["moderation_service_unavailable"], _score: 0,
+          _provider: "moderation_service", _model: MODEL, _ruleset_version: RULESET_VERSION,
+          _reason: "The safety check could not be completed. The post remains private.",
+        });
+        if (typeof errorEventId === "string") {
+          await admin.rpc("link_post_moderation_event", { _event_id: errorEventId, _post_id: postIdToModerate });
+        }
+        await admin.from("posts").update({
+          moderation_status: "review",
+          moderation_provider: "moderation_service",
+          moderation_model: MODEL,
+          moderation_ruleset_version: RULESET_VERSION,
+          moderation_reason: "The safety check could not be completed. This post remains private.",
+          moderated_at: new Date().toISOString(),
+        }).eq("id", postIdToModerate).eq("body", body).eq("updated_at", postUpdatedAt);
+      }
+    })());
+
+    return respond(origin, { decision: "pending", post }, 202);
   } catch {
     return respond(origin, { error: "Post protection encountered a temporary error. Your post has not been published." }, 503);
   }

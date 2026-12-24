@@ -340,27 +340,23 @@ export async function createPost(input: Pick<TablesInsert<'posts'>, 'body' | 'ca
       // The request is confirmed absent; the staging object was not attached.
       await client.storage.from('post-media').remove([mediaPath]);
     }
-    if (data?.decision === 'warn') throw new Error(data.message || 'Please review and rephrase your post before publishing.');
     if (lookupError) throw new Error('We could not confirm whether your post was saved. Press Share again with the same text; this attempt is protected against duplicates.');
     throw new Error(data?.message || error?.message || 'Your post could not be confirmed. You can safely retry this same attempt.');
   }
-  if (data?.decision === 'warn') throw new Error(data.message || 'Please review and rephrase your post before publishing.');
   return data.post as Tables<'posts'>;
 }
 
-export async function addComment(input: Pick<TablesInsert<'comments'>, 'post_id' | 'body' | 'parent_comment_id'>) {
+export async function addComment(input: Pick<TablesInsert<'comments'>, 'post_id' | 'body' | 'parent_comment_id'> & { requestId: string }) {
   const { data, error } = await requireSupabase().functions.invoke('moderate-comment', {
     body: {
       mode: 'create',
       post_id: input.post_id,
       body: input.body,
       parent_comment_id: input.parent_comment_id ?? null,
+      client_request_id: input.requestId,
     },
   });
   if (error) throw error;
-  if (data?.decision === 'warn') {
-    throw new Error(data.message || 'Please review and rephrase your comment before posting.');
-  }
   if (!data?.comment) {
     throw new Error(data?.message || 'Your comment could not be submitted.');
   }
@@ -383,9 +379,6 @@ export async function editComment(input: {
     },
   });
   if (error) throw error;
-  if (data?.decision === 'warn') {
-    throw new Error(data.message || 'Please review and rephrase your comment before saving.');
-  }
   if (!data?.comment) {
     throw new Error(data?.message || 'Your comment could not be saved.');
   }
@@ -520,7 +513,6 @@ export async function editPost(input: { postId: string; body: string; visibility
     body: { mode: 'edit', post_id: input.postId, body: input.body, category: input.category, visibility: input.visibility },
   });
   if (error) throw error;
-  if (data?.decision === 'warn') throw new Error(data.message || 'Please review and rephrase your post.');
   if (!data?.post) throw new Error(data?.message || 'Your post could not be updated.');
   return data.post as Tables<'posts'>;
 }
