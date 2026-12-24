@@ -48,11 +48,9 @@ create index reports_assigned_queue_idx
   on public.reports (assigned_moderator_id, status, updated_at desc);
 
 -- Reports are created only through the authenticated, server-side reporting
--- endpoint. Members may read their own report status; moderators use a
--- separately authorized server-side workflow and never receive broad table
--- access through the public Data API.
+-- endpoint. Members receive a privacy-limited status projection through
+-- get_my_report_cases(); the reports table itself is not exposed to client roles.
 revoke all privileges on table public.reports from anon, authenticated;
-grant select on table public.reports to authenticated;
 
 create table private.report_case_events (
   id uuid primary key default gen_random_uuid(),
