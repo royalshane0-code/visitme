@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { ArrowRight, Bell, Eye, KeyRound, Monitor, ShieldCheck, UserRound } from 'lucide-react';
 import { AccountSafetySettings } from '@/components/AccountSafetySettings';
@@ -44,6 +44,8 @@ type Props = {
 
 export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequireAuth, onShowToast }: Props) {
   const userId = user?.id ?? null;
+  const activeUserId = useRef(userId);
+  activeUserId.current = userId;
   const [profile, setProfile] = useState<Awaited<ReturnType<typeof getMyProfile>>>(null);
   const [visibility, setVisibility] = useState('private');
   const [discoverable, setDiscoverable] = useState(false);
@@ -68,20 +70,27 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
     setError('');
     try {
       const result = await getMyProfile(userId);
+      if (activeUserId.current !== userId) return;
       setProfile(result);
       setVisibility(result?.profile_visibility ?? 'private');
       setDiscoverable(Boolean(result?.is_discoverable));
     } catch (cause) {
+      if (activeUserId.current !== userId) return;
       setProfile(null);
       setVisibility('private');
       setDiscoverable(false);
       setError(cause instanceof Error ? cause.message : 'Your account settings could not be loaded.');
     } finally {
-      setLoading(false);
+      if (activeUserId.current === userId) setLoading(false);
     }
   }, [userId]);
 
-  useEffect(() => { void loadProfile(); }, [loadProfile]);
+  useEffect(() => {
+    void loadProfile();
+    return () => {
+      if (activeUserId.current === userId) activeUserId.current = null;
+    };
+  }, [loadProfile, userId]);
   useEffect(() => {
     setPreferences(user ? readPreferences(user) : defaultPreferences);
   }, [user]);
@@ -95,12 +104,15 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
         profile_visibility: visibility,
         is_discoverable: discoverable,
       });
+      if (activeUserId.current !== userId) return;
       setProfile(updated);
       onShowToast('Privacy settings saved.');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Privacy settings could not be saved.');
+      if (activeUserId.current === userId) {
+        setError(cause instanceof Error ? cause.message : 'Privacy settings could not be saved.');
+      }
     } finally {
-      setSavingPrivacy(false);
+      if (activeUserId.current === userId) setSavingPrivacy(false);
     }
   };
 
@@ -116,13 +128,16 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
         },
       });
       if (saveError) throw saveError;
+      if (activeUserId.current !== user.id) return;
       setPreferences(next);
       document.documentElement.classList.toggle('visitme-reduce-motion', next.appearance.reduceMotion);
       onShowToast('Preferences saved.');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Your preferences could not be saved.');
+      if (activeUserId.current === user.id) {
+        setError(cause instanceof Error ? cause.message : 'Your preferences could not be saved.');
+      }
     } finally {
-      setSavingPreferences(false);
+      if (activeUserId.current === user.id) setSavingPreferences(false);
     }
   };
 
@@ -142,13 +157,16 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
     try {
       const { error: passwordError } = await requireSupabase().auth.updateUser({ password });
       if (passwordError) throw passwordError;
+      if (activeUserId.current !== userId) return;
       setPassword('');
       setConfirmPassword('');
       onShowToast('Your password has been updated.');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Your password could not be updated.');
+      if (activeUserId.current === userId) {
+        setError(cause instanceof Error ? cause.message : 'Your password could not be updated.');
+      }
     } finally {
-      setSavingPassword(false);
+      if (activeUserId.current === userId) setSavingPassword(false);
     }
   };
 
