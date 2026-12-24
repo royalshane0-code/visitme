@@ -51,6 +51,10 @@ begin
     raise exception 'This member is not available for connection requests.' using errcode = 'P0002';
   end if;
 
+  v_pair_key := least(v_requester_id::text, _recipient_id::text) || ':' ||
+                greatest(v_requester_id::text, _recipient_id::text);
+  perform pg_advisory_xact_lock(hashtextextended(v_pair_key, 0));
+
   if exists (
     select 1 from public.user_blocks b
     where b.blocker_id in (v_requester_id, _recipient_id)
@@ -58,10 +62,6 @@ begin
   ) then
     raise exception 'A connection request cannot be sent because of a member safety setting.' using errcode = '42501';
   end if;
-
-  v_pair_key := least(v_requester_id::text, _recipient_id::text) || ':' ||
-                greatest(v_requester_id::text, _recipient_id::text);
-  perform pg_advisory_xact_lock(hashtextextended(v_pair_key, 0));
 
   if exists (
     select 1 from public.connections c
@@ -111,6 +111,7 @@ as $function$
 declare
   v_actor_id uuid := (select auth.uid());
   v_connection public.connections;
+  v_pair_key text;
 begin
   if v_actor_id is null then
     raise exception 'You must be signed in to respond to a connection request.' using errcode = '28000';
@@ -133,6 +134,10 @@ begin
   if v_connection.status <> 'pending' then
     raise exception 'This connection request is no longer pending.' using errcode = 'P0001';
   end if;
+
+  v_pair_key := least(v_connection.requester_id::text, v_connection.recipient_id::text) || ':' ||
+                greatest(v_connection.requester_id::text, v_connection.recipient_id::text);
+  perform pg_advisory_xact_lock(hashtextextended(v_pair_key, 0));
 
   if _status in ('accepted', 'declined') and v_actor_id <> v_connection.recipient_id then
     raise exception 'Only the recipient can accept or decline this request.' using errcode = '42501';
@@ -232,3 +237,39 @@ after insert or update of status on public.connections
 for each row execute function public.create_connection_notification();
 
 revoke insert on table public.notifications from anon, authenticated;
+
+-- Serialize block/unblock changes with connection requests and responses for the
+-- same member pair, so the safety check cannot race a concurrent block insert.
+create or replace function private.lock_connection_pair_for_block_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_blocker_id uuid;
+  v_blocked_id uuid;
+  v_pair_key text;
+begin
+  if tg_op = 'DELETE' then
+    v_blocker_id := old.blocker_id;
+    v_blocked_id := old.blocked_id;
+  else
+    v_blocker_id := new.blocker_id;
+    v_blocked_id := new.blocked_id;
+  end if;
+
+  v_pair_key := least(v_blocker_id::text, v_blocked_id::text) || ':' ||
+                greatest(v_blocker_id::text, v_blocked_id::text);
+  perform pg_advisory_xact_lock(hashtextextended(v_pair_key, 0));
+
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.lock_connection_pair_for_block_change() from public, anon, authenticated;
+drop trigger if exists user_blocks_lock_connection_pair on public.user_blocks;
+create trigger user_blocks_lock_connection_pair
+before insert or delete on public.user_blocks
+for each row execute function private.lock_connection_pair_for_block_change();
