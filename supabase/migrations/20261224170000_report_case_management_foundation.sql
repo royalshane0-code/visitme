@@ -253,3 +253,97 @@ grant execute on function public.get_report_case_events(uuid) to service_role;
 grant execute on function public.submit_report_appeal(uuid,uuid,text) to service_role;
 grant execute on function public.list_report_appeals(uuid) to service_role;
 grant execute on function public.decide_report_appeal(uuid,uuid,text,text) to service_role;
+
+
+create unique index report_evidence_source_uidx
+  on private.report_evidence (report_id,evidence_type,source_type,source_id)
+  where source_id is not null;
+create unique index report_case_events_submitted_uidx
+  on private.report_case_events (report_id) where event_type='submitted';
+create unique index report_case_events_appeal_uidx
+  on private.report_case_events (report_id,(details->>'appeal_id'))
+  where event_type in ('appeal_submitted','appeal_decided');
+
+-- Make each moderator decision and its immutable event a single transaction.
+create or replace function public.transition_report_case(
+  _report_id uuid,_actor_id uuid,_status text,_note text,_resolution_code text default null
+)
+returns table(id uuid,status text,assigned_moderator_id uuid,reviewed_at timestamptz,closed_at timestamptz,updated_at timestamptz)
+language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_before public.reports%rowtype;
+  v_after public.reports%rowtype;
+  v_event text;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  if _status not in ('open','reviewing','resolved','dismissed')
+     or char_length(btrim(coalesce(_note,''))) < 8
+     or char_length(_note) > 4000
+     or (_status in ('resolved','dismissed') and char_length(btrim(coalesce(_resolution_code,''))) < 2) then
+    raise exception 'Invalid case decision';
+  end if;
+  select * into v_before from public.reports r where r.id=_report_id for update;
+  if not found then raise exception 'Case not found'; end if;
+  update public.reports r
+    set status=_status,
+        assigned_moderator_id=case when _status='open' then null else _actor_id end,
+        moderator_note=btrim(_note),
+        resolution_code=case when _status in ('resolved','dismissed') then btrim(_resolution_code) else null end,
+        reviewed_at=coalesce(v_before.reviewed_at,now()),
+        closed_at=case when _status in ('resolved','dismissed') then now() else null end,
+        updated_at=now()
+    where r.id=_report_id
+    returning * into v_after;
+  v_event := case when v_before.assigned_moderator_id is distinct from v_after.assigned_moderator_id then 'assigned' else 'status_changed' end;
+  insert into private.report_case_events(report_id,actor_id,event_type,from_status,to_status,note,details)
+    values (_report_id,_actor_id,v_event,v_before.status,_status,btrim(_note),
+      jsonb_build_object('assigned_moderator_id',v_after.assigned_moderator_id,'resolution_code',v_after.resolution_code));
+  return query select v_after.id,v_after.status,v_after.assigned_moderator_id,v_after.reviewed_at,v_after.closed_at,v_after.updated_at;
+end;
+$function$;
+
+create or replace function public.submit_report_appeal(_report_id uuid,_appellant_id uuid,_grounds text)
+returns table(id uuid,status text,created_at timestamptz)
+language plpgsql security definer set search_path = ''
+as $function$
+declare v_appeal private.report_appeals%rowtype;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  insert into private.report_appeals(report_id,appellant_id,grounds)
+    values (_report_id,_appellant_id,btrim(_grounds)) returning * into v_appeal;
+  insert into private.report_case_events(report_id,actor_id,event_type,details)
+    values (_report_id,_appellant_id,'appeal_submitted',jsonb_build_object('appeal_id',v_appeal.id));
+  return query select v_appeal.id,v_appeal.status,v_appeal.created_at;
+end;
+$function$;
+
+create or replace function public.decide_report_appeal(_appeal_id uuid,_decided_by uuid,_status text,_reason text)
+returns table(report_id uuid,status text)
+language plpgsql security definer set search_path = ''
+as $function$
+declare v_report_id uuid;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  if _status not in ('accepted','rejected') or char_length(btrim(_reason)) < 8 or char_length(_reason) > 4000 then
+    raise exception 'A valid appeal decision and reason are required';
+  end if;
+  update private.report_appeals a
+    set status=_status,decision_reason=btrim(_reason),decided_by=_decided_by,decided_at=now(),updated_at=now()
+    where a.id=_appeal_id and a.status='pending'
+    returning a.report_id into v_report_id;
+  if not found then raise exception 'Appeal is missing or no longer pending'; end if;
+  insert into private.report_case_events(report_id,actor_id,event_type,details)
+    values (v_report_id,_decided_by,'appeal_decided',jsonb_build_object('appeal_id',_appeal_id,'decision',_status,'reason',btrim(_reason)));
+  return query select v_report_id,_status;
+end;
+$function$;
+
+revoke all on function public.transition_report_case(uuid,uuid,text,text,text) from public,anon,authenticated;
+grant execute on function public.transition_report_case(uuid,uuid,text,text,text) to service_role;
