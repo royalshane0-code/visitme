@@ -1203,6 +1203,14 @@ export type Database = {
           appeal_status: string | null
         }[]
       }
+      get_my_report_moderator_permissions: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      has_report_moderator_permission: {
+        Args: { _permission: string }
+        Returns: boolean
+      }
       get_visitme_admin_audit: {
         Args: Record<PropertyKey, never>
         Returns: {
