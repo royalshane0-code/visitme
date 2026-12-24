@@ -1,13 +1,7 @@
-begin;
-
--- New VISITME registrations should be discoverable by default.
 alter table public.profiles
   alter column is_discoverable set default true,
   alter column profile_visibility set default 'public';
 
--- Existing profiles were created with the previous private defaults.
--- Make those existing members discoverable as requested, while preserving
--- any profile that has already chosen a non-default visibility setting.
 update public.profiles
 set is_discoverable = true,
     profile_visibility = 'public',
@@ -15,8 +9,6 @@ set is_discoverable = true,
 where is_discoverable = false
   and profile_visibility = 'private';
 
--- Keep signup behavior explicit so future changes to column defaults
--- cannot silently hide newly registered members.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -37,6 +29,4 @@ begin
   );
   return new;
 end;
-$function$;
-
-commit;
+$function$;;

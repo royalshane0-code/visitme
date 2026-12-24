@@ -1,3 +1,4 @@
+
 CREATE OR REPLACE FUNCTION public.get_comment_moderation_count(_actor_id uuid, _since timestamptz)
 RETURNS integer
 LANGUAGE plpgsql
@@ -67,3 +68,4 @@ REVOKE ALL ON FUNCTION public.link_comment_moderation_event(uuid, uuid) FROM PUB
 GRANT EXECUTE ON FUNCTION public.get_comment_moderation_count(uuid, timestamptz) TO service_role;
 GRANT EXECUTE ON FUNCTION public.record_comment_moderation_event(uuid, uuid, text, text[], numeric, text, text, text, text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.link_comment_moderation_event(uuid, uuid) TO service_role;
+;
