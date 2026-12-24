@@ -57,6 +57,10 @@ jobs:
             echo "::endgroup::"
           done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
 
+      - name: Dump replayed function fingerprints for mismatch diagnosis
+        run: |
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -c "SELECT jsonb_pretty(jsonb_agg(jsonb_build_object('schema',n.nspname,'name',p.proname,'args',pg_get_function_identity_arguments(p.oid),'hash',md5(pg_get_functiondef(p.oid))) ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid))) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private') AND NOT (n.nspname='public' AND p.proname IN ('create_connection_notification','request_connection','respond_to_connection')) AND NOT (n.nspname='private' AND p.proname='lock_connection_pair_for_block_change');"
+
       - name: Compare replayed schema with production fingerprints
         run: |
           sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/harness/production_schema_parity.sql
