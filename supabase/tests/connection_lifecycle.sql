@@ -125,7 +125,7 @@ select extensions.is(
   'requester receives decline notification'
 );
 select extensions.throws_ok(
-  $select public.request_connection('c1000000-0000-4000-8000-000000000003')$,
+  $$select public.request_connection('c1000000-0000-4000-8000-000000000003')$$,
   'P0001',
   'For member safety, you can send another request to this member 24 hours after the previous request was closed.',
   're-request is rate-limited for 24 hours after decline'
