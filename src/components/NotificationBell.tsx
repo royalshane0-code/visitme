@@ -103,6 +103,7 @@ export function NotificationBell({ userId, onOpenConnections }: Props) {
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       requestVersion.current += 1;
+      if (activeUserId.current === userId) activeUserId.current = null;
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (timer) clearTimeout(timer);
       void client.removeChannel(channel);
@@ -117,16 +118,19 @@ export function NotificationBell({ userId, onOpenConnections }: Props) {
     setError('');
     try {
       await markNotificationRead(item.id, userId);
+      if (activeUserId.current !== userId) return false;
       setNotifications((current) => current.map((row) => row.id === item.id
         ? { ...row, read_at: new Date().toISOString() }
         : row));
       setUnreadCount((current) => Math.max(0, current - 1));
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'This notification could not be marked as read.');
+      if (activeUserId.current === userId) {
+        setError(cause instanceof Error ? cause.message : 'This notification could not be marked as read.');
+      }
       return false;
     } finally {
-      setBusyId(null);
+      if (activeUserId.current === userId) setBusyId(null);
     }
   };
 
@@ -136,13 +140,16 @@ export function NotificationBell({ userId, onOpenConnections }: Props) {
     setError('');
     try {
       await markAllNotificationsRead(userId);
+      if (activeUserId.current !== userId) return;
       const readAt = new Date().toISOString();
       setNotifications((current) => current.map((row) => row.read_at ? row : { ...row, read_at: readAt }));
       setUnreadCount(0);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Notifications could not be marked as read.');
+      if (activeUserId.current === userId) {
+        setError(cause instanceof Error ? cause.message : 'Notifications could not be marked as read.');
+      }
     } finally {
-      setBusyId(null);
+      if (activeUserId.current === userId) setBusyId(null);
     }
   };
 
