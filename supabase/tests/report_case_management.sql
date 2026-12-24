@@ -10,7 +10,7 @@ select extensions.has_column('public','reports','assigned_moderator_id', 'cases 
 select extensions.has_column('public','reports','resolution_code', 'cases retain a structured resolution');
 select extensions.has_column('public','reports','request_id', 'report submissions support idempotency');
 
-select extensions.ok(has_table_privilege('authenticated','public.reports','SELECT'), 'members can read their own report status subject to RLS');
+select extensions.ok(not has_table_privilege('authenticated','public.reports','SELECT'), 'members cannot directly read confidential report records');
 select extensions.ok(not has_table_privilege('authenticated','public.reports','INSERT'), 'members cannot bypass the reporting endpoint');
 select extensions.ok(not has_table_privilege('authenticated','public.reports','UPDATE'), 'members cannot change report workflow state');
 select extensions.ok(not has_table_privilege('anon','public.reports','SELECT') and not has_table_privilege('anon','public.reports','INSERT'), 'anonymous users cannot access report records');
