@@ -124,8 +124,11 @@ Deno.serve(async (req: Request) => {
       }
 
       const { data: previousReport, error: previousError } = await admin.from("reports")
-        .select("id,status,created_at").eq("reporter_id", actor.id).eq("request_id", requestId).maybeSingle();
+        .select("id,status,created_at,target_id,target_type,category").eq("reporter_id", actor.id).eq("request_id", requestId).maybeSingle();
       if (previousError) return respond(origin, { error: "Your report could not be confirmed. Please retry." }, 503);
+      if (previousReport && (previousReport.target_id !== targetId || previousReport.target_type !== targetType || previousReport.category !== category)) {
+        return respond(origin, { error: "That request reference is already associated with a different report." }, 409);
+      }
       let savedReport = previousReport;
       if (!savedReport) {
         const { data: allowed, error: limitError } = await admin.rpc("consume_report_submission_slot", { _reporter_id: actor.id });
@@ -140,8 +143,11 @@ Deno.serve(async (req: Request) => {
 
         if (insertError?.code === "23505") {
           const { data: existing, error: existingError } = await admin.from("reports")
-            .select("id,status,created_at").eq("reporter_id", actor.id).eq("request_id", requestId).maybeSingle();
+            .select("id,status,created_at,target_id,target_type,category").eq("reporter_id", actor.id).eq("request_id", requestId).maybeSingle();
           if (existingError || !existing) return respond(origin, { error: "Your report could not be confirmed. Please retry." }, 503);
+          if (existing.target_id !== targetId || existing.target_type !== targetType || existing.category !== category) {
+            return respond(origin, { error: "That request reference is already associated with a different report." }, 409);
+          }
           savedReport = existing;
         } else if (insertError || !report) {
           return respond(origin, { error: "Your report could not be saved. Please try again." }, 503);
