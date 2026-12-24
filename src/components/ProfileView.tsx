@@ -308,7 +308,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
       setComposer('');
       setSelectedImage(null);
       setImagePreview('');
-      await refresh();
+      void refresh();
       // The post is visible to its author while background moderation finishes; no success toast is needed.
     } catch (error) {
       onShowToast(error instanceof Error ? error.message : 'Your post could not be confirmed. Retry the same attempt.');
