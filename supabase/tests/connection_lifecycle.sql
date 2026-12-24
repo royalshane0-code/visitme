@@ -37,12 +37,12 @@ select extensions.is(
 
 select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 select extensions.throws_ok(
-  $select public.respond_to_connection(
+  $$select public.respond_to_connection(
     (select id from public.connections
      where requester_id='a1000000-0000-4000-8000-000000000001'
        and recipient_id='b1000000-0000-4000-8000-000000000002'),
     'accepted'
-  )$,
+  )$$,
   '42501',
   'Only the recipient can accept or decline this request.',
   'requester cannot accept their own request'
@@ -50,7 +50,7 @@ select extensions.throws_ok(
 
 select set_config('request.jwt.claim.sub', 'b1000000-0000-4000-8000-000000000002', true);
 select extensions.throws_ok(
-  $select public.request_connection('a1000000-0000-4000-8000-000000000001')$,
+  $$select public.request_connection('a1000000-0000-4000-8000-000000000001')$,
   'P0001',
   'A connection request is already waiting for a response. Review your Connections.',
   'reciprocal pending request is rejected'
@@ -139,10 +139,10 @@ select extensions.is(
   'closed request history is preserved alongside the new pending request'
 );
 select extensions.throws_ok(
-  $update public.connections set status='accepted'
+  $$update public.connections set status='accepted'
     where requester_id='a1000000-0000-4000-8000-000000000001'
       and recipient_id='c1000000-0000-4000-8000-000000000003'
-      and status='pending'$,
+      and status='pending'$$,
   '42501',
   'permission denied for table connections',
   'direct table status updates are denied'
