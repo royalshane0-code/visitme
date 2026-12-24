@@ -209,6 +209,10 @@ begin
   if not found or v_report.status <> 'resolved' or v_report.resolution_code <> 'policy_violation' then
     raise exception 'Only a resolved, confirmed policy violation can be enforced';
   end if;
+  if exists(select 1 from private.report_case_enforcements e
+    where e.report_id=_report_id and e.reversed_at is null) then
+    return true;
+  end if;
   if v_report.target_type='post' then
     select moderation_status,moderation_reason,moderated_at into v_status,v_reason,v_moderated_at
       from public.posts where id=v_report.target_id for update;
