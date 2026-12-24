@@ -1030,7 +1030,7 @@ export type Database = {
       }
       user_account_controls: {
         Row: {
-          control_type: string
+          control_type: "mute" | "restrict"
           created_at: string
           owner_id: string
           target_display_name: string | null
@@ -1039,7 +1039,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          control_type: string
+          control_type: "mute" | "restrict"
           created_at?: string
           owner_id: string
           target_display_name?: string | null
@@ -1047,7 +1047,7 @@ export type Database = {
           target_username?: string | null
         }
         Update: {
-          control_type?: string
+          control_type?: "mute" | "restrict"
           created_at?: string
           owner_id?: string
           target_display_name?: string | null
