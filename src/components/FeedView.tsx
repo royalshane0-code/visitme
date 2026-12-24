@@ -116,7 +116,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   const [editVisibility, setEditVisibility] = useState<'public' | 'connections'>('public');
   const [savingEdit, setSavingEdit] = useState(false);
   const publishAttempt = useRef<{ fingerprint: string; requestId: string } | null>(null);
-  const commentAttempt = useRef<{ key: string; fingerprint: string; requestId: string } | null>(null);
+  const commentAttempts = useRef(new Map<string, { fingerprint: string; requestId: string }>());
 
   const refreshFeed = useCallback(async (quiet = false) => {
     if (!user) {
@@ -346,9 +346,11 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     }
     if (!cleanBody) return;
     const attemptKey = `${postId}:${parentCommentId ?? 'root'}`;
-    if (!commentAttempt.current || commentAttempt.current.key !== attemptKey || commentAttempt.current.fingerprint !== cleanBody) {
-      commentAttempt.current = { key: attemptKey, fingerprint: cleanBody, requestId: crypto.randomUUID() };
+    const previousAttempt = commentAttempts.current.get(attemptKey);
+    if (!previousAttempt || previousAttempt.fingerprint !== cleanBody) {
+      commentAttempts.current.set(attemptKey, { fingerprint: cleanBody, requestId: crypto.randomUUID() });
     }
+    const requestId = commentAttempts.current.get(attemptKey)!.requestId;
     setCommentingOn(postId);
     setErrorMessage('');
     try {
@@ -356,9 +358,9 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
         post_id: postId,
         body: cleanBody,
         parent_comment_id: parentCommentId,
-        requestId: commentAttempt.current.requestId,
+        requestId,
       });
-      commentAttempt.current = null;
+      commentAttempts.current.delete(attemptKey);
       if (parentCommentId) setReplyDrafts((current) => ({ ...current, [parentCommentId]: '' }));
       else setCommentDrafts((current) => ({ ...current, [postId]: '' }));
       setActiveReplyTo(null);
