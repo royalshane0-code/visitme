@@ -42,7 +42,7 @@ Production-generated TypeScript types exposed a source mismatch: `src/lib/databa
 - `release_visitme_storage_ownership`
 - `set_visitme_suspension`
 
-The feature branch type file has now been regenerated from the live public schema and augmented with the two new connection RPC signatures. The new connection lifecycle migration applies a 24-hour safety cooldown after decline/cancellation before a member can re-request. This aligns application types with the current production catalog; it does **not** replace missing SQL migrations.
+The feature branch type file has now been regenerated from the live public schema and augmented with the two new connection RPC signatures. The connection lifecycle migration does not impose a re-request cooldown: a new request may be sent once the previous request is closed, while the closed row remains as history. The earlier 24-hour cooldown wording was inaccurate and has been corrected. This aligns application types with the current production catalog; it does **not** replace missing SQL migrations.
 
 ## Required before database release
 
