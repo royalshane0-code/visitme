@@ -179,7 +179,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     denied := true;
   END;
-  PERFORM extensions.ok(denied, 'an authenticated member cannot directly read confidential report rows');
+  PERFORM set_config('visitme_test.report_read_denied', denied::text, true);
 
   denied := false;
   BEGIN
@@ -187,7 +187,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     denied := true;
   END;
-  PERFORM extensions.ok(denied, 'an authenticated member cannot directly insert a report and bypass the trusted workflow');
+  PERFORM set_config('visitme_test.report_insert_denied', denied::text, true);
 
   denied := false;
   BEGIN
@@ -201,10 +201,13 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     denied := true;
   END;
-  PERFORM extensions.ok(denied, 'an authenticated member cannot invoke the privileged case transition RPC');
+  PERFORM set_config('visitme_test.case_transition_denied', denied::text, true);
 END
 $authenticated_bypass$;
 reset role;
+select extensions.ok(current_setting('visitme_test.report_read_denied', true) = 'true', 'an authenticated member cannot directly read confidential report rows');
+select extensions.ok(current_setting('visitme_test.report_insert_denied', true) = 'true', 'an authenticated member cannot directly insert a report and bypass the trusted workflow');
+select extensions.ok(current_setting('visitme_test.case_transition_denied', true) = 'true', 'an authenticated member cannot invoke the privileged case transition RPC');
 
 select * from extensions.finish();
 rollback;
