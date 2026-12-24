@@ -278,6 +278,19 @@ Deno.serve(async (req: Request) => {
       return respond(origin, { success: true });
     }
 
+    if (action === "search-moderator-candidates") {
+      await requirePermission("manage_moderators");
+      const query = cleanText(payload?.query, 80);
+      if (query.length < 2) return respond(origin, { error: "Enter at least two characters to search members." }, 400);
+      const term = query.replace(/[,%()]/g, " ").trim();
+      const { data, error } = await admin.from("profiles")
+        .select("id,display_name,username")
+        .or(`display_name.ilike.%${term}%,username.ilike.%${term}%`)
+        .limit(12);
+      if (error) return respond(origin, { error: "Moderator candidates could not be searched." }, 503);
+      return respond(origin, { members: data ?? [] });
+    }
+
     if (action === "list-moderators") {
       await requirePermission("manage_moderators");
       const { data, error } = await admin.rpc("list_report_moderators");
