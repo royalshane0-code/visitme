@@ -54,6 +54,10 @@ jobs:
             echo "::endgroup::"
           done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
 
+      - name: Compare replayed schema with production fingerprints
+        run: |
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/harness/production_schema_parity.sql
+
       - name: Verify reconstructed schema
         run: |
           sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -c "SELECT jsonb_pretty(jsonb_build_object('public_tables',(SELECT count(*) FROM pg_tables WHERE schemaname='public'),'public_functions',(SELECT jsonb_agg(jsonb_build_object('name',p.proname,'args',pg_get_function_identity_arguments(p.oid)) ORDER BY p.proname,pg_get_function_identity_arguments(p.oid)) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public'),'private_functions',(SELECT jsonb_agg(jsonb_build_object('name',p.proname,'args',pg_get_function_identity_arguments(p.oid)) ORDER BY p.proname,pg_get_function_identity_arguments(p.oid)) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='private'),'public_policies',(SELECT count(*) FROM pg_policies WHERE schemaname='public'),'public_triggers',(SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND NOT t.tgisinternal),'public_indexes',(SELECT count(*) FROM pg_indexes WHERE schemaname='public')));"
