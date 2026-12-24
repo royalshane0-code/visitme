@@ -361,6 +361,11 @@ begin
       values (v_appellant_id,_decided_by,'report_appeal_update','report_case',v_report_id,
         jsonb_build_object('message','An appeal you submitted has been decided.','appeal_status',_status));
   end if;
+  if v_reporter_id is not null and v_reporter_id is distinct from v_appellant_id then
+    insert into public.notifications(user_id,actor_id,type,entity_type,entity_id,payload)
+      values (v_reporter_id,_decided_by,'report_case_update','report_case',v_report_id,
+        jsonb_build_object('message','A report you submitted has received an appeal review update.','status',case when _status='accepted' then 'reviewing' else 'resolved' end));
+  end if;
   return query select v_report_id,_status;
 end;
 $function$;
