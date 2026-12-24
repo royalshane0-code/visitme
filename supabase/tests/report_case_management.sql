@@ -2,7 +2,7 @@
 begin;
 set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(54);
+select extensions.plan(59);
 
 select extensions.has_column('public','reports','target_type', 'reports identify the target type');
 select extensions.has_column('public','reports','target_id', 'reports identify the target record');
@@ -105,6 +105,59 @@ select extensions.ok(position('report_appeal_update' in pg_get_functiondef('publ
 select extensions.ok(has_function_privilege('service_role','public.assign_report_case(uuid,uuid,uuid,text)','EXECUTE'), 'the trusted server can assign cases to active moderators');
 select extensions.ok(not has_function_privilege('authenticated','public.list_report_moderators()','EXECUTE'), 'members cannot enumerate moderator assignments');
 select extensions.ok(position('reverse_report_content_enforcement' in pg_get_functiondef('public.decide_report_appeal(uuid,uuid,text,text)'::regprocedure)) > 0, 'accepted appeals reverse content hiding from the original case');
+
+
+-- Exercise actual permission resolution using isolated test identities.
+insert into auth.users(id) values
+ ('10000000-0000-4000-8000-000000000003'),
+ ('10000000-0000-4000-8000-000000000004'),
+ ('10000000-0000-4000-8000-000000000005'),
+ ('10000000-0000-4000-8000-000000000006')
+on conflict(id) do nothing;
+insert into private.report_moderator_assignments(user_id,role,assigned_by) values
+ ('10000000-0000-4000-8000-000000000003','case_reviewer','10000000-0000-4000-8000-000000000006'),
+ ('10000000-0000-4000-8000-000000000004','case_lead','10000000-0000-4000-8000-000000000006'),
+ ('10000000-0000-4000-8000-000000000005','safety_admin','10000000-0000-4000-8000-000000000006');
+insert into private.admin_users(user_id,role,is_active)
+values ('10000000-0000-4000-8000-000000000006','admin',true)
+on conflict(user_id) do nothing;
+select set_config('request.jwt.claim.role','authenticated',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+select extensions.ok(
+  public.has_report_moderator_permission('case_view')
+  and public.has_report_moderator_permission('case_decide')
+  and not public.has_report_moderator_permission('enforce_account')
+  and not public.has_report_moderator_permission('manage_moderators'),
+  'runtime permission checks enforce the case-reviewer boundary'
+);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+select extensions.ok(
+  public.has_report_moderator_permission('case_assign')
+  and public.has_report_moderator_permission('appeal_decide')
+  and public.has_report_moderator_permission('enforce_content')
+  and not public.has_report_moderator_permission('enforce_account'),
+  'runtime permission checks enforce the case-lead boundary'
+);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
+select extensions.ok(
+  public.has_report_moderator_permission('enforce_account')
+  and public.has_report_moderator_permission('manage_moderators'),
+  'runtime permission checks grant safety-administrator capabilities'
+);
+update private.report_moderator_assignments set is_active=false
+where user_id='10000000-0000-4000-8000-000000000003';
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+select extensions.ok(
+  not public.has_report_moderator_permission('case_view'),
+  'revoked moderator assignments immediately lose their permissions'
+);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000006',true);
+select extensions.ok(
+  public.has_report_moderator_permission('case_view')
+  and public.has_report_moderator_permission('enforce_account')
+  and public.has_report_moderator_permission('manage_moderators'),
+  'active administrators retain full safety permissions'
+);
 
 select * from extensions.finish();
 rollback;
