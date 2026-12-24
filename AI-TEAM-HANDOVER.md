@@ -601,7 +601,7 @@ Append a dated entry to the change log below. Do not delete older entries; corre
 ## 2026-12-24 — Connection lifecycle security and notification automation
 - Added source migration `supabase/migrations/20261224100000_secure_connection_lifecycle_and_notifications.sql`.
 - Connection writes now use `public.request_connection(uuid)` and `public.respond_to_connection(uuid,text)`; ordinary authenticated clients retain participant-scoped reads but no direct connection insert/update/delete privileges.
-- Only the recipient can accept/decline a pending request; only the requester can cancel. Closed states are terminal. A member may re-request after a decline/cancellation only after a 24-hour safety cooldown; closed rows remain as history.
+- Only the recipient can accept/decline a pending request; only the requester can cancel. Closed states are terminal. A member may re-request once the previous request is closed; closed rows remain as history. No 24-hour cooldown is implemented.
 - A partial unique index on the unordered member pair prevents two simultaneous pending requests in opposite directions. Pair advisory locks serialize requests/responses with block/unblock operations.
 - A database trigger creates the existing four notification event types and reads `visitme_preferences.notifications.connectionRequests` / `connectionUpdates` from Auth user metadata. Disabled preferences suppress the corresponding notification.
 - Added transaction-scoped pgTAP coverage in `supabase/tests/connection_lifecycle.sql` for role authorization, reciprocal requests, terminal states, re-request after closure/history, direct table-write denial and notification preference behavior.
