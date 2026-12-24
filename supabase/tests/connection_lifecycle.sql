@@ -214,19 +214,12 @@ select extensions.throws_ok(
 -- still be able to decline, even while the requester is suspended.
 reset role;
 insert into private.suspended_accounts (user_id, suspended_until, reason, actor_id)
-values
-  (
-    'c1000000-0000-4000-8000-000000000003',
-    now() + interval '1 day',
-    'pgTAP connection lifecycle test',
-    'a1000000-0000-4000-8000-000000000001'
-  ),
-  (
-    'a1000000-0000-4000-8000-000000000001',
-    now() + interval '1 day',
-    'pgTAP connection lifecycle test',
-    'c1000000-0000-4000-8000-000000000003'
-  );
+values (
+  'c1000000-0000-4000-8000-000000000003',
+  now() + interval '1 day',
+  'pgTAP connection lifecycle test',
+  'a1000000-0000-4000-8000-000000000001'
+);
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000003', true);
 select extensions.is(
