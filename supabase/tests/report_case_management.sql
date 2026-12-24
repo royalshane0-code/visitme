@@ -2,7 +2,7 @@
 begin;
 set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(24);
+select extensions.plan(25);
 
 select extensions.ok(extensions.has_column('public','reports','target_type'), 'reports identify the target type');
 select extensions.ok(extensions.has_column('public','reports','target_id'), 'reports identify the target record');
@@ -34,6 +34,8 @@ select extensions.ok(to_regclass('private.report_case_events_submitted_uidx') is
 
 select extensions.ok(has_function_privilege('authenticated','public.get_my_report_cases()','EXECUTE'), 'members can request their privacy-limited report status');
 select extensions.ok(not has_function_privilege('anon','public.get_my_report_cases()','EXECUTE'), 'anonymous users cannot inspect member report status');
+
+select extensions.ok(position('reopened for independent review' in pg_get_functiondef('public.decide_report_appeal(uuid,uuid,text,text)'::regprocedure)) > 0, 'accepted appeals reopen cases for independent review');
 
 select * from extensions.finish();
 rollback;
