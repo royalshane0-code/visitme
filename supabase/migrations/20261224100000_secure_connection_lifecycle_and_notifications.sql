@@ -143,6 +143,15 @@ begin
     raise exception 'This request cannot be updated because of a member safety setting.' using errcode = '42501';
   end if;
 
+  if _status = 'accepted' and exists (
+    select 1
+    from private.suspended_accounts s
+    where s.user_id in (v_connection.requester_id, v_connection.recipient_id)
+      and s.suspended_until > now()
+  ) then
+    raise exception 'A connection cannot be accepted while either member account is suspended.' using errcode = '42501';
+  end if;
+
   update public.connections
   set status = _status
   where id = _connection_id
