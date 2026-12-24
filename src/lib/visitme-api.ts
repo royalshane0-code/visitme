@@ -340,11 +340,9 @@ export async function createPost(input: Pick<TablesInsert<'posts'>, 'body' | 'ca
       // The request is confirmed absent; the staging object was not attached.
       await client.storage.from('post-media').remove([mediaPath]);
     }
-    if (data?.decision === 'warn') throw new Error(data.message || 'Please review and rephrase your post before publishing.');
     if (lookupError) throw new Error('We could not confirm whether your post was saved. Press Share again with the same text; this attempt is protected against duplicates.');
     throw new Error(data?.message || error?.message || 'Your post could not be confirmed. You can safely retry this same attempt.');
   }
-  if (data?.decision === 'warn') throw new Error(data.message || 'Please review and rephrase your post before publishing.');
   return data.post as Tables<'posts'>;
 }
 
@@ -518,7 +516,6 @@ export async function editPost(input: { postId: string; body: string; visibility
     body: { mode: 'edit', post_id: input.postId, body: input.body, category: input.category, visibility: input.visibility },
   });
   if (error) throw error;
-  if (data?.decision === 'warn') throw new Error(data.message || 'Please review and rephrase your post.');
   if (!data?.post) throw new Error(data?.message || 'Your post could not be updated.');
   return data.post as Tables<'posts'>;
 }
