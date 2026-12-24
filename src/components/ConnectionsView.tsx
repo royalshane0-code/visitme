@@ -6,6 +6,7 @@ import {
   getMyConnectionsWithProfiles, getPublicProfileImage, respondToConnection,
   type VisitMeConnectionWithProfiles,
 } from '@/lib/visitme-api';
+import { requireSupabase } from '@/lib/supabase';
 import './ConnectionsView.css';
 
 type Props = {
@@ -58,6 +59,27 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
     setAvatars({});
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (!userId) return;
+    const client = requireSupabase();
+    const handleConnectionChange = (payload: { eventType: string; new: Record<string, unknown> }) => {
+      if (payload.eventType === 'INSERT') {
+        void refresh(true);
+        return;
+      }
+      const changed = payload.new as { id?: string; status?: string; updated_at?: string };
+      if (!changed.id || !changed.status) return;
+      setConnections((current) => current.map((item) => item.id === changed.id
+        ? { ...item, status: changed.status as VisitMeConnectionWithProfiles['status'], updated_at: changed.updated_at ?? item.updated_at }
+        : item));
+    };
+    const channel = client.channel('visitme-connections-live-' + userId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'connections', filter: 'requester_id=eq.' + userId }, handleConnectionChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'connections', filter: 'recipient_id=eq.' + userId }, handleConnectionChange)
+      .subscribe();
+    return () => { void client.removeChannel(channel); };
+  }, [userId, refresh]);
 
   const filtered = useMemo(() => {
     if (!userId) return [];
