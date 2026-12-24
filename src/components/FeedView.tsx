@@ -195,10 +195,12 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
         void getFeed().then(setPosts).catch((error) => console.warn('VISITME could not refresh live posts:', error));
       }, 180);
     };
-    const channel = client.channel('visitme-feed-moderation-' + feedUserId)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, scheduleCommentRefresh)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts' }, schedulePostRefresh)
-      .subscribe();
+    const channel = client.channel('visitme-feed-moderation-' + feedUserId);
+    for (const postId of postIds) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'comments', filter: 'post_id=eq.' + postId }, scheduleCommentRefresh);
+    }
+    channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts' }, schedulePostRefresh);
+    channel.subscribe();
     return () => {
       if (refreshTimer) window.clearTimeout(refreshTimer);
       void client.removeChannel(channel);
