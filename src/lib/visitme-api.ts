@@ -98,31 +98,12 @@ export type VisitMeConnectionWithProfiles = Tables<'connections'> & {
 };
 
 export async function requestConnection(requesterId: string, recipientId: string) {
-  if (requesterId === recipientId) throw new Error('You cannot send a connection request to yourself.');
-  const client = requireSupabase();
-  const { data: existing, error: lookupError } = await client
-    .from('connections')
-    .select('id, requester_id, recipient_id, status')
-    .or(`and(requester_id.eq.${requesterId},recipient_id.eq.${recipientId}),and(requester_id.eq.${recipientId},recipient_id.eq.${requesterId})`)
-    .limit(1);
-  if (lookupError) throw lookupError;
-  if (existing?.length) {
-    const current = existing[0];
-    if (current.status === 'accepted') throw new Error('You are already connected.');
-    if (current.status === 'pending') {
-      throw new Error(current.requester_id === requesterId
-        ? 'Your connection request is already waiting for a response.'
-        : 'This member has already sent you a request. Review it in Connections.');
-    }
-    throw new Error('A previous request for this member is closed and cannot be duplicated.');
+  if (!requesterId || requesterId === recipientId) {
+    throw new Error('You cannot send a connection request to yourself.');
   }
-
-  const row: TablesInsert<'connections'> = {
-    requester_id: requesterId,
-    recipient_id: recipientId,
-    status: 'pending',
-  };
-  const { data, error } = await client.from('connections').insert(row).select().single();
+  const { data, error } = await requireSupabase().rpc('request_connection', {
+    _recipient_id: recipientId,
+  });
   if (error) throw error;
   return data;
 }
@@ -154,16 +135,11 @@ export async function getMyConnectionsWithProfiles(userId: string): Promise<Visi
 }
 
 export async function respondToConnection(connectionId: string, status: 'accepted' | 'declined' | 'cancelled') {
-  const updates: TablesUpdate<'connections'> = { status };
-  const { data, error } = await requireSupabase()
-    .from('connections')
-    .update(updates)
-    .eq('id', connectionId)
-    .eq('status', 'pending')
-    .select()
-    .maybeSingle();
+  const { data, error } = await requireSupabase().rpc('respond_to_connection', {
+    _connection_id: connectionId,
+    _status: status,
+  });
   if (error) throw error;
-  if (!data) throw new Error('This connection request is no longer pending. Refresh your Connections list.');
   return data;
 }
 
