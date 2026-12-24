@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Ban, BellOff, Search, ShieldAlert, X } from 'lucide-react';
 import { requireSupabase } from '@/lib/supabase';
 import './AccountSafetySettings.css';
+import { ModeratorCaseConsole, ReportHistory } from '@/components/ReportWorkflow';
 
 type ControlType = 'block' | 'mute' | 'restrict';
 type Member = { id: string; display_name: string; username: string | null };
@@ -213,6 +214,8 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
       {members.length > 0 && <div className="account-safety-results"><h3>Search results</h3>{members.map((member) => <article key={member.id}><div><strong>{member.display_name || 'VISITME member'}</strong><small>{member.username ? '@' + member.username : 'Member'}</small></div><div className="account-safety-actions">{(['mute', 'restrict', 'block'] as ControlType[]).map((type) => <button key={type} type="button" disabled={Boolean(busy) || existing.has(member.id + ':' + type)} onClick={() => void apply(member, type)}>{iconFor(type)} {existing.has(member.id + ':' + type) ? labelFor(type) : type[0].toUpperCase() + type.slice(1)}</button>)}</div></article>)}</div>}
       <div className="account-safety-current"><h3>Your active controls</h3>{loading ? <p>Loading safety settings…</p> : active.length ? active.map((entry) => <article key={entry.targetId + ':' + entry.type}><div><strong>{entry.member?.display_name || 'VISITME member'}</strong><small>{entry.member?.username ? '@' + entry.member.username : 'Member'} · {labelFor(entry.type)}</small></div><button type="button" className="account-safety-remove" disabled={Boolean(busy)} onClick={() => void remove(entry)} aria-label={'Remove ' + entry.type + ' for ' + (entry.member?.display_name || 'member')}><X size={16} /> Remove</button></article>) : <p>You have not muted, restricted or blocked anyone.</p>}</div>
       <p className="account-safety-note"><strong>Block:</strong> hides each other's profiles and prevents new connections or messages. <strong>Mute:</strong> hides their posts from your feed. <strong>Restrict:</strong> prevents them from commenting on your posts or messaging you. These controls do not delete anyone's content.</p>
+      <ReportHistory />
+      {isAdmin && <ModeratorCaseConsole />}
       {isAdmin && <section className="account-safety-admin" aria-labelledby="account-safety-admin-title">
         <div><span>ADMINISTRATOR TOOLS</span><h3 id="account-safety-admin-title">Member moderation</h3><p>Search member accounts, suspend harmful accounts or permanently remove accounts when necessary. Every action requires a reason and is audited.</p></div>
         <form className="account-safety-search" onSubmit={(event) => { event.preventDefault(); void searchAdminMembers(); }}>
