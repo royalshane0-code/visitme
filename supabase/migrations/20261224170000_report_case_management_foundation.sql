@@ -413,3 +413,42 @@ begin
   return query select v_report_id,_status;
 end;
 $function$;
+
+
+-- Bound report abuse without blocking legitimate safety reporting. The counter
+-- is private and the atomic slot function allows at most five submissions in
+-- any rolling ten-minute bucket per authenticated member.
+create table private.report_submission_counters (
+  reporter_id uuid not null references auth.users(id) on delete cascade,
+  window_start timestamptz not null,
+  report_count integer not null default 1 check (report_count between 1 and 5),
+  primary key (reporter_id,window_start)
+);
+create index report_submission_counters_window_idx
+  on private.report_submission_counters (window_start);
+alter table private.report_submission_counters enable row level security;
+revoke all privileges on table private.report_submission_counters from public,anon,authenticated;
+grant select,insert,update on table private.report_submission_counters to service_role;
+
+create or replace function public.consume_report_submission_slot(_reporter_id uuid)
+returns boolean
+language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_window timestamptz := to_timestamp(floor(extract(epoch from now())/600)*600);
+  v_count integer;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  insert into private.report_submission_counters(reporter_id,window_start,report_count)
+    values (_reporter_id,v_window,1)
+    on conflict (reporter_id,window_start) do update
+      set report_count=private.report_submission_counters.report_count+1
+      where private.report_submission_counters.report_count < 5
+    returning report_count into v_count;
+  return found;
+end;
+$function$;
+revoke all on function public.consume_report_submission_slot(uuid) from public,anon,authenticated;
+grant execute on function public.consume_report_submission_slot(uuid) to service_role;
