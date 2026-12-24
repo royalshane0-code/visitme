@@ -1,0 +1,31 @@
+-- Run only in the disposable PostgreSQL migration replay harness.
+begin;
+set local search_path = extensions, public;
+create extension if not exists pgtap with schema extensions;
+select extensions.plan(18);
+
+select extensions.ok(extensions.has_column('public','reports','target_type'), 'reports identify the target type');
+select extensions.ok(extensions.has_column('public','reports','target_id'), 'reports identify the target record');
+select extensions.ok(extensions.has_column('public','reports','assigned_moderator_id'), 'cases can be assigned to a moderator');
+select extensions.ok(extensions.has_column('public','reports','resolution_code'), 'cases retain a structured resolution');
+select extensions.ok(extensions.has_column('public','reports','request_id'), 'report submissions support idempotency');
+
+select extensions.ok(has_table_privilege('authenticated','public.reports','SELECT'), 'members can read their own report status subject to RLS');
+select extensions.ok(not has_table_privilege('authenticated','public.reports','INSERT'), 'members cannot bypass the reporting endpoint');
+select extensions.ok(not has_table_privilege('authenticated','public.reports','UPDATE'), 'members cannot change report workflow state');
+select extensions.ok(not has_table_privilege('anon','public.reports','SELECT') and not has_table_privilege('anon','public.reports','INSERT'), 'anonymous users cannot access report records');
+
+select extensions.ok((select c.relrowsecurity from pg_class c where c.oid='private.report_case_events'::regclass), 'case event history has row-level security enabled');
+select extensions.ok((select c.relrowsecurity from pg_class c where c.oid='private.report_evidence'::regclass), 'moderator evidence has row-level security enabled');
+select extensions.ok((select c.relrowsecurity from pg_class c where c.oid='private.report_appeals'::regclass), 'appeal records have row-level security enabled');
+
+select extensions.ok(not has_table_privilege('authenticated','private.report_case_events','SELECT'), 'members cannot read moderator case events directly');
+select extensions.ok(not has_table_privilege('authenticated','private.report_evidence','SELECT'), 'members cannot read moderator evidence directly');
+select extensions.ok(not has_table_privilege('authenticated','private.report_appeals','SELECT'), 'members cannot read private appeal records directly');
+
+select extensions.ok(has_table_privilege('service_role','private.report_case_events','INSERT') and has_table_privilege('service_role','private.report_evidence','INSERT'), 'only the trusted server workflow can record case events and evidence');
+select extensions.ok(to_regclass('public.reports_reporter_request_id_uidx') is not null, 'report request IDs have a uniqueness guard');
+select extensions.ok(to_regclass('private.report_appeals_one_pending_per_case_uidx') is not null, 'a case cannot have multiple pending appeals');
+
+select * from extensions.finish();
+rollback;
