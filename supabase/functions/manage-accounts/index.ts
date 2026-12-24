@@ -171,6 +171,16 @@ Deno.serve(async (req: Request) => {
     const { data: targetIsAdmin, error: targetRoleError } = await admin.rpc("is_visitme_admin_target", { _target_user_id: targetUserId });
     if (targetRoleError) return respond(origin, { error: "The target account role could not be verified. No action was taken." }, 503);
     if (targetIsAdmin === true) return respond(origin, { error: "Administrator accounts are protected from suspension or deletion through this tool." }, 403);
+    if (action === "suspend" && targetUserId === actor.id) {
+      return respond(origin, { error: "You cannot suspend your own account through moderator enforcement." }, 400);
+    }
+    if (action === "suspend" && isAdmin !== true) {
+      const { data: moderatorRows, error: moderatorRowsError } = await admin.rpc("list_report_moderators");
+      if (moderatorRowsError) return respond(origin, { error: "Moderator protection could not be checked. No suspension was applied." }, 503);
+      const targetIsModerator = (moderatorRows ?? []).some((row: { user_id: string; is_active: boolean }) =>
+        row.user_id === targetUserId && row.is_active === true);
+      if (targetIsModerator) return respond(origin, { error: "A moderator account cannot be suspended by another moderator. An administrator must review this action." }, 403);
+    }
 
     if (action === "suspend") {
       const duration = payload?.duration === "24h" || payload?.duration === "168h" || payload?.duration === "720h" || payload?.duration === "876000h"
