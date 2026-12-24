@@ -121,17 +121,20 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
   }), [connections, userId]);
 
   const respond = async (connection: VisitMeConnectionWithProfiles, status: 'accepted' | 'declined' | 'cancelled') => {
-    if (busyId) return;
+    if (busyId || !userId) return;
+    const version = requestVersion.current;
     setBusyId(connection.id);
     setError('');
     try {
       await respondToConnection(connection.id, status);
+      if (version !== requestVersion.current) return;
       setConnections((current) => current.map((item) => item.id === connection.id ? { ...item, status } : item));
       onShowToast(status === 'accepted' ? 'Connection accepted.' : status === 'cancelled' ? 'Request cancelled.' : 'Request declined.');
     } catch (cause) {
+      if (version !== requestVersion.current) return;
       setError(cause instanceof Error ? cause.message : 'That connection could not be updated.');
     } finally {
-      setBusyId(null);
+      if (version === requestVersion.current) setBusyId(null);
     }
   };
 
