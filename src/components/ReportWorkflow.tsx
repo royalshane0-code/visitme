@@ -4,7 +4,7 @@ import "./ReportWorkflow.css";
 
 type MemberCase = {
   id: string; target_type: string; category: string; status: string;
-  created_at: string; closed_at: string | null; can_appeal: boolean;
+  created_at: string; closed_at: string | null; can_appeal: boolean; appeal_status: string | null;
 };
 type CaseRecord = {
   id: string; reporter_id: string | null; reported_user_id: string | null;
@@ -66,7 +66,7 @@ export function ReportHistory() {
       {notice && <p className="visitme-workflow-notice" role="status">{notice}</p>}
       {cases.length ? <div className="visitme-report-history-list">{cases.map((item) => (
         <article key={item.id}>
-          <div><strong>{statusLabel(item.target_type)} · {item.category.replace(/_/g, " ")}</strong><small>{statusLabel(item.status)} · {new Date(item.created_at).toLocaleString()}</small></div>
+          <div><strong>{statusLabel(item.target_type)} · {item.category.replace(/_/g, " ")}</strong><small>{statusLabel(item.status)}{item.appeal_status ? " · appeal " + statusLabel(item.appeal_status) : ""} · {new Date(item.created_at).toLocaleString()}</small></div>
           {item.can_appeal && <button type="button" disabled={busy} onClick={() => { setAppealFor(item.id); setGrounds(""); }}>Appeal decision</button>}
           {appealFor === item.id && <form onSubmit={(event) => void submitAppeal(event)}>
             <label htmlFor={"appeal-" + item.id}>Why should this decision be reviewed? (at least 20 characters)</label>
