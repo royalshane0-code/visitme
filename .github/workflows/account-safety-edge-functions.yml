@@ -3,6 +3,7 @@ name: VISITME Account Safety Edge Function verification
 on:
   pull_request:
     branches:
+      - main
       - work/initial-source-import
   workflow_dispatch:
 
@@ -33,3 +34,5 @@ jobs:
         run: deno check supabase/functions/moderate-comment/index.ts
       - name: Type-check privileged post publishing
         run: deno check supabase/functions/create-post/index.ts
+      - name: Type-check reporting and moderator case management
+        run: deno check supabase/functions/report-case-management/index.ts
