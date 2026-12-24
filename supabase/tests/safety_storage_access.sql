@@ -35,11 +35,11 @@ select extensions.ok(
   'anonymous users cannot read or submit reports'
 );
 select extensions.ok(
-  has_table_privilege('authenticated', 'public.reports', 'SELECT')
+  not has_table_privilege('authenticated', 'public.reports', 'SELECT')
   and not has_table_privilege('authenticated', 'public.reports', 'INSERT')
   and not has_table_privilege('authenticated', 'public.reports', 'UPDATE')
   and not has_table_privilege('authenticated', 'public.reports', 'DELETE'),
-  'members can read their own reports but must submit through the secure endpoint'
+  'members use the privacy-limited status RPC and secure endpoint instead of direct report table access'
 );
 select extensions.ok(
   exists (
