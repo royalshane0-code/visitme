@@ -1,7 +1,7 @@
 -- Secure connection lifecycle and database-generated notifications.
 -- Re-request policy: one pending request per unordered member pair; a new request
--- is allowed after a prior request is declined or cancelled. Closed rows remain
--- as history. The partial unique index is the final concurrency guard.
+-- is allowed after a 24-hour safety cooldown following a decline/cancellation.
+-- Closed rows remain as history. A partial unique index is the concurrency guard.
 
 alter table public.connections
   drop constraint if exists connections_requester_id_recipient_id_key;
