@@ -26,6 +26,7 @@ export function ReportDialog({ targetType, targetId, targetLabel, onClose, onSub
   onSubmitted: () => void;
 }) {
   const [category, setCategory] = useState<string>("harassment");
+  const [requestId] = useState(() => crypto.randomUUID());
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -43,7 +44,7 @@ export function ReportDialog({ targetType, targetId, targetLabel, onClose, onSub
           target_id: targetId,
           category,
           details: details.trim(),
-          request_id: crypto.randomUUID(),
+          request_id: requestId,
         },
       });
       if (invokeError) throw invokeError;
