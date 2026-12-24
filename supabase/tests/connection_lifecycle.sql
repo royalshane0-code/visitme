@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(14);
+select extensions.plan(15);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at, raw_user_meta_data
@@ -98,6 +98,7 @@ select extensions.is(
 );
 
 select (public.request_connection('c1000000-0000-4000-8000-000000000003')).status;
+select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000003', true);
 select extensions.is(
   (select count(*) from public.notifications
    where user_id='c1000000-0000-4000-8000-000000000003'
@@ -157,6 +158,7 @@ select extensions.is(
   'cancelled',
   'requester can cancel a pending request'
 );
+select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000003', true);
 select extensions.is(
   (select count(*) from public.notifications
    where user_id='c1000000-0000-4000-8000-000000000003'
