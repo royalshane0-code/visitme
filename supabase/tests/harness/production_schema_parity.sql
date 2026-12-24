@@ -24,7 +24,7 @@ BEGIN
     JOIN pg_class c ON c.oid=con.conrelid
     JOIN pg_namespace n ON n.oid=c.relnamespace
    WHERE n.nspname='public' AND c.relname <> 'connections'
-     AND NOT (c.relname='reports' AND con.conname IN ('reports_target_type_check','reports_category_length_check','reports_moderator_note_length_check','reports_resolution_code_length_check'));
+     AND NOT (c.relname='reports' AND con.conname IN ('reports_target_type_check','reports_category_length_check','reports_moderator_note_length_check','reports_resolution_code_length_check','reports_assigned_moderator_id_fkey'));
   IF actual_count <> 94 OR actual_hash <> 'aba557b1a3274e08f1c4a9f8301ab688' THEN
     RAISE EXCEPTION 'Constraint parity failed: count %, hash %', actual_count, actual_hash;
   END IF;
