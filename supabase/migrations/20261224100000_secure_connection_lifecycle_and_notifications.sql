@@ -16,6 +16,37 @@ create unique index if not exists connections_one_pending_per_member_pair
 drop policy if exists connections_request_self on public.connections;
 drop policy if exists connections_update_participants on public.connections;
 
+-- Suspended or blocked participants must still be able to read their own
+-- pending row so the recipient can decline and the requester can cancel it.
+-- The RPCs below remain the only write path; direct table writes are revoked.
+drop policy if exists active_account_required on public.connections;
+create policy active_account_required
+on public.connections as restrictive for select to authenticated
+using (private.is_account_active() or status = 'pending');
+
+drop policy if exists connections_no_blocked_participants on public.connections;
+create policy connections_no_blocked_participants
+on public.connections as restrictive for all to authenticated
+using (
+  status = 'pending'
+  or not exists (
+    select 1 from public.user_blocks b
+    where (b.blocker_id = (select auth.uid())
+           and b.blocked_id in (connections.requester_id, connections.recipient_id))
+       or (b.blocked_id = (select auth.uid())
+           and b.blocker_id in (connections.requester_id, connections.recipient_id))
+  )
+)
+with check (
+  not exists (
+    select 1 from public.user_blocks b
+    where (b.blocker_id = (select auth.uid())
+           and b.blocked_id in (connections.requester_id, connections.recipient_id))
+       or (b.blocked_id = (select auth.uid())
+           and b.blocker_id in (connections.requester_id, connections.recipient_id))
+  )
+);
+
 revoke all on table public.connections from anon, authenticated;
 grant select on table public.connections to authenticated;
 
