@@ -50,7 +50,7 @@ select extensions.throws_ok(
 
 select set_config('request.jwt.claim.sub', 'b1000000-0000-4000-8000-000000000002', true);
 select extensions.throws_ok(
-  $$select public.request_connection('a1000000-0000-4000-8000-000000000001')$,
+  $$select public.request_connection('a1000000-0000-4000-8000-000000000001')$$,
   'P0001',
   'A connection request is already waiting for a response. Review your Connections.',
   'reciprocal pending request is rejected'
