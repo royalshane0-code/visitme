@@ -42,7 +42,7 @@ jobs:
             exit 1
           fi
           if [ "${migrations[-1]}" != "20261224150000_harden_storage_visibility_and_safety_grants.sql" ]; then
-            echo "Connection lifecycle migration is not the final migration."
+            echo "Safety hardening migration is not the final migration."
             exit 1
           fi
           printf 'Replaying %s ordered migrations.\n' "${#migrations[@]}"
