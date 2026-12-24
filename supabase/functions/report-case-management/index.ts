@@ -171,6 +171,10 @@ Deno.serve(async (req: Request) => {
       if (eventResult.error && eventResult.error.code !== "23505") {
         return respond(origin, { error: "The report was saved, but its audit record needs administrator attention." }, 503);
       }
+      const notificationResult = await admin.rpc("notify_report_case_created", { _report_id: savedReport.id });
+      if (notificationResult.error) {
+        return respond(origin, { error: "Your report was saved, but moderator notification could not be confirmed. Please retry safely." }, 503);
+      }
       return respond(origin, { success: true, report: savedReport });
     }
 
