@@ -27,6 +27,8 @@ function displayName(profile: NonNullable<ReturnType<typeof otherProfile>>) {
 
 export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToast }: Props) {
   const requestVersion = useRef(0);
+  const activeUserId = useRef(userId);
+  activeUserId.current = userId;
   const [connections, setConnections] = useState<VisitMeConnectionWithProfiles[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
   const [tab, setTab] = useState<ConnectionTab>('connections');
@@ -37,6 +39,7 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
   const [error, setError] = useState('');
 
   const refresh = useCallback(async (quiet = false) => {
+    if (activeUserId.current !== userId) return;
     const version = ++requestVersion.current;
     if (!userId) {
       setConnections([]);
@@ -80,6 +83,7 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
     if (!userId) return;
     const client = requireSupabase();
     const handleConnectionChange = (payload: { eventType: string; new: Record<string, unknown> }) => {
+      if (activeUserId.current !== userId) return;
       if (payload.eventType === 'INSERT') {
         void refresh(true);
         return;
