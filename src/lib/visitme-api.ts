@@ -91,30 +91,66 @@ export async function discoverPublicProfiles(limit = 30, forceRefresh = false) {
   }, 20_000);
 }
 
+export type ConnectionProfileSummary = Pick<Tables<'profiles'>, 'id' | 'display_name' | 'username' | 'avatar_path' | 'city' | 'country_code'>;
+export type VisitMeConnectionWithProfiles = Tables<'connections'> & {
+  requester: ConnectionProfileSummary | null;
+  recipient: ConnectionProfileSummary | null;
+};
+
 export async function requestConnection(requesterId: string, recipientId: string) {
   if (requesterId === recipientId) throw new Error('You cannot send a connection request to yourself.');
+  const client = requireSupabase();
+  const { data: existing, error: lookupError } = await client
+    .from('connections')
+    .select('id, requester_id, recipient_id, status')
+    .or(`and(requester_id.eq.${requesterId},recipient_id.eq.${recipientId}),and(requester_id.eq.${recipientId},recipient_id.eq.${requesterId})`)
+    .limit(1);
+  if (lookupError) throw lookupError;
+  if (existing?.length) {
+    const current = existing[0];
+    if (current.status === 'accepted') throw new Error('You are already connected.');
+    if (current.status === 'pending') {
+      throw new Error(current.requester_id === requesterId
+        ? 'Your connection request is already waiting for a response.'
+        : 'This member has already sent you a request. Review it in Connections.');
+    }
+    throw new Error('A previous request for this member is closed and cannot be duplicated.');
+  }
+
   const row: TablesInsert<'connections'> = {
     requester_id: requesterId,
     recipient_id: recipientId,
     status: 'pending',
   };
-  const { data, error } = await requireSupabase()
-    .from('connections')
-    .insert(row)
-    .select()
-    .single();
+  const { data, error } = await client.from('connections').insert(row).select().single();
   if (error) throw error;
   return data;
 }
 
-export async function getMyConnections(userId: string) {
+export type VisitMeConnectionSummary = Pick<Tables<'connections'>, 'id' | 'requester_id' | 'recipient_id' | 'status' | 'created_at' | 'updated_at'>;
+
+export async function getMyConnections(userId: string): Promise<VisitMeConnectionSummary[]> {
   const { data, error } = await requireSupabase()
     .from('connections')
-    .select('*')
+    .select('id, requester_id, recipient_id, status, created_at, updated_at')
     .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .limit(100);
   if (error) throw error;
-  return data;
+  return data ?? [];
+}
+
+export async function getMyConnectionsWithProfiles(userId: string): Promise<VisitMeConnectionWithProfiles[]> {
+  const { data, error } = await requireSupabase()
+    .from('connections')
+    .select(`id, requester_id, recipient_id, status, created_at, updated_at,
+      requester:profiles!connections_requester_id_fkey(id, display_name, username, avatar_path, city, country_code),
+      recipient:profiles!connections_recipient_id_fkey(id, display_name, username, avatar_path, city, country_code)`)
+    .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return (data ?? []) as unknown as VisitMeConnectionWithProfiles[];
 }
 
 export async function respondToConnection(connectionId: string, status: 'accepted' | 'declined' | 'cancelled') {

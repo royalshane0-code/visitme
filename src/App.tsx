@@ -8,7 +8,8 @@ import { FeedView } from '@/components/FeedView';
 import { ProfileView } from '@/components/ProfileView';
 import '@/components/PeopleDirectory.css';
 import { useAuth } from '@/lib/AuthContext';
-import { discoverPublicProfiles, getDiscoveryItems, getMyProfile, getPublicProfileImage, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
+import { discoverPublicProfiles, getDiscoveryItems, getMyConnections, getMyProfile, getPublicProfileImage, requestConnection, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
+import { ConnectionsView } from '@/components/ConnectionsView';
 import {
   ArrowRight,
   Check,
@@ -74,11 +75,9 @@ function App() {
       case 'profile':
         return <ProfileView key={user?.id ?? 'guest'} userId={user?.id ?? null} email={user?.email ?? null} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'people':
-        return <PeopleView key={user?.id ?? 'guest'} userId={user?.id ?? null} searchTerm={searchTerm} onOpenProfile={() => openView('profile')} />;
+        return <PeopleView key={user?.id ?? 'guest'} userId={user?.id ?? null} searchTerm={searchTerm} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} />;
       case 'connections':
-        return (
-          <ConnectionsView />
-        );
+        return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       default:
         return <HomeView user={user} onOpenView={openView} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
     }
@@ -246,7 +245,7 @@ type PeopleViewCacheEntry = {
 };
 const peopleViewCache = new Map<string, PeopleViewCacheEntry>();
 
-function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | null; searchTerm: string; onOpenProfile: () => void }) {
+function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRequireAuth }: { userId: string | null; searchTerm: string; onOpenProfile: () => void; onOpenConnections: () => void; onRequireAuth: () => void }) {
   const cacheKey = userId ?? 'guest';
   const cached = peopleViewCache.get(cacheKey);
   const [members, setMembers] = useState<DiscoveryProfile[]>(() => cached?.members ?? []);
@@ -256,6 +255,9 @@ function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | nu
   const [loading, setLoading] = useState(() => !cached);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [connections, setConnections] = useState<Awaited<ReturnType<typeof getMyConnections>>>([]);
+  const [connectionsLoaded, setConnectionsLoaded] = useState(!userId);
+  const [connectingTo, setConnectingTo] = useState<string | null>(null);
 
   const refresh = useCallback(async (quiet = false, force = false) => {
     const key = userId ?? 'guest';
@@ -325,6 +327,48 @@ function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | nu
   }, [userId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    let active = true;
+    if (!userId) { setConnections([]); setConnectionsLoaded(true); return; }
+    setConnectionsLoaded(false);
+    void getMyConnections(userId).then((rows) => {
+      if (active) setConnections(rows);
+    }).catch((cause: unknown) => {
+      if (active) setError(cause instanceof Error ? cause.message : 'Connection status could not be loaded.');
+    }).finally(() => {
+      if (active) setConnectionsLoaded(true);
+    });
+    return () => { active = false; };
+  }, [userId]);
+
+  const connectionByMember = useMemo(() => {
+    const result = new Map<string, { status: string; direction: 'incoming' | 'outgoing' }>();
+    if (!userId) return result;
+    for (const connection of connections) {
+      const otherId = connection.requester_id === userId ? connection.recipient_id : connection.requester_id;
+      result.set(otherId, {
+        status: connection.status,
+        direction: connection.recipient_id === userId ? 'incoming' : 'outgoing',
+      });
+    }
+    return result;
+  }, [connections, userId]);
+
+  const connectToMember = async (memberId: string) => {
+    if (!userId) { onRequireAuth(); return; }
+    if (connectingTo || !connectionsLoaded) return;
+    setConnectingTo(memberId);
+    setError('');
+    try {
+      await requestConnection(userId, memberId);
+      const updated = await getMyConnections(userId);
+      setConnections(updated);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The connection request could not be sent.');
+    } finally {
+      setConnectingTo(null);
+    }
+  };
 
   const term = searchTerm.trim().toLowerCase();
   const visibleMembers = useMemo(() => members.filter((member) => !term || [
@@ -360,6 +404,18 @@ function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | nu
                       {member.username && <span className="people-member-username">@{member.username}</span>}
                       {member.bio && <p>{member.bio}</p>}
                       {(member.city || member.country_code) && <small><MapPin size={13} /> {[member.city, member.country_code].filter(Boolean).join(', ')}</small>}
+                      {userId && member.id !== userId && (() => {
+                        const relation = connectionByMember.get(member.id);
+                        const label = relation?.status === 'accepted' ? 'Connected'
+                          : relation?.status === 'pending' && relation.direction === 'incoming' ? 'Review request'
+                          : relation?.status === 'pending' ? 'Requested'
+                          : relation ? 'Request closed' : 'Connect';
+                        return <button className="button button-outline button-small people-connect-action" type="button"
+                          disabled={!connectionsLoaded || Boolean(connectingTo) || label === 'Connected' || label === 'Requested' || label === 'Request closed'}
+                          onClick={() => relation?.status === 'pending' && relation.direction === 'incoming' ? onOpenConnections() : void connectToMember(member.id)}>
+                          {connectingTo === member.id ? 'Sending…' : label}
+                        </button>;
+                      })()}
                     </div>
                   </article>
                 ))}
@@ -395,14 +451,6 @@ function PeopleView({ userId, searchTerm, onOpenProfile }: { userId: string | nu
       )}
     </div>
   );
-}
-
-function ConnectionsView() {
-  return <div className="view-stack"><PageHeader title="Connections" /><EmptyState icon={<Heart size={25} />} title="No connections yet" description="Your connections will appear here." /></div>;
-}
-
-function EmptyState({ icon, title, description, actionLabel, onAction }: { icon: React.ReactNode; title: string; description: string; actionLabel?: string; onAction?: () => void }) {
-  return <div className="empty-state"><div className="empty-icon">{icon}</div><h2>{title}</h2><p>{description}</p>{actionLabel && onAction && <button className="button button-outline" type="button" onClick={onAction}>{actionLabel} <ArrowRight size={16} /></button>}</div>;
 }
 
 export default App;
