@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(15);
+select extensions.plan(16);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at, raw_user_meta_data
@@ -124,10 +124,24 @@ select extensions.is(
   1::bigint,
   'requester receives decline notification'
 );
+select extensions.throws_ok(
+  $select public.request_connection('c1000000-0000-4000-8000-000000000003')$,
+  'P0001',
+  'For member safety, you can send another request to this member 24 hours after the previous request was closed.',
+  're-request is rate-limited for 24 hours after decline'
+);
+reset role;
+update public.connections
+set updated_at = now() - interval '25 hours'
+where requester_id='a1000000-0000-4000-8000-000000000001'
+  and recipient_id='c1000000-0000-4000-8000-000000000003'
+  and status='declined';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 select extensions.is(
   (public.request_connection('c1000000-0000-4000-8000-000000000003')).status,
   'pending',
-  'request can be sent again after decline'
+  'request can be sent again after the safety cooldown'
 );
 select extensions.is(
   (select count(*) from public.connections
