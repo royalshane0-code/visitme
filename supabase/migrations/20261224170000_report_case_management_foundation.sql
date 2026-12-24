@@ -356,13 +356,14 @@ grant execute on function public.transition_report_case(uuid,uuid,text,text,text
 -- This function deliberately omits reporter identity, report details, evidence,
 -- moderator notes and the other participant's identity.
 create or replace function public.get_my_report_cases()
-returns table(id uuid,target_type text,category text,status text,created_at timestamptz,closed_at timestamptz,can_appeal boolean)
+returns table(id uuid,target_type text,category text,status text,created_at timestamptz,closed_at timestamptz,can_appeal boolean,appeal_status text)
 language sql stable security definer set search_path = ''
 as $function$
   select r.id,r.target_type,r.category,r.status,r.created_at,r.closed_at,
     (r.status in ('resolved','dismissed') and not exists (
       select 1 from private.report_appeals a where a.report_id=r.id and a.status='pending'
-    )) as can_appeal
+    )) as can_appeal,
+    (select a.status from private.report_appeals a where a.report_id=r.id order by a.created_at desc limit 1) as appeal_status
   from public.reports r
   where (r.reporter_id=(select auth.uid()) or r.reported_user_id=(select auth.uid()))
     and (select auth.uid()) is not null
