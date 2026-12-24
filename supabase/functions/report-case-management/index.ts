@@ -263,6 +263,93 @@ Deno.serve(async (req: Request) => {
       return respond(origin, { success: true, appeal: result });
     }
 
+    if (action === "assign-case") {
+      await requirePermission("case_assign");
+      const reportId = payload?.report_id;
+      const moderatorId = payload?.moderator_id;
+      const note = cleanText(payload?.note, 1000);
+      if (!isUuid(reportId) || !isUuid(moderatorId) || note.length < 8) {
+        return respond(origin, { error: "Choose a case, an active moderator and an assignment reason." }, 400);
+      }
+      const { data, error } = await admin.rpc("assign_report_case", {
+        _report_id: reportId, _moderator_id: moderatorId, _actor_id: actor.id, _note: note,
+      });
+      if (error || data !== true) return respond(origin, { error: "The case could not be assigned. Confirm that the moderator is active." }, 409);
+      return respond(origin, { success: true });
+    }
+
+    if (action === "list-moderators") {
+      await requirePermission("manage_moderators");
+      const { data, error } = await admin.rpc("list_report_moderators");
+      if (error) return respond(origin, { error: "Moderator assignments could not be loaded." }, 503);
+      return respond(origin, { moderators: data ?? [] });
+    }
+
+    if (action === "set-moderator-role") {
+      await requirePermission("manage_moderators");
+      const targetUserId = payload?.target_user_id;
+      const role = cleanText(payload?.role, 40);
+      const active = payload?.active === true;
+      const reason = cleanText(payload?.reason, 1000);
+      if (!isUuid(targetUserId) || (active && !["case_reviewer", "case_lead", "safety_admin"].includes(role)) || reason.length < 8) {
+        return respond(origin, { error: "Choose a valid member, moderator role and reason." }, 400);
+      }
+      if (targetUserId === actor.id) return respond(origin, { error: "You cannot change your own moderator assignment." }, 400);
+      const { data, error } = await admin.rpc("set_report_moderator_role", {
+        _target_user_id: targetUserId, _role: active ? role : null,
+        _active: active, _actor_id: actor.id, _reason: reason,
+      });
+      if (error || data !== true) return respond(origin, { error: "The moderator role could not be updated." }, 409);
+      return respond(origin, { success: true });
+    }
+
+    if (action === "apply-enforcement") {
+      const reportId = payload?.report_id;
+      const enforcement = cleanText(payload?.enforcement, 40);
+      const reason = cleanText(payload?.reason, 1000);
+      if (!isUuid(reportId) || reason.length < 8) {
+        return respond(origin, { error: "Choose a valid case and record an enforcement reason." }, 400);
+      }
+      const { data: report, error: reportError } = await admin.from("reports")
+        .select("id,status,resolution_code,target_type,reported_user_id")
+        .eq("id", reportId).maybeSingle();
+      if (reportError || !report || report.status !== "resolved" || report.resolution_code !== "policy_violation") {
+        return respond(origin, { error: "Enforcement is available only after a confirmed policy-violation decision." }, 409);
+      }
+      if (enforcement === "hide_content") {
+        await requirePermission("enforce_content");
+        if (!["post", "comment"].includes(report.target_type)) {
+          return respond(origin, { error: "This target type cannot currently be hidden through case enforcement." }, 400);
+        }
+        const { data, error } = await admin.rpc("apply_report_content_enforcement", {
+          _report_id: reportId, _actor_id: actor.id, _note: reason,
+        });
+        if (error || data !== true) return respond(origin, { error: "The reported content could not be hidden. No deletion was performed." }, 409);
+        return respond(origin, { success: true, enforcement: "content_hidden" });
+      }
+      if (enforcement === "suspend_account") {
+        await requirePermission("enforce_account");
+        if (!report.reported_user_id) return respond(origin, { error: "This case has no active reported account to suspend." }, 409);
+        const duration = ["24h", "168h", "720h", "876000h"].includes(payload?.duration) ? payload.duration : "168h";
+        const response = await fetch(`${supabaseUrl}/functions/v1/manage-accounts`, {
+          method: "POST",
+          headers: { Authorization: authorization, apikey: anonKey, "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "suspend", target_user_id: report.reported_user_id, reason, duration }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result?.success !== true) {
+          return respond(origin, { error: result?.error || "The account suspension could not be completed." }, response.status || 503);
+        }
+        const eventResult = await admin.rpc("record_report_case_event", {
+          _report_id: reportId, _actor_id: actor.id, _event_type: "enforcement_applied",
+          _details: { action: "account_suspended", duration },
+        });
+        if (eventResult.error) return respond(origin, { error: "The account was suspended, but the case enforcement audit needs administrator attention." }, 503);
+        return respond(origin, { success: true, enforcement: "account_suspended" });
+      }
+      return respond(origin, { error: "Choose a supported enforcement action." }, 400);
+    }
+
     return respond(origin, { error: "Choose a supported reporting action." }, 400);
   } catch (error) {
     const status = typeof error === "object" && error !== null && "status" in error
