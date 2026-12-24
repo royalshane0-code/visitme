@@ -395,3 +395,79 @@ end;
 $function$;
 revoke all on function public.list_report_moderators() from public,anon,authenticated;
 grant execute on function public.list_report_moderators() to service_role;
+
+
+-- Notify active case reviewers about new reports without exposing the reporter,
+-- target identity, report details or evidence in the notification payload.
+create unique index notifications_report_case_new_uidx
+  on public.notifications(user_id,entity_id)
+  where type='report_case_new' and entity_type='report_case' and entity_id is not null;
+
+create or replace function public.notify_report_case_created(_report_id uuid)
+returns boolean
+language plpgsql security definer set search_path = ''
+as $function$
+begin
+  if coalesce(current_setting('request.jwt.claim.role',true),'') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  if not exists(select 1 from public.reports r where r.id=_report_id) then
+    raise exception 'Case not found';
+  end if;
+  insert into public.notifications(user_id,actor_id,type,entity_type,entity_id,payload)
+    select recipients.user_id,null,'report_case_new','report_case',_report_id,
+      jsonb_build_object('message','A new VISITME safety report is ready for review.')
+    from (
+      select a.user_id
+        from private.admin_users a where a.role='admin' and a.is_active=true
+      union
+      select m.user_id
+        from private.report_moderator_assignments m
+        join private.report_moderator_role_permissions p on p.role=m.role
+        where m.is_active=true and p.permission='case_view'
+    ) recipients
+    on conflict (user_id,entity_id)
+      where type='report_case_new' and entity_type='report_case' and entity_id is not null
+      do nothing;
+  return true;
+end;
+$function$;
+revoke all on function public.notify_report_case_created(uuid) from public,anon,authenticated;
+grant execute on function public.notify_report_case_created(uuid) to service_role;
+
+create or replace function public.submit_report_appeal(_report_id uuid,_appellant_id uuid,_grounds text)
+returns table(id uuid,status text,created_at timestamptz)
+language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_appeal private.report_appeals%rowtype;
+  v_report public.reports%rowtype;
+begin
+  if coalesce(current_setting('request.jwt.claim.role',true),'') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  if char_length(btrim(coalesce(_grounds,''))) < 20 or char_length(_grounds)>4000 then
+    raise exception 'Valid appeal grounds are required';
+  end if;
+  select * into v_report from public.reports r where r.id=_report_id for update;
+  if not found or v_report.status not in ('resolved','dismissed')
+     or _appellant_id not in (v_report.reporter_id,v_report.reported_user_id) then
+    raise exception 'The appellant is not eligible to appeal this case';
+  end if;
+  insert into private.report_appeals(report_id,appellant_id,grounds)
+    values (_report_id,_appellant_id,btrim(_grounds)) returning * into v_appeal;
+  insert into private.report_case_events(report_id,actor_id,event_type,details)
+    values (_report_id,_appellant_id,'appeal_submitted',jsonb_build_object('appeal_id',v_appeal.id));
+  insert into public.notifications(user_id,actor_id,type,entity_type,entity_id,payload)
+    select recipients.user_id,null,'report_appeal_new','report_case',_report_id,
+      jsonb_build_object('message','A VISITME safety case has received an appeal.','appeal_id',v_appeal.id)
+    from (
+      select a.user_id from private.admin_users a where a.role='admin' and a.is_active=true
+      union
+      select m.user_id from private.report_moderator_assignments m
+        join private.report_moderator_role_permissions p on p.role=m.role
+        where m.is_active=true and p.permission='appeal_decide'
+    ) recipients;
+  return query select v_appeal.id,v_appeal.status,v_appeal.created_at;
+end;
+$function$;
