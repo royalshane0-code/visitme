@@ -2,7 +2,7 @@
 begin;
 set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(22);
+select extensions.plan(24);
 
 select extensions.ok(extensions.has_column('public','reports','target_type'), 'reports identify the target type');
 select extensions.ok(extensions.has_column('public','reports','target_id'), 'reports identify the target record');
@@ -31,6 +31,9 @@ select extensions.ok(not has_function_privilege('authenticated','public.transiti
 select extensions.ok(has_function_privilege('service_role','public.transition_report_case(uuid,uuid,text,text,text)','EXECUTE'), 'the trusted server can invoke atomic case transitions');
 select extensions.ok(to_regclass('private.report_evidence_source_uidx') is not null, 'evidence snapshots are deduplicated per reported source');
 select extensions.ok(to_regclass('private.report_case_events_submitted_uidx') is not null, 'a report has only one submission event');
+
+select extensions.ok(has_function_privilege('authenticated','public.get_my_report_cases()','EXECUTE'), 'members can request their privacy-limited report status');
+select extensions.ok(not has_function_privilege('anon','public.get_my_report_cases()','EXECUTE'), 'anonymous users cannot inspect member report status');
 
 select * from extensions.finish();
 rollback;
