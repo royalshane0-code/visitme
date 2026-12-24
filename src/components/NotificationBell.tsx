@@ -12,7 +12,7 @@ import './NotificationBell.css';
 
 type Props = {
   userId: string | null;
-  onOpenConnections: () => void;
+  onOpenConnections: (tab: 'connections' | 'received' | 'sent') => void;
 };
 
 function notificationMessage(item: VisitMeNotification) {
@@ -197,7 +197,7 @@ export function NotificationBell({ userId, onOpenConnections }: Props) {
                       const marked = await markRead(item);
                       if (marked && activeUserId.current === userId && item.type.startsWith('connection_')) {
                         setOpen(false);
-                        onOpenConnections();
+                        onOpenConnections(item.type === 'connection_request' ? 'received' : 'connections');
                       }
                     })();
                   }}
