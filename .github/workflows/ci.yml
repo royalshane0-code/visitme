@@ -178,7 +178,7 @@ jobs:
 
       - name: Apply lifecycle migration to isolated database
         run: |
-          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_test -f supabase/migrations/20261224150000_harden_storage_visibility_and_safety_grants.sql
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_test -f supabase/migrations/20261224100000_secure_connection_lifecycle_and_notifications.sql
 
       - name: Run pgTAP lifecycle regression
         shell: bash
