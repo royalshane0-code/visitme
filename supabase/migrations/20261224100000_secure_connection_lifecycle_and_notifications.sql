@@ -29,6 +29,7 @@ declare
   v_requester_id uuid := (select auth.uid());
   v_connection public.connections;
   v_pair_key text;
+  v_last_closed_at timestamptz;
 begin
   if v_requester_id is null then
     raise exception 'You must be signed in to send a connection request.' using errcode = '28000';
@@ -80,6 +81,16 @@ begin
     raise exception 'A connection request is already waiting for a response. Review your Connections.' using errcode = 'P0001';
   end if;
 
+  select max(c.updated_at) into v_last_closed_at
+  from public.connections c
+  where c.status in ('declined', 'cancelled')
+    and ((c.requester_id = v_requester_id and c.recipient_id = _recipient_id)
+      or (c.requester_id = _recipient_id and c.recipient_id = v_requester_id));
+
+  if v_last_closed_at is not null and v_last_closed_at > now() - interval '24 hours' then
+    raise exception 'For member safety, you can send another request to this member 24 hours after the previous request was closed.' using errcode = 'P0001';
+  end if;
+
   insert into public.connections (requester_id, recipient_id, status)
   values (v_requester_id, _recipient_id, 'pending')
   returning * into v_connection;
@@ -107,7 +118,7 @@ begin
   if not private.is_account_active() then
     raise exception 'Your account is not active.' using errcode = '42501';
   end if;
-  if _status not in ('accepted', 'declined', 'cancelled') then
+  if _status is null or _status not in ('accepted', 'declined', 'cancelled') then
     raise exception 'Invalid connection status.' using errcode = '22023';
   end if;
 
