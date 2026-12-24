@@ -87,6 +87,8 @@ export function ModeratorCaseConsole({ permissions }: { permissions: string[] })
   const [appeals, setAppeals] = useState<AppealRecord[]>([]);
   const [moderators, setModerators] = useState<Array<{ user_id: string; role: string; is_active: boolean }>>([]);
   const [moderatorUserId, setModeratorUserId] = useState("");
+  const [candidateQuery, setCandidateQuery] = useState("");
+  const [candidates, setCandidates] = useState<Array<{ id: string; display_name: string | null; username: string | null }>>([]);
   const [moderatorRole, setModeratorRole] = useState("case_reviewer");
   const [moderatorReason, setModeratorReason] = useState("");
   const [assignmentUserId, setAssignmentUserId] = useState("");
@@ -140,6 +142,19 @@ export function ModeratorCaseConsole({ permissions }: { permissions: string[] })
       await openCase(detail.report.id);
       await refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The case decision could not be saved."); }
+    finally { setBusy(false); }
+  };
+
+  const searchModeratorCandidates = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!can("manage_moderators") || candidateQuery.trim().length < 2 || busy) return;
+    setBusy(true); setError("");
+    try {
+      const result = await invoke<{ members: Array<{ id: string; display_name: string | null; username: string | null }> }>({
+        action: "search-moderator-candidates", query: candidateQuery.trim(),
+      });
+      setCandidates(result.members ?? []);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Member search failed."); }
     finally { setBusy(false); }
   };
 
@@ -201,7 +216,15 @@ export function ModeratorCaseConsole({ permissions }: { permissions: string[] })
       {can("manage_moderators") && <section className="visitme-case-decision" aria-labelledby="visitme-moderator-roles-title">
         <h4 id="visitme-moderator-roles-title">Moderator roles and permissions</h4>
         <p>Reviewers can inspect cases and record decisions. Leads can assign cases, decide appeals and hide confirmed violating content. Safety administrators can also suspend accounts and manage moderator roles. Active administrators retain full access.</p>
-        <label htmlFor="visitme-moderator-user-id">Member user ID</label>
+        <form onSubmit={(event) => void searchModeratorCandidates(event)}>
+          <label htmlFor="visitme-moderator-candidate-search">Find a member to appoint</label>
+          <div><input id="visitme-moderator-candidate-search" value={candidateQuery} onChange={(event) => setCandidateQuery(event.target.value)} placeholder="Display name or username" /><button type="submit" disabled={busy || candidateQuery.trim().length < 2}>Search</button></div>
+        </form>
+        {candidates.map((member) => <article key={member.id}>
+          <div><strong>{member.display_name || "VISITME member"}</strong><small>{member.username ? "@" + member.username : member.id}</small></div>
+          <button type="button" disabled={busy} onClick={() => setModeratorUserId(member.id)}>Select member</button>
+        </article>)}
+        <label htmlFor="visitme-moderator-user-id">Selected member user ID</label>
         <input id="visitme-moderator-user-id" value={moderatorUserId} onChange={(event) => setModeratorUserId(event.target.value)} placeholder="Paste the member UUID" />
         <label htmlFor="visitme-moderator-role">Role</label>
         <select id="visitme-moderator-role" value={moderatorRole} onChange={(event) => setModeratorRole(event.target.value)}>
@@ -212,7 +235,7 @@ export function ModeratorCaseConsole({ permissions }: { permissions: string[] })
         <button type="button" disabled={busy || !moderatorUserId.trim() || moderatorReason.trim().length < 8} onClick={() => void updateModeratorRole(true)}>Assign / update role</button>
         <div className="visitme-moderator-queue">{moderators.map((item) => <article key={item.user_id}>
           <div><strong>{item.role.replace(/_/g, " ")}</strong><small>{item.user_id} · {item.is_active ? "Active" : "Inactive"}</small></div>
-          {item.is_active && <button type="button" disabled={busy} onClick={() => { setModeratorUserId(item.user_id); void updateModeratorRole(false, item.user_id); }}>Revoke</button>}
+          {item.is_active && <button type="button" disabled={busy || moderatorReason.trim().length < 8} onClick={() => { setModeratorUserId(item.user_id); void updateModeratorRole(false, item.user_id); }}>Revoke</button>}
         </article>)}</div>
       </section>}
       <div className="visitme-moderator-filter"><label htmlFor="visitme-case-filter">Case status</label><select id="visitme-case-filter" value={filter} onChange={(event) => { setFilter(event.target.value); setDetail(null); }}><option value="">All cases</option><option value="open">Open</option><option value="reviewing">Reviewing</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></div>
