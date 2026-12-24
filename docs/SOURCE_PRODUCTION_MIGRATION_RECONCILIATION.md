@@ -28,7 +28,7 @@ The source file and production history use the same migration name but different
 
 `20261223164756_allow_admin_grant_audit_action.sql`
 
-This migration changes the private admin audit action constraint to include `admin_grant`. It was not present in the production migration history at audit time. It is intentionally not replayed as part of this safety patch. Before applying it, inspect the current production constraint and verify whether any admin-grant workflow depends on it.
+This migration changes the private admin audit action constraint to include `admin_grant`. Its version is absent from production migration history, but a live read-only inspection confirmed that the production constraint already includes `admin_grant`. Therefore, its effect is present even though its migration-history row is missing. Do not replay it or assume the history row proves it was not applied. The origin of the schema change (manual application versus inclusion elsewhere) still needs to be established and reconciled safely.
 
 ## Matching migrations
 
