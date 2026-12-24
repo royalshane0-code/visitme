@@ -379,9 +379,6 @@ export async function editComment(input: {
     },
   });
   if (error) throw error;
-  if (data?.decision === 'warn') {
-    throw new Error(data.message || 'Please review and rephrase your comment before saving.');
-  }
   if (!data?.comment) {
     throw new Error(data?.message || 'Your comment could not be saved.');
   }
