@@ -2,7 +2,7 @@
 begin;
 set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(29);
+select extensions.plan(32);
 
 select extensions.has_column('public','reports','target_type', 'reports identify the target type');
 select extensions.has_column('public','reports','target_id', 'reports identify the target record');
@@ -41,6 +41,32 @@ select extensions.ok(position('event_type' in pg_get_indexdef('private.report_ca
 select extensions.ok(not has_table_privilege('authenticated','private.report_submission_events','SELECT'), 'members cannot inspect private report submission events');
 select extensions.ok(not has_function_privilege('authenticated','public.consume_report_submission_slot(uuid,uuid)','EXECUTE'), 'members cannot invoke the privileged report rate limiter');
 select extensions.ok(has_function_privilege('service_role','public.consume_report_submission_slot(uuid,uuid)','EXECUTE'), 'the trusted server can atomically consume idempotent rolling report rate-limit slots');
+
+-- Exercise the rolling limiter as the trusted Edge Function role.
+insert into auth.users(id) values
+  ('10000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000002')
+on conflict (id) do nothing;
+select set_config('request.jwt.claim.role','service_role',true);
+select extensions.ok(
+  public.consume_report_submission_slot('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001')
+  and public.consume_report_submission_slot('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000002')
+  and public.consume_report_submission_slot('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000003')
+  and public.consume_report_submission_slot('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000004')
+  and public.consume_report_submission_slot('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000005')
+  and not public.consume_report_submission_slot('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000006'),
+  'the rolling limiter allows five reports and rejects a sixth within ten minutes'
+);
+select extensions.ok(
+  public.consume_report_submission_slot('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001'),
+  'retrying the same report request does not consume another rate-limit slot'
+);
+insert into private.report_submission_events(reporter_id,request_id,created_at)
+values ('10000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000007',now()-interval '11 minutes');
+select extensions.ok(
+  public.consume_report_submission_slot('10000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000008'),
+  'expired report events are removed before evaluating the rolling window'
+);
 
 select * from extensions.finish();
 rollback;
