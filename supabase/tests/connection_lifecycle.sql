@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(19);
+select extensions.plan(21);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at, raw_user_meta_data
@@ -107,6 +107,58 @@ select extensions.is(
   'request notification preference is respected'
 );
 
+-- Blocking a member must not prevent either side from closing a pending
+-- request. Only acceptance is prohibited while a block exists.
+reset role;
+insert into public.user_blocks (blocker_id, blocked_id)
+values ('c1000000-0000-4000-8000-000000000003',
+        'a1000000-0000-4000-8000-000000000001');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000003', true);
+select extensions.is(
+  (public.respond_to_connection(
+    (select id from public.connections
+     where requester_id='a1000000-0000-4000-8000-000000000001'
+       and recipient_id='c1000000-0000-4000-8000-000000000003'
+       and status='pending'),
+    'declined'
+  )).status,
+  'declined',
+  'blocked recipient can still decline a pending request'
+);
+reset role;
+delete from public.user_blocks
+where blocker_id='c1000000-0000-4000-8000-000000000003'
+  and blocked_id='a1000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
+select (public.request_connection('c1000000-0000-4000-8000-000000000003')).status;
+
+reset role;
+insert into public.user_blocks (blocker_id, blocked_id)
+values ('c1000000-0000-4000-8000-000000000003',
+        'a1000000-0000-4000-8000-000000000001');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
+select extensions.is(
+  (public.respond_to_connection(
+    (select id from public.connections
+     where requester_id='a1000000-0000-4000-8000-000000000001'
+       and recipient_id='c1000000-0000-4000-8000-000000000003'
+       and status='pending'),
+    'cancelled'
+  )).status,
+  'cancelled',
+  'blocked requester can still cancel a pending request'
+);
+reset role;
+delete from public.user_blocks
+where blocker_id='c1000000-0000-4000-8000-000000000003'
+  and blocked_id='a1000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
+select (public.request_connection('c1000000-0000-4000-8000-000000000003')).status;
+
 -- Suspend the requester temporarily: acceptance must fail, but decline
 -- must remain available to the active recipient.
 reset role;
@@ -174,8 +226,8 @@ select extensions.is(
   (select count(*) from public.notifications
    where user_id='a1000000-0000-4000-8000-000000000001'
      and type='connection_declined'),
-  1::bigint,
-  'requester receives decline notification'
+  2::bigint,
+  'requester receives decline notifications'
 );
 select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 select extensions.is(
@@ -250,8 +302,8 @@ select extensions.is(
   (select count(*) from public.notifications
    where user_id='c1000000-0000-4000-8000-000000000003'
      and type='connection_cancelled'),
-  1::bigint,
-  'recipient receives cancellation notification when updates are enabled'
+  2::bigint,
+  'recipient receives cancellation notifications when updates are enabled'
 );
 
 select extensions.finish();
