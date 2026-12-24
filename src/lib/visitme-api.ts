@@ -127,7 +127,20 @@ export async function requestConnection(requesterId: string, recipientId: string
   return data;
 }
 
-export async function getMyConnections(userId: string): Promise<VisitMeConnectionWithProfiles[]> {
+export type VisitMeConnectionSummary = Pick<Tables<'connections'>, 'id' | 'requester_id' | 'recipient_id' | 'status' | 'created_at' | 'updated_at'>;
+
+export async function getMyConnections(userId: string): Promise<VisitMeConnectionSummary[]> {
+  const { data, error } = await requireSupabase()
+    .from('connections')
+    .select('id, requester_id, recipient_id, status, created_at, updated_at')
+    .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function getMyConnectionsWithProfiles(userId: string): Promise<VisitMeConnectionWithProfiles[]> {
   const { data, error } = await requireSupabase()
     .from('connections')
     .select(`id, requester_id, recipient_id, status, created_at, updated_at,
