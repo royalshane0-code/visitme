@@ -167,6 +167,51 @@ export async function respondToConnection(connectionId: string, status: 'accepte
   return data;
 }
 
+export type VisitMeNotification = Pick<Tables<'notifications'>, 'id' | 'type' | 'payload' | 'actor_id' | 'read_at' | 'created_at'> & {
+  actor: Pick<Tables<'profiles'>, 'display_name' | 'username'> | null;
+};
+
+export async function getMyNotifications(userId: string, limit = 20): Promise<VisitMeNotification[]> {
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+  const { data, error } = await requireSupabase()
+    .from('notifications')
+    .select('id,type,payload,actor_id,read_at,created_at,actor:profiles!notifications_actor_id_fkey(display_name,username)')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(safeLimit);
+  if (error) throw error;
+  return (data ?? []) as unknown as VisitMeNotification[];
+}
+
+export async function getUnreadNotificationCount(userId: string): Promise<number> {
+  const { count, error } = await requireSupabase()
+    .from('notifications')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .is('read_at', null);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function markNotificationRead(notificationId: string, userId: string) {
+  const { error } = await requireSupabase()
+    .from('notifications')
+    .update({ read_at: new Date().toISOString() })
+    .eq('id', notificationId)
+    .eq('user_id', userId)
+    .is('read_at', null);
+  if (error) throw error;
+}
+
+export async function markAllNotificationsRead(userId: string) {
+  const { error } = await requireSupabase()
+    .from('notifications')
+    .update({ read_at: new Date().toISOString() })
+    .eq('user_id', userId)
+    .is('read_at', null);
+  if (error) throw error;
+}
+
 export async function getFeed(limit = 30): Promise<FeedPost[]> {
   const safeLimit = Math.min(Math.max(limit, 1), 50);
   const client = requireSupabase();
