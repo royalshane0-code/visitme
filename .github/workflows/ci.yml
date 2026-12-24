@@ -221,12 +221,12 @@ jobs:
         shell: bash
         run: |
           mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
-          if [ "${#migrations[@]}" -ne 37 ]; then
-            echo "Expected 37 migration files (34 production + 3 source-controlled), found ${#migrations[@]}."
+          if [ "${#migrations[@]}" -ne 38 ]; then
+            echo "Expected 38 migration files (34 production + 4 source-controlled), found ${#migrations[@]}."
             printf '%s\n' "${migrations[@]}"
             exit 1
           fi
-          if [ "${migrations[-1]}" != "20261224150000_harden_storage_visibility_and_safety_grants.sql" ]; then
+          if [ "${migrations[-1]}" != "20261224170000_report_case_management_foundation.sql" ]; then
             echo "Safety hardening migration is not the final migration."
             exit 1
           fi
@@ -258,6 +258,25 @@ jobs:
           fi
           if ! grep -Fxq '1..9' <<< "$output"; then
             echo "pgTAP plan 1..9 was not emitted."
+            exit 1
+          fi
+
+      - name: Run report case-management pgTAP regression
+        shell: bash
+        run: |
+          output="$(sudo -u postgres psql -X -A -t -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/report_case_management.sql)"
+          printf '%s\\n' "$output"
+          if grep -q '^not ok ' <<< "$output"; then
+            echo "pgTAP reported failed report-case assertions."
+            exit 1
+          fi
+          assertion_count="$(grep -Ec '^ok [0-9]+ -' <<< "$output" || true)"
+          if [ "$assertion_count" -ne 18 ]; then
+            echo "Expected 18 passing report-case assertions, found $assertion_count."
+            exit 1
+          fi
+          if ! grep -Fxq '1..18' <<< "$output"; then
+            echo "pgTAP report-case plan 1..18 was not emitted."
             exit 1
           fi
 
