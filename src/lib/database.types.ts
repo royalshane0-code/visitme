@@ -1160,6 +1160,18 @@ export type Database = {
         Args: { _actor_id: string; _since: string }
         Returns: number
       }
+      get_my_report_cases: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          target_type: string
+          category: string
+          status: string
+          created_at: string
+          closed_at: string | null
+          can_appeal: boolean
+        }[]
+      }
       get_visitme_admin_audit: {
         Args: Record<PropertyKey, never>
         Returns: {
