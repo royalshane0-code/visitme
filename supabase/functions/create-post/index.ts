@@ -118,6 +118,7 @@ Deno.serve(async (req: Request) => {
     const requestId = mode === "create" && typeof payload?.client_request_id === "string"
       ? payload.client_request_id
       : null;
+    if (mode === "create" && !requestId) return respond(origin, { error: "The publishing request could not be verified. Please start a new attempt." }, 400);
     if (requestId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
       return respond(origin, { error: "The publishing request could not be verified. Please start a new attempt." }, 400);
     }
@@ -162,7 +163,7 @@ Deno.serve(async (req: Request) => {
       .eq("author_id", user.id)
       .gte("created_at", since);
     if (countError || typeof recentCount !== "number") return respond(origin, { error: "Post protection could not verify the rate limit. Please retry." }, 503);
-    if (mode === "create" && recentCount >= RATE_LIMIT_MAX) return respond(origin, { error: "You have published too frequently. Please wait a few minutes." }, 429);
+    if (recentCount >= RATE_LIMIT_MAX) return respond(origin, { error: "You have published too frequently. Please wait a few minutes." }, 429);
 
     const pendingValues = {
       body,
@@ -274,6 +275,14 @@ Deno.serve(async (req: Request) => {
 
         await admin.rpc("link_post_moderation_event", { _event_id: eventId, _post_id: postIdToModerate });
       } catch {
+        const { data: errorEventId } = await admin.rpc("record_post_moderation_event", {
+          _actor_id: user.id, _decision: "error", _categories: ["moderation_service_unavailable"], _score: 0,
+          _provider: "moderation_service", _model: MODEL, _ruleset_version: RULESET_VERSION,
+          _reason: "The safety check could not be completed. The post remains private.",
+        });
+        if (typeof errorEventId === "string") {
+          await admin.rpc("link_post_moderation_event", { _event_id: errorEventId, _post_id: postIdToModerate });
+        }
         await admin.from("posts").update({
           moderation_status: "review",
           moderation_provider: "moderation_service",
