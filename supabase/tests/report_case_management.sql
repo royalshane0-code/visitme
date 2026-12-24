@@ -2,7 +2,7 @@
 begin;
 set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(32);
+select extensions.plan(54);
 
 select extensions.has_column('public','reports','target_type', 'reports identify the target type');
 select extensions.has_column('public','reports','target_id', 'reports identify the target record');
@@ -67,6 +67,44 @@ select extensions.ok(
   public.consume_report_submission_slot('10000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000008'),
   'expired report events are removed before evaluating the rolling window'
 );
+
+
+select extensions.has_table('private','report_moderator_assignments','moderator assignments are stored privately');
+select extensions.has_table('private','report_moderator_role_permissions','moderator permissions are stored privately');
+select extensions.ok((select relrowsecurity from pg_class where oid='private.report_moderator_assignments'::regclass), 'moderator assignments have row-level security enabled');
+select extensions.ok(not has_table_privilege('authenticated','private.report_moderator_assignments','SELECT'), 'members cannot inspect moderator assignments');
+select extensions.ok(not has_table_privilege('authenticated','private.report_moderator_role_events','SELECT'), 'members cannot inspect moderator role audit events');
+select extensions.ok(has_function_privilege('authenticated','public.has_report_moderator_permission(text)','EXECUTE'), 'authenticated users can check their own moderator permissions');
+select extensions.ok(not has_function_privilege('anon','public.has_report_moderator_permission(text)','EXECUTE'), 'anonymous users cannot check moderator permissions');
+select extensions.ok(has_function_privilege('authenticated','public.get_my_report_moderator_permissions()','EXECUTE'), 'moderators can retrieve their own permission list');
+select extensions.ok(not has_function_privilege('authenticated','public.set_report_moderator_role(uuid,text,boolean,uuid,text)','EXECUTE'), 'members cannot assign moderator roles directly');
+select extensions.ok(has_function_privilege('service_role','public.set_report_moderator_role(uuid,text,boolean,uuid,text)','EXECUTE'), 'the trusted server can assign moderator roles');
+select extensions.ok(
+  exists(select 1 from private.report_moderator_role_permissions where role='case_reviewer' and permission='case_view')
+  and exists(select 1 from private.report_moderator_role_permissions where role='case_reviewer' and permission='case_decide')
+  and not exists(select 1 from private.report_moderator_role_permissions where role='case_reviewer' and permission in ('enforce_account','manage_moderators')),
+  'case reviewers receive limited review permissions, not account enforcement or role management'
+);
+select extensions.ok(
+  exists(select 1 from private.report_moderator_role_permissions where role='case_lead' and permission='appeal_decide')
+  and exists(select 1 from private.report_moderator_role_permissions where role='case_lead' and permission='enforce_content')
+  and not exists(select 1 from private.report_moderator_role_permissions where role='case_lead' and permission='enforce_account'),
+  'case leads can decide appeals and hide content but cannot suspend accounts'
+);
+select extensions.ok(
+  exists(select 1 from private.report_moderator_role_permissions where role='safety_admin' and permission='enforce_account')
+  and exists(select 1 from private.report_moderator_role_permissions where role='safety_admin' and permission='manage_moderators'),
+  'safety administrators can enforce account suspensions and manage moderator roles'
+);
+select extensions.ok(not has_function_privilege('authenticated','public.apply_report_content_enforcement(uuid,uuid,text)','EXECUTE'), 'members cannot enforce report decisions directly');
+select extensions.ok(has_function_privilege('service_role','public.apply_report_content_enforcement(uuid,uuid,text)','EXECUTE'), 'the trusted server can apply reviewed content enforcement');
+select extensions.ok((select relrowsecurity from pg_class where oid='private.report_case_enforcements'::regclass), 'content enforcement history has row-level security enabled');
+select extensions.ok(not has_table_privilege('authenticated','private.report_case_enforcements','SELECT'), 'members cannot inspect content enforcement history');
+select extensions.ok(position('report_case_update' in pg_get_functiondef('public.transition_report_case(uuid,uuid,text,text,text)'::regprocedure)) > 0, 'case decisions generate privacy-limited member notifications');
+select extensions.ok(position('report_appeal_update' in pg_get_functiondef('public.decide_report_appeal(uuid,uuid,text,text)'::regprocedure)) > 0, 'appeal decisions generate privacy-limited member notifications');
+select extensions.ok(has_function_privilege('service_role','public.assign_report_case(uuid,uuid,uuid,text)','EXECUTE'), 'the trusted server can assign cases to active moderators');
+select extensions.ok(not has_function_privilege('authenticated','public.list_report_moderators()','EXECUTE'), 'members cannot enumerate moderator assignments');
+select extensions.ok(position('reverse_report_content_enforcement' in pg_get_functiondef('public.decide_report_appeal(uuid,uuid,text,text)'::regprocedure)) > 0, 'accepted appeals reverse content hiding from the original case');
 
 select * from extensions.finish();
 rollback;
