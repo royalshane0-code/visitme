@@ -3,7 +3,7 @@ import {
   Check, Clock3, Heart, RefreshCw, Search, UserRound, Users, X,
 } from 'lucide-react';
 import {
-  getMyConnections, getPublicProfileImage, respondToConnection,
+  getMyConnectionsWithProfiles, getPublicProfileImage, respondToConnection,
   type VisitMeConnectionWithProfiles,
 } from '@/lib/visitme-api';
 import './ConnectionsView.css';
@@ -40,7 +40,7 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
     setRefreshing(true);
     setError('');
     try {
-      const rows = await getMyConnections(userId);
+      const rows = await getMyConnectionsWithProfiles(userId);
       setConnections(rows);
       const paths = [...new Set(rows.map((row) => otherProfile(row, userId)?.avatar_path).filter((path): path is string => Boolean(path)))];
       const resolved = await Promise.all(paths.map(async (path) => [path, await getPublicProfileImage(path, 'avatar')] as const));
