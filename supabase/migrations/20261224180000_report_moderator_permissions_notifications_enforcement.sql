@@ -360,3 +360,34 @@ begin
   return query select v_report_id,_status;
 end;
 $function$;
+
+
+create or replace function public.get_my_report_moderator_permissions()
+returns text[]
+language sql stable security definer set search_path = ''
+as $function$
+  select coalesce(array_agg(distinct p.permission order by p.permission),array[]::text[])
+  from private.report_moderator_assignments a
+  join private.report_moderator_role_permissions p on p.role=a.role
+  where a.user_id=(select auth.uid()) and a.is_active=true
+    and not exists(select 1 from private.admin_users u
+      where u.user_id=(select auth.uid()) and u.role='admin' and u.is_active=true);
+$function$;
+revoke all on function public.get_my_report_moderator_permissions() from public,anon;
+grant execute on function public.get_my_report_moderator_permissions() to authenticated;
+
+create or replace function public.list_report_moderators()
+returns table(user_id uuid,role text,is_active boolean,assigned_by uuid,created_at timestamptz)
+language plpgsql stable security definer set search_path = ''
+as $function$
+begin
+  if coalesce(current_setting('request.jwt.claim.role',true),'') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  return query select a.user_id,a.role,a.is_active,a.assigned_by,a.created_at
+    from private.report_moderator_assignments a
+    order by a.is_active desc,a.role,a.created_at desc;
+end;
+$function$;
+revoke all on function public.list_report_moderators() from public,anon,authenticated;
+grant execute on function public.list_report_moderators() to service_role;
