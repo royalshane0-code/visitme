@@ -275,7 +275,7 @@ select extensions.is(
           and recipient_id='c1000000-0000-4000-8000-000000000003')
       or (requester_id='c1000000-0000-4000-8000-000000000003'
           and recipient_id='a1000000-0000-4000-8000-000000000001')),
-  2::bigint,
+  4::bigint,
   'closed request history is preserved alongside the new pending request'
 );
 select extensions.throws_ok(
