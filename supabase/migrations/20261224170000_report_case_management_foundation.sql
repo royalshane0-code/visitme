@@ -257,8 +257,10 @@ create unique index report_evidence_source_uidx
   where source_id is not null;
 create unique index report_case_events_submitted_uidx
   on private.report_case_events (report_id) where event_type='submitted';
+-- Keep one event of each kind per appeal. Submission and decision are
+-- separate lifecycle events for the same appeal and must both be recordable.
 create unique index report_case_events_appeal_uidx
-  on private.report_case_events (report_id,(details->>'appeal_id'))
+  on private.report_case_events (report_id,event_type,(details->>'appeal_id'))
   where event_type in ('appeal_submitted','appeal_decided');
 
 -- Make each moderator decision and its immutable event a single transaction.
