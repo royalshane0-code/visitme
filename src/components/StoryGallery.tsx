@@ -54,7 +54,7 @@ const storyImages: StoryImage[] = [
   },
 ];
 
-const carouselInterval = 20_000 / storyImages.length;
+const carouselInterval = 20_000; // Approved rotation interval: 20 seconds per image.
 
 export function StoryGallery() {
   const [activeIndex, setActiveIndex] = useState(0);

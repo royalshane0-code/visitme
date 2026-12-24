@@ -3,12 +3,18 @@ import { requireSupabase } from '@/lib/supabase';
 
 export type VisitMeProfile = Tables<'profiles'>;
 export type VisitMePost = Tables<'posts'>;
+export type FeedAuthor = {
+  display_name: string;
+  username: string | null;
+  avatar_path: string | null;
+  avatar_url: string | null;
+};
 export type FeedPost = Tables<'posts'> & {
-  author: { display_name: string; username: string | null } | null;
+  author: FeedAuthor | null;
   media?: Array<Tables<'post_media'> & { signed_url: string }>;
 };
 export type FeedComment = Tables<'comments'> & {
-  author: { display_name: string; username: string | null } | null;
+  author: FeedAuthor | null;
 };
 export type VisitMeConnection = Tables<'connections'>;
 export type VisitMeMessage = Tables<'messages'>;
@@ -23,6 +29,16 @@ export async function getMyProfile(userId: string) {
   return data;
 }
 
+export async function getMyProfileAvatarUrl(userId: string): Promise<string | null> {
+  const { data, error } = await requireSupabase()
+    .from('profiles')
+    .select('avatar_path')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return getPublicProfileImage(data?.avatar_path ?? null, 'avatar');
+}
+
 export async function updateMyProfile(userId: string, updates: Omit<TablesUpdate<'profiles'>, 'id'>) {
   const { data, error } = await requireSupabase()
     .from('profiles')
@@ -34,66 +50,159 @@ export async function updateMyProfile(userId: string, updates: Omit<TablesUpdate
   return data;
 }
 
-export async function discoverPublicProfiles(limit = 30) {
-  const safeLimit = Math.min(Math.max(limit, 1), 50);
-  const { data, error } = await requireSupabase()
-    .from('profiles')
-    .select('id, username, display_name, bio, avatar_path, country_code, city')
-    .eq('is_discoverable', true)
-    .eq('profile_visibility', 'public')
-    .order('display_name', { ascending: true })
-    .limit(safeLimit);
-  if (error) throw error;
-  return data;
+type ShortCacheEntry = { expiresAt: number; value: unknown };
+const shortReadCache = new Map<string, ShortCacheEntry>();
+const inFlightReadRequests = new Map<string, Promise<unknown>>();
+
+async function readThroughCache<T>(
+  key: string,
+  forceRefresh: boolean,
+  load: () => Promise<T>,
+  ttlMs = 30_000,
+): Promise<T> {
+  const cached = shortReadCache.get(key);
+  if (!forceRefresh && cached && cached.expiresAt > Date.now()) return cached.value as T;
+  const pending = inFlightReadRequests.get(key);
+  if (pending) return pending as Promise<T>;
+
+  const request = load();
+  inFlightReadRequests.set(key, request);
+  try {
+    const value = await request;
+    shortReadCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+    return value;
+  } finally {
+    if (inFlightReadRequests.get(key) === request) inFlightReadRequests.delete(key);
+  }
 }
+
+export async function discoverPublicProfiles(limit = 30, forceRefresh = false) {
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+  return readThroughCache(`public-profiles:${safeLimit}`, forceRefresh, async () => {
+    const { data, error } = await requireSupabase()
+      .from('profiles')
+      .select('id, username, display_name, bio, avatar_path, country_code, city')
+      .eq('is_discoverable', true)
+      .eq('profile_visibility', 'public')
+      .order('display_name', { ascending: true })
+      .limit(safeLimit);
+    if (error) throw error;
+    return data ?? [];
+  }, 20_000);
+}
+
+export type ConnectionProfileSummary = Pick<Tables<'profiles'>, 'id' | 'display_name' | 'username' | 'avatar_path' | 'city' | 'country_code'>;
+export type VisitMeConnectionWithProfiles = Tables<'connections'> & {
+  requester: ConnectionProfileSummary | null;
+  recipient: ConnectionProfileSummary | null;
+};
 
 export async function requestConnection(requesterId: string, recipientId: string) {
-  if (requesterId === recipientId) throw new Error('You cannot send a connection request to yourself.');
-  const row: TablesInsert<'connections'> = {
-    requester_id: requesterId,
-    recipient_id: recipientId,
-    status: 'pending',
-  };
-  const { data, error } = await requireSupabase()
-    .from('connections')
-    .insert(row)
-    .select()
-    .single();
+  if (!requesterId || requesterId === recipientId) {
+    throw new Error('You cannot send a connection request to yourself.');
+  }
+  const { data, error } = await requireSupabase().rpc('request_connection', {
+    _recipient_id: recipientId,
+  });
   if (error) throw error;
   return data;
 }
 
-export async function getMyConnections(userId: string) {
+export type VisitMeConnectionSummary = Pick<Tables<'connections'>, 'id' | 'requester_id' | 'recipient_id' | 'status' | 'created_at' | 'updated_at'>;
+
+export async function getMyConnections(userId: string): Promise<VisitMeConnectionSummary[]> {
   const { data, error } = await requireSupabase()
     .from('connections')
-    .select('*')
+    .select('id, requester_id, recipient_id, status, created_at, updated_at')
     .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .limit(100);
   if (error) throw error;
-  return data;
+  return data ?? [];
+}
+
+export async function getMyConnectionsWithProfiles(userId: string): Promise<VisitMeConnectionWithProfiles[]> {
+  const { data, error } = await requireSupabase()
+    .from('connections')
+    .select(`id, requester_id, recipient_id, status, created_at, updated_at,
+      requester:profiles!connections_requester_id_fkey(id, display_name, username, avatar_path, city, country_code),
+      recipient:profiles!connections_recipient_id_fkey(id, display_name, username, avatar_path, city, country_code)`)
+    .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return (data ?? []) as unknown as VisitMeConnectionWithProfiles[];
 }
 
 export async function respondToConnection(connectionId: string, status: 'accepted' | 'declined' | 'cancelled') {
-  const updates: TablesUpdate<'connections'> = { status };
-  const { data, error } = await requireSupabase()
-    .from('connections')
-    .update(updates)
-    .eq('id', connectionId)
-    .select()
-    .single();
+  const { data, error } = await requireSupabase().rpc('respond_to_connection', {
+    _connection_id: connectionId,
+    _status: status,
+  });
   if (error) throw error;
   return data;
+}
+
+export type VisitMeNotification = Pick<Tables<'notifications'>, 'id' | 'type' | 'payload' | 'actor_id' | 'read_at' | 'created_at'> & {
+  actor: Pick<Tables<'profiles'>, 'display_name' | 'username'> | null;
+};
+
+export async function getMyNotifications(userId: string, limit = 20): Promise<VisitMeNotification[]> {
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+  const { data, error } = await requireSupabase()
+    .from('notifications')
+    .select('id,type,payload,actor_id,read_at,created_at,actor:profiles!notifications_actor_id_fkey(display_name,username)')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(safeLimit);
+  if (error) throw error;
+  return (data ?? []) as unknown as VisitMeNotification[];
+}
+
+export async function getUnreadNotificationCount(userId: string): Promise<number> {
+  const { count, error } = await requireSupabase()
+    .from('notifications')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .is('read_at', null);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function markNotificationRead(notificationId: string, userId: string) {
+  const { error } = await requireSupabase()
+    .from('notifications')
+    .update({ read_at: new Date().toISOString() })
+    .eq('id', notificationId)
+    .eq('user_id', userId)
+    .is('read_at', null);
+  if (error) throw error;
+}
+
+export async function markAllNotificationsRead(userId: string) {
+  const { error } = await requireSupabase()
+    .from('notifications')
+    .update({ read_at: new Date().toISOString() })
+    .eq('user_id', userId)
+    .is('read_at', null);
+  if (error) throw error;
 }
 
 export async function getFeed(limit = 30): Promise<FeedPost[]> {
   const safeLimit = Math.min(Math.max(limit, 1), 50);
   const client = requireSupabase();
   const { data, error } = await client.from('posts')
-    .select('*, author:profiles!posts_author_id_fkey(display_name, username)')
+    .select('*, author:profiles!posts_author_id_fkey(display_name, username, avatar_path)')
     .order('created_at', { ascending: false }).limit(safeLimit);
   if (error) throw error;
   const posts = (data ?? []) as unknown as FeedPost[];
   if (!posts.length) return posts;
+
+  // Resolve each distinct profile image once, then reuse it for every post by that member.
+  const avatarPaths = [...new Set(posts.map((post) => post.author?.avatar_path).filter((path): path is string => Boolean(path)))];
+  const avatarEntries = await Promise.all(avatarPaths.map(async (path) => [path, await getPublicProfileImage(path, 'avatar')] as const));
+  const avatarUrls = new Map(avatarEntries);
+
   const { data: mediaRows, error: mediaError } = await client.from('post_media').select('*').in('post_id', posts.map((post) => post.id));
   if (mediaError) throw mediaError;
   const mediaWithUrls = await Promise.all((mediaRows ?? []).map(async (media) => {
@@ -101,18 +210,29 @@ export async function getFeed(limit = 30): Promise<FeedPost[]> {
     if (signedError) return null;
     return { ...media, signed_url: signed.signedUrl };
   }));
-  return posts.map((post) => ({ ...post, media: mediaWithUrls.filter((media) => media?.post_id === post.id) as FeedPost['media'] }));
+  return posts.map((post) => ({
+    ...post,
+    author: post.author ? { ...post.author, avatar_url: post.author.avatar_path ? avatarUrls.get(post.author.avatar_path) ?? null : null } : null,
+    media: mediaWithUrls.filter((media) => media?.post_id === post.id) as FeedPost['media'],
+  }));
 }
 
 export async function getPostComments(postIds: string[]): Promise<FeedComment[]> {
   if (!postIds.length) return [];
   const { data, error } = await requireSupabase()
     .from('comments')
-    .select('*, author:profiles!comments_author_id_fkey(display_name, username)')
+    .select('*, author:profiles!comments_author_id_fkey(display_name, username, avatar_path)')
     .in('post_id', postIds)
     .order('created_at', { ascending: true });
   if (error) throw error;
-  return (data ?? []) as unknown as FeedComment[];
+  const comments = (data ?? []) as unknown as FeedComment[];
+  const avatarPaths = [...new Set(comments.map((comment) => comment.author?.avatar_path).filter((path): path is string => Boolean(path)))];
+  const avatarEntries = await Promise.all(avatarPaths.map(async (path) => [path, await getPublicProfileImage(path, 'avatar')] as const));
+  const avatarUrls = new Map(avatarEntries);
+  return comments.map((comment) => ({
+    ...comment,
+    author: comment.author ? { ...comment.author, avatar_url: comment.author.avatar_path ? avatarUrls.get(comment.author.avatar_path) ?? null : null } : null,
+  }));
 }
 
 export async function compressPostImage(file: File): Promise<File> {
@@ -141,6 +261,48 @@ export async function compressPostImage(file: File): Promise<File> {
   }
 }
 
+export async function compressProfileImage(file: File, kind: 'avatar' | 'cover'): Promise<File> {
+  if (!file.type.startsWith('image/')) throw new Error('Choose an image file.');
+  const isAvatar = kind === 'avatar';
+  const maxDimension = isAvatar ? 512 : 1800;
+  const maxBytes = isAvatar ? 350 * 1024 : 1_500 * 1024;
+  let source: CanvasImageSource;
+  let width: number;
+  let height: number;
+  let cleanup = () => {};
+  try {
+    const bitmap = await createImageBitmap(file);
+    source = bitmap; width = bitmap.width; height = bitmap.height; cleanup = () => bitmap.close();
+  } catch {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image(); image.src = objectUrl;
+    try {
+      if (typeof image.decode === 'function') await image.decode();
+      else await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error('Image decode failed')); });
+    } catch { URL.revokeObjectURL(objectUrl); throw new Error('This image could not be opened. Try a JPEG or PNG photo.'); }
+    source = image; width = image.naturalWidth; height = image.naturalHeight; cleanup = () => URL.revokeObjectURL(objectUrl);
+  }
+  try {
+    let scale = Math.min(1, maxDimension / Math.max(width, height));
+    const qualities = [0.82, 0.74, 0.66, 0.58];
+    for (let attempt = 0; attempt < 7; attempt += 1) {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(width * scale)); canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Your browser could not prepare this image.');
+      context.drawImage(source, 0, 0, canvas.width, canvas.height);
+      const quality = qualities[Math.min(attempt, qualities.length - 1)];
+      const webp = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+      let blob = webp && webp.type === 'image/webp' ? webp : null;
+      let extension = 'webp';
+      if (!blob) { blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality)); extension = 'jpg'; }
+      if (!blob) throw new Error('Your browser could not prepare this image.');
+      if (blob.size <= maxBytes) return new File([blob], 'visitme-' + crypto.randomUUID() + '.' + extension, { type: blob.type, lastModified: Date.now() });
+      scale *= 0.84;
+    }
+    throw new Error(isAvatar ? 'This photo is unusually large. Please choose a smaller image and try again.' : 'This cover image could not be optimized. Please choose a smaller image.');
+  } finally { cleanup(); }
+}
 export async function createPost(input: Pick<TablesInsert<'posts'>, 'body' | 'category' | 'visibility' | 'place_id' | 'group_id'> & { image?: File | null; altText?: string; requestId: string }) {
   const client = requireSupabase();
   let mediaPath: string | null = null;
@@ -282,7 +444,8 @@ export async function uploadProfileImage(userId: string, file: File, kind: 'avat
   const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const path = `${userId}/${crypto.randomUUID()}.${extension}`;
   const { error: uploadError } = await client.storage.from(bucket).upload(path, file, {
-    cacheControl: '3600',
+    // Profile image paths are unique and immutable; long CDN/browser caching avoids repeat downloads.
+    cacheControl: '31536000',
     upsert: false,
     contentType: file.type,
   });
@@ -434,6 +597,13 @@ export async function getMyProfileInterests(profileId: string): Promise<string[]
 export async function saveMyProfileInterests(profileId: string, names: string[]): Promise<string[]> {
   const client = requireSupabase();
   const cleanNames = [...new Set(names.map((name) => name.trim()).filter(Boolean))].slice(0, 12);
+  if (!cleanNames.length) {
+    const { error: deleteError } = await client.from('profile_interests')
+      .delete()
+      .eq('profile_id', profileId);
+    if (deleteError) throw deleteError;
+    return [];
+  }
   const { data: available, error: lookupError } = await client.from('interests')
     .select('id,name')
     .in('name', cleanNames);
@@ -483,76 +653,61 @@ const discoveryCategories: Exclude<DiscoveryCategory, 'All discoveries'>[] = [
   'Music', 'Games', 'Business', 'Fun & Entertainment',
 ];
 
-export async function getDiscoveryItems(category: DiscoveryCategory = 'All discoveries'): Promise<DiscoveryItem[]> {
-  const client = requireSupabase();
-  const selectedCategories = category === 'All discoveries' ? discoveryCategories : [category];
-  const [placesResult, postsResult, interestsResult] = await Promise.all([
-    client.from('member_places')
-      .select('id,user_id,place_name,location_label,kind,category,description,created_at,profile:profiles!member_places_user_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
-      .eq('visibility', 'public')
-      .eq('profile.is_discoverable', true)
-      .eq('profile.profile_visibility', 'public')
-      .in('category', selectedCategories)
-      .order('created_at', { ascending: false })
-      .limit(60),
-    client.from('posts')
-      .select('id,author_id,body,category,created_at,author:profiles!posts_author_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
-      .eq('visibility', 'public')
-      .eq('moderation_status', 'approved')
-      .is('group_id', null)
-      .eq('author.is_discoverable', true)
-      .eq('author.profile_visibility', 'public')
-      .in('category', selectedCategories)
-      .order('created_at', { ascending: false })
-      .limit(60),
-    client.from('profile_interests')
-      .select('profile_id,interest_id,created_at,interest:interests!profile_interests_interest_id_fkey!inner(name,category),profile:profiles!profile_interests_profile_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
-      .eq('profile.is_discoverable', true)
-      .eq('profile.profile_visibility', 'public')
-      .in('interest.category', selectedCategories)
-      .order('created_at', { ascending: false })
-      .limit(120),
-  ]);
-  if (placesResult.error) throw placesResult.error;
-  if (postsResult.error) throw postsResult.error;
-  if (interestsResult.error) throw interestsResult.error;
+export async function getDiscoveryItems(category: DiscoveryCategory = 'All discoveries', forceRefresh = false): Promise<DiscoveryItem[]> {
+  return readThroughCache(`discovery-items:${category}`, forceRefresh, async () => {
+    const client = requireSupabase();
+    const selectedCategories = category === 'All discoveries' ? discoveryCategories : [category];
+    const [placesResult, interestsResult] = await Promise.all([
+      client.from('member_places')
+        .select('id,user_id,place_name,location_label,kind,category,description,created_at,profile:profiles!member_places_user_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
+        .eq('visibility', 'public')
+        .eq('profile.is_discoverable', true)
+        .eq('profile.profile_visibility', 'public')
+        .in('category', selectedCategories)
+        .order('created_at', { ascending: false })
+        .limit(60),
+      client.from('profile_interests')
+        .select('profile_id,interest_id,created_at,interest:interests!profile_interests_interest_id_fkey!inner(name,category),profile:profiles!profile_interests_profile_id_fkey!inner(id,display_name,username,bio,avatar_path,city,country_code,is_discoverable,profile_visibility)')
+        .eq('profile.is_discoverable', true)
+        .eq('profile.profile_visibility', 'public')
+        .in('interest.category', selectedCategories)
+        .order('created_at', { ascending: false })
+        .limit(120),
+    ]);
+    if (placesResult.error) throw placesResult.error;
+    if (interestsResult.error) throw interestsResult.error;
 
-  const placeItems: DiscoveryItem[] = (placesResult.data ?? []).map((row) => ({
-    id: row.id, item_type: 'place', title: row.place_name, description: row.description,
-    category: row.category as DiscoveryItem['category'], kind: row.kind as DiscoveryItem['kind'],
-    location_label: row.location_label, created_at: row.created_at,
-    profile: row.profile as unknown as DiscoveryProfile,
-  }));
-  const postItems: DiscoveryItem[] = (postsResult.data ?? []).map((row) => ({
-    id: row.id, item_type: 'post',
-    title: row.body.length > 88 ? `${row.body.slice(0, 88).trimEnd()}…` : row.body,
-    description: row.body, category: row.category as DiscoveryItem['category'],
-    kind: 'activity', location_label: null, created_at: row.created_at,
-    profile: row.author as unknown as DiscoveryProfile,
-  }));
-  const interestItems: DiscoveryItem[] = (interestsResult.data ?? []).map((row) => {
-    const interest = row.interest as unknown as { name: string; category: string };
-    return {
-      id: `${row.profile_id}-${row.interest_id}`,
-      item_type: 'interest',
-      title: interest.name,
-      description: `Interested in ${interest.name}`,
-      category: interest.category as DiscoveryItem['category'],
-      kind: 'interest',
-      location_label: null,
-      created_at: row.created_at,
+    const placeItems: DiscoveryItem[] = (placesResult.data ?? []).map((row) => ({
+      id: row.id, item_type: 'place', title: row.place_name, description: row.description,
+      category: row.category as DiscoveryItem['category'], kind: row.kind as DiscoveryItem['kind'],
+      location_label: row.location_label, created_at: row.created_at,
       profile: row.profile as unknown as DiscoveryProfile,
-    };
-  });
+    }));
+    const interestItems: DiscoveryItem[] = (interestsResult.data ?? []).map((row) => {
+      const interest = row.interest as unknown as { name: string; category: string };
+      return {
+        id: `${row.profile_id}-${row.interest_id}`,
+        item_type: 'interest',
+        title: interest.name,
+        description: `Interested in ${interest.name}`,
+        category: interest.category as DiscoveryItem['category'],
+        kind: 'interest',
+        location_label: null,
+        created_at: row.created_at,
+        profile: row.profile as unknown as DiscoveryProfile,
+      };
+    });
 
-  return [...placeItems, ...postItems, ...interestItems]
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-    .slice(0, 120);
+    return [...placeItems, ...interestItems]
+      .sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at))
+      .slice(0, 120);
+  }, 20_000);
 }
 
 export async function getMyMemberPlaces(userId: string) {
   const { data, error } = await requireSupabase().from('member_places')
-    .select('*').eq('user_id', userId).order('created_at', { ascending: false });
+    .select('id,user_id,place_name,location_label,kind,category,description,visibility,created_at,updated_at')
+    .eq('user_id', userId).order('created_at', { ascending: false });
   if (error) throw error;
   return data ?? [];
 }

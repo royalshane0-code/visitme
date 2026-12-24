@@ -1,0 +1,27 @@
+name: VISITME Resource Guardian verification
+
+on:
+  pull_request:
+    branches:
+      - work/initial-source-import
+  push:
+    branches:
+      - feat/resource-guardian
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  edge-function:
+    name: Type-check Resource Guardian Edge Function
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type check
+        run: deno check --config supabase/functions/resource-guardian/deno.json supabase/functions/resource-guardian/index.ts

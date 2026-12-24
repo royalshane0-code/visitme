@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - work/initial-source-import
   workflow_dispatch:
 
 permissions:
@@ -116,8 +117,33 @@ jobs:
                 throw new Error(`Guest Home did not render completely at ${viewport.name}: ${JSON.stringify({ ...metrics, pageErrors })}`);
               }
               if (metrics.document > metrics.viewport || metrics.body > metrics.viewport) {
-                throw new Error(`Horizontal overflow at ${viewport.name}: ${JSON.stringify(metrics)}`);
+                throw new Error(`Horizontal overflow at Home / ${viewport.name}: ${JSON.stringify(metrics)}`);
               }
+
+              const verifyRoute = async (label, selector, fileName) => {
+                const startedAt = Date.now();
+                await page.getByRole('button', { name: label, exact: true }).first().click();
+                await page.locator(selector).waitFor({ state: 'visible' });
+                const elapsedMs = Date.now() - startedAt;
+                const routeMetrics = await page.evaluate(() => ({
+                  viewport: window.innerWidth,
+                  document: document.documentElement.scrollWidth,
+                  body: document.body.scrollWidth,
+                }));
+                console.log(`Route shell ${label} / ${viewport.name}: ${JSON.stringify({ ...routeMetrics, elapsedMs, pageErrors })}`);
+                if (routeMetrics.document > routeMetrics.viewport || routeMetrics.body > routeMetrics.viewport) {
+                  throw new Error(`Horizontal overflow on ${label} / ${viewport.name}: ${JSON.stringify(routeMetrics)}`);
+                }
+                if (pageErrors.length) throw new Error(`Browser error on ${label} / ${viewport.name}: ${pageErrors.join('; ')}`);
+                await page.screenshot({ path: `artifacts/${fileName}-${viewport.name}.png`, fullPage: true });
+              };
+
+              await verifyRoute('People', '.people-directory', 'people');
+              await verifyRoute('Connections', '.connections-page', 'connections');
+              await verifyRoute('My Profile', '.profile-screen', 'profile');
+              await verifyRoute('Settings', '.settings-page', 'settings');
+              await page.getByRole('button', { name: 'Home', exact: true }).first().click();
+              await page.locator('.home-community-view').waitFor({ state: 'visible' });
               await page.close();
             }
           } finally {
@@ -131,3 +157,97 @@ jobs:
           name: visitme-responsive-review
           path: artifacts/*.png
           if-no-files-found: warn
+
+  connection-lifecycle-regression:
+    name: Isolated PostgreSQL 16 + pgTAP regression
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Install PostgreSQL and pgTAP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 postgresql-16-pgtap
+          sudo service postgresql start
+          sudo -u postgres createdb visitme_test
+
+      - name: Create isolated VISITME test schema
+        run: |
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_test -f supabase/tests/harness/connection_lifecycle_setup.sql
+
+      - name: Apply lifecycle migration to isolated database
+        run: |
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_test -f supabase/migrations/20261224100000_secure_connection_lifecycle_and_notifications.sql
+
+      - name: Run pgTAP lifecycle regression
+        shell: bash
+        run: |
+          output="$(sudo -u postgres psql -X -A -t -v ON_ERROR_STOP=1 -d visitme_test -f supabase/tests/connection_lifecycle.sql)"
+          printf '%s\n' "$output"
+          if grep -q '^not ok ' <<< "$output"; then
+            echo "pgTAP reported failed assertions."
+            exit 1
+          fi
+          assertion_count="$(grep -Ec '^ok [0-9]+ -' <<< "$output" || true)"
+          if [ "$assertion_count" -ne 26 ]; then
+            echo "Expected 26 passing assertions, found $assertion_count."
+            exit 1
+          fi
+          if ! grep -Fxq '1..26' <<< "$output"; then
+            echo "pgTAP plan 1..26 was not emitted."
+            exit 1
+          fi
+
+  full-migration-replay:
+    name: Full production migration replay on disposable PostgreSQL
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Install PostgreSQL 16
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16
+          sudo service postgresql start
+          sudo -u postgres createdb visitme_replay
+
+      - name: Bootstrap disposable Supabase platform shims
+        run: |
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/harness/platform_migration_replay_bootstrap.sql
+
+      - name: Verify migration inventory
+        shell: bash
+        run: |
+          mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
+          if [ "${#migrations[@]}" -ne 35 ]; then
+            echo "Expected 35 migration files (34 production + 1 new), found ${#migrations[@]}."
+            printf '%s\n' "${migrations[@]}"
+            exit 1
+          fi
+          if [ "${migrations[-1]}" != "20261224100000_secure_connection_lifecycle_and_notifications.sql" ]; then
+            echo "Connection lifecycle migration is not the final migration."
+            exit 1
+          fi
+          printf 'Replaying %s ordered migrations.\n' "${#migrations[@]}"
+
+      - name: Replay complete migration history in order
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r migration; do
+            echo "::group::Applying ${migration}"
+            sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -f "${migration}"
+            echo "::endgroup::"
+          done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
+
+      - name: Compare replayed schema with production fingerprints
+        run: |
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/harness/production_schema_parity.sql
+
+      - name: Verify reconstructed schema
+        run: |
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -c "SELECT count(*) AS public_tables FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE';"
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -c "SELECT count(*) AS migration_functions FROM information_schema.routines WHERE routine_schema IN ('public','private');"
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -c "SELECT count(*) AS connection_lifecycle_functions FROM information_schema.routines WHERE routine_schema='public' AND routine_name IN ('request_connection','respond_to_connection','cancel_connection_request');"

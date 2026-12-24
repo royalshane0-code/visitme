@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, BriefcaseBusiness, Compass, Gamepad2, Leaf, MapPin, Music2, Palette, PartyPopper, RefreshCw, Sparkles, UserRound, X } from 'lucide-react';
 import { getDiscoveryItems, getPublicProfileImage, type DiscoveryCategory, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import { requireSupabase } from '@/lib/supabase';
@@ -24,7 +24,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
     else setLoading(true);
     setError('');
     try {
-      const result = await getDiscoveryItems(category);
+      const result = await getDiscoveryItems(category, quiet);
       setItems(result);
       const uniqueProfiles = [...new Map(result.map((item) => [item.profile.id, item.profile])).values()];
       const avatarEntries = await Promise.all(uniqueProfiles.map(async (profile) => [
@@ -42,25 +42,48 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  const refreshRef = useRef(refresh);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refreshDirtyRef = useRef(false);
+  useEffect(() => { refreshRef.current = refresh; }, [refresh]);
+
   useEffect(() => {
     const client = requireSupabase();
+    const scheduleRefresh = () => {
+      // A hidden tab should not keep querying public discovery data. Remember
+      // that it became stale and refresh once when the member returns.
+      if (document.visibilityState !== 'visible') {
+        refreshDirtyRef.current = true;
+        return;
+      }
+      refreshDirtyRef.current = false;
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      // Coalesce related row changes into one pair of discovery reads.
+      refreshTimerRef.current = setTimeout(() => {
+        refreshTimerRef.current = null;
+        void refreshRef.current(true);
+      }, 800);
+    };
+
     const channel = client.channel('visitme-discovery-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'member_places' }, () => { void refresh(true); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => { void refresh(true); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => { void refresh(true); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profile_interests' }, () => { void refresh(true); })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') void refresh(true);
-      });
-    const handleOnline = () => { void refresh(true); };
-    const refreshInterval = window.setInterval(() => { void refresh(true); }, 60_000);
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'member_places', filter: 'visibility=eq.public' }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter: 'profile_visibility=eq.public' }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profile_interests' }, scheduleRefresh)
+      .subscribe();
+
+    const handleOnline = () => scheduleRefresh();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && refreshDirtyRef.current) scheduleRefresh();
+    };
     window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
-      window.clearInterval(refreshInterval);
       window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
       void client.removeChannel(channel);
     };
-  }, [refresh]);
+  }, []);
 
   const visibleItems = useMemo(() => {
     const term = search.trim().toLowerCase();

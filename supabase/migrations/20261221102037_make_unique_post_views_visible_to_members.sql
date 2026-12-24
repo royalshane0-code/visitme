@@ -1,3 +1,4 @@
+
 CREATE OR REPLACE FUNCTION private.get_post_impression_counts(_post_ids uuid[])
 RETURNS TABLE(post_id uuid, impression_count bigint)
 LANGUAGE plpgsql
@@ -35,7 +36,9 @@ BEGIN
             p.visibility = 'group'
             AND EXISTS (
               SELECT 1 FROM public.group_members AS gm
-              WHERE gm.group_id = p.group_id AND gm.user_id = viewer AND gm.status = 'active'
+              WHERE gm.group_id = p.group_id
+                AND gm.user_id = viewer
+                AND gm.status = 'active'
             )
           )
         )
@@ -48,12 +51,13 @@ $function$;
 CREATE OR REPLACE FUNCTION public.get_post_impression_counts(_post_ids uuid[])
 RETURNS TABLE(post_id uuid, impression_count bigint)
 LANGUAGE sql
-SECURITY DEFINER
 SET search_path TO ''
 AS $function$
   SELECT * FROM private.get_post_impression_counts(_post_ids);
 $function$;
 
 REVOKE ALL ON FUNCTION private.get_post_impression_counts(uuid[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.get_post_impression_counts(uuid[]) TO authenticated;
 REVOKE ALL ON FUNCTION public.get_post_impression_counts(uuid[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_post_impression_counts(uuid[]) TO authenticated;
+;

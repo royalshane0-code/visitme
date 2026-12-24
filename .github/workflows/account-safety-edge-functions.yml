@@ -1,0 +1,35 @@
+name: VISITME Account Safety Edge Function verification
+
+on:
+  pull_request:
+    branches:
+      - work/initial-source-import
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  account-safety-functions:
+    name: Type-check account safety Edge Functions
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install project dependencies
+        run: npm ci
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check account management function
+        run: deno check supabase/functions/manage-accounts/index.ts
+      - name: Type-check comment moderation enforcement
+        run: deno check supabase/functions/moderate-comment/index.ts
+      - name: Type-check privileged post publishing
+        run: deno check supabase/functions/create-post/index.ts

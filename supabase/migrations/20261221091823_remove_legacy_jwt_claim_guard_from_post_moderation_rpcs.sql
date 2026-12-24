@@ -57,4 +57,4 @@ REVOKE ALL ON FUNCTION public.record_post_moderation_event(uuid, text, text[], n
 REVOKE ALL ON FUNCTION public.link_post_moderation_event(uuid, uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_post_moderation_count(uuid, timestamptz) TO service_role;
 GRANT EXECUTE ON FUNCTION public.record_post_moderation_event(uuid, text, text[], numeric, text, text, text, text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.link_post_moderation_event(uuid, uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.link_post_moderation_event(uuid, uuid) TO service_role;;

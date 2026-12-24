@@ -25,6 +25,14 @@
   background: linear-gradient(145deg, rgba(0,187,208,.22), rgba(13,87,115,.5));
 }
 .feed-avatar { width: 48px; height: 48px; }
+.feed-avatar, .feed-comment-avatar { overflow: hidden; padding: 0; }
+.feed-avatar img, .feed-comment-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
 .feed-composer-heading > div, .feed-post-author { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 4px; }
 .feed-composer-heading strong, .feed-post-author strong { color: #f4fbff; font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
 .feed-composer-heading small, .feed-post-author small { color: #b6d2df; font-size: 11px; line-height: 1.45; }
@@ -269,4 +277,128 @@
   border-color: rgba(184, 135, 37, .30);
   opacity: .82;
   cursor: wait;
+}
+
+
+/* Distinct social-post reading surface: clear hierarchy, colour and comfortable
+   reading contrast while keeping the approved warm card and surrounding feed intact. */
+.feed-post-body {
+  position: relative;
+  margin: 17px 0 19px;
+  padding: clamp(17px, 2.1vw, 24px);
+  overflow-wrap: anywhere;
+  border: 1px solid rgba(8, 124, 165, .20);
+  border-left: 4px solid #16a9bd;
+  border-radius: 17px;
+  color: #173b55;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(245, 181, 46, .13), transparent 48%),
+    linear-gradient(135deg, #e5f5f8 0%, #f0fafb 58%, #f7f5e9 100%);
+  box-shadow: 0 7px 18px rgba(18, 59, 96, .07), inset 0 1px 0 rgba(255,255,255,.88);
+  font-size: clamp(15px, 1.15vw, 16px);
+  font-weight: 550;
+  line-height: 1.8;
+}
+.feed-post-body .feed-formatted-content > p {
+  margin: 0 0 15px;
+  color: #29495e;
+  font-size: inherit;
+  font-weight: 550;
+  line-height: 1.8;
+}
+.feed-post-body .feed-formatted-content > p:first-child {
+  color: #123b60;
+  font-weight: 800;
+  line-height: 1.55;
+}
+.feed-post-body .feed-formatted-content > p:last-child { margin-bottom: 0; }
+.feed-post-body .feed-formatted-content h3,
+.feed-post-body .feed-formatted-content h4,
+.feed-post-body .feed-formatted-content h5 {
+  margin-top: 18px;
+  color: #123b60;
+  font-weight: 850;
+}
+.feed-post-body .feed-formatted-content strong { color: #123b60; font-weight: 850; }
+.feed-post-body .feed-formatted-content em { color: #087ca5; font-weight: 650; }
+.feed-post-body .feed-formatted-content li { color: #29495e; font-weight: 550; }
+@media (max-width: 700px) {
+  .feed-post-body { margin: 14px 0 17px; padding: 16px; border-radius: 14px; }
+  .feed-post-body .feed-formatted-content > p { margin-bottom: 12px; }
+}
+
+
+/* VISITME social post canvas — give the written post its own confident,
+   colourful reading surface, distinct from the surrounding champagne card. */
+.feed-post-card .feed-post-body {
+  margin: 17px 0 19px;
+  padding: clamp(19px, 2.35vw, 27px);
+  border: 1px solid rgba(8, 124, 165, .28);
+  border-left: 5px solid #00aebe;
+  border-radius: 18px;
+  color: #123b60;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(22, 197, 232, .24), transparent 43%),
+    radial-gradient(ellipse at 0% 100%, rgba(245, 181, 46, .22), transparent 48%),
+    linear-gradient(125deg, #d9f2f8 0%, #e8f7fa 48%, #fff0ce 100%);
+  box-shadow:
+    0 8px 22px rgba(18, 59, 96, .09),
+    inset 0 1px 0 rgba(255, 255, 255, .82);
+  font-size: clamp(16px, 1.18vw, 17px);
+  font-weight: 600;
+  line-height: 1.78;
+}
+.feed-post-card .feed-post-body .feed-formatted-content > p {
+  margin: 0 0 15px;
+  color: #29465a;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 1.78;
+}
+.feed-post-card .feed-post-body .feed-formatted-content > p:first-child {
+  color: #123b60;
+  font-weight: 850;
+  font-size: 1.04em;
+  line-height: 1.5;
+}
+.feed-post-card .feed-post-body .feed-formatted-content > p:last-child { margin-bottom: 0; }
+.feed-post-card .feed-post-body .feed-formatted-content h3,
+.feed-post-card .feed-post-body .feed-formatted-content h4,
+.feed-post-card .feed-post-body .feed-formatted-content h5 {
+  margin: 0 0 13px;
+  color: #075d7e;
+  font-weight: 850;
+  line-height: 1.35;
+}
+.feed-post-card .feed-post-body .feed-formatted-content strong {
+  color: #123b60;
+  font-weight: 850;
+}
+.feed-post-card .feed-post-body .feed-formatted-content em {
+  color: #087ca5;
+  font-weight: 700;
+}
+.feed-post-card .feed-post-body .feed-formatted-content li {
+  color: #29465a;
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .feed-post-card .feed-post-body {
+    margin: 14px 0 17px;
+    padding: 17px;
+    border-left-width: 4px;
+    border-radius: 15px;
+    font-size: 16px;
+    line-height: 1.72;
+  }
+  .feed-post-card .feed-post-body .feed-formatted-content > p { margin-bottom: 12px; }
+}
+
+/* Make the default engagement controls immediately noticeable on the light feed cards. */
+.feed-post-footer .feed-like-button:not(.is-liked),
+.feed-post-footer .feed-like-button:not(.is-liked) span,
+.feed-post-footer > span,
+.feed-post-footer > span svg,
+.feed-post-footer .feed-impression-count {
+  color: #000 !important;
 }

@@ -1,0 +1,71 @@
+name: VISITME full migration replay
+
+on:
+  push:
+    branches:
+      - reconcile/migration-source-history
+  pull_request:
+    branches:
+      - main
+      - work/initial-source-import
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-migration-replay:
+    name: Replay all production migrations on disposable PostgreSQL
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Install PostgreSQL 16
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16
+          sudo service postgresql start
+          sudo -u postgres createdb visitme_replay
+
+      - name: Bootstrap disposable Supabase platform shims
+        run: |
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/harness/platform_migration_replay_bootstrap.sql
+
+      - name: Verify migration inventory
+        shell: bash
+        run: |
+          mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
+          if [ "${#migrations[@]}" -ne 35 ]; then
+            echo "Expected 35 migration files (34 production + 1 new), found ${#migrations[@]}."
+            printf '%s\n' "${migrations[@]}"
+            exit 1
+          fi
+          if [ "${migrations[-1]}" != "20261224100000_secure_connection_lifecycle_and_notifications.sql" ]; then
+            echo "Connection lifecycle migration is not the final migration."
+            exit 1
+          fi
+          printf 'Replaying %s ordered migrations.\n' "${#migrations[@]}"
+
+      - name: Replay complete migration history in order
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r migration; do
+            echo "::group::Applying ${migration}"
+            sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -f "${migration}"
+            echo "::endgroup::"
+          done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
+
+      - name: Dump replayed function fingerprints for mismatch diagnosis
+        run: |
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -c "SELECT jsonb_pretty(jsonb_agg(jsonb_build_object('schema',n.nspname,'name',p.proname,'args',pg_get_function_identity_arguments(p.oid),'hash',md5(pg_get_functiondef(p.oid))) ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid))) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private') AND NOT (n.nspname='public' AND p.proname IN ('create_connection_notification','request_connection','respond_to_connection')) AND NOT (n.nspname='private' AND p.proname='lock_connection_pair_for_block_change');"
+
+      - name: Compare replayed schema with production fingerprints
+        run: |
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/harness/production_schema_parity.sql
+
+      - name: Verify reconstructed schema
+        run: |
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -c "SELECT jsonb_pretty(jsonb_build_object('public_tables',(SELECT count(*) FROM pg_tables WHERE schemaname='public'),'public_functions',(SELECT jsonb_agg(jsonb_build_object('name',p.proname,'args',pg_get_function_identity_arguments(p.oid),'hash',md5(pg_get_functiondef(p.oid))) ORDER BY p.proname,pg_get_function_identity_arguments(p.oid)) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public'),'private_functions',(SELECT jsonb_agg(jsonb_build_object('name',p.proname,'args',pg_get_function_identity_arguments(p.oid),'hash',md5(pg_get_functiondef(p.oid))) ORDER BY p.proname,pg_get_function_identity_arguments(p.oid)) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='private'),'public_policies',(SELECT count(*) FROM pg_policies WHERE schemaname='public'),'public_triggers',(SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND NOT t.tgisinternal),'public_indexes',(SELECT count(*) FROM pg_indexes WHERE schemaname='public')));"
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -c "SELECT count(*) AS connection_lifecycle_functions FROM information_schema.routines WHERE routine_schema='public' AND routine_name IN ('request_connection','respond_to_connection','cancel_connection_request');"

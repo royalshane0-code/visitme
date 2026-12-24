@@ -18,21 +18,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Check whether Guardian credentials are configured
-        id: credentials
+      - name: Verify required secrets
         env:
           SUPABASE_URL: ${{ secrets.VISITME_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VISITME_SUPABASE_PUBLISHABLE_KEY }}
           RESOURCE_GUARDIAN_TOKEN: ${{ secrets.VISITME_RESOURCE_GUARDIAN_TOKEN }}
         run: |
-          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_PUBLISHABLE_KEY" ] && [ -n "$RESOURCE_GUARDIAN_TOKEN" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "Resource Guardian is not activated yet; credentials will be added after the protected backend deployment steps."
-          fi
+          test -n "$SUPABASE_URL" || (echo "Missing VISITME_SUPABASE_URL" && exit 1)
+          test -n "$SUPABASE_PUBLISHABLE_KEY" || (echo "Missing VISITME_SUPABASE_PUBLISHABLE_KEY" && exit 1)
+          test -n "$RESOURCE_GUARDIAN_TOKEN" || (echo "Missing VISITME_RESOURCE_GUARDIAN_TOKEN" && exit 1)
       - name: Run Resource Guardian
-        if: steps.credentials.outputs.configured == 'true'
         env:
           SUPABASE_URL: ${{ secrets.VISITME_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VISITME_SUPABASE_PUBLISHABLE_KEY }}

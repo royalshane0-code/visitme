@@ -1308,3 +1308,241 @@ button, a, input, select, textarea { touch-action: manipulation; }
   border-color: #8cc9ec;
   background: var(--primary-100);
 }
+
+
+/* Keep the account dropdown above page content and restore a clear, reliable
+   pointer target for its actions on desktop, touch, and hybrid devices. */
+.topbar { z-index: 60; }
+.account-wrap { position: relative; z-index: 61; }
+.account-menu {
+  z-index: 62;
+  pointer-events: auto;
+  isolation: isolate;
+}
+.account-menu button {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: color .18s ease, background-color .18s ease, transform .18s ease;
+}
+.account-menu button:hover {
+  color: var(--primary-700);
+  background: var(--primary-100);
+}
+.account-menu button:focus-visible {
+  outline: 3px solid rgba(0, 187, 208, .45);
+  outline-offset: 2px;
+}
+
+/* My Profile title only — clean white backdrop; preserve the reduced title scale. */
+.profile-screen > .profile-v2-heading > div:first-child {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border: 1px solid rgba(0,0,0,.10);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(0,0,0,.08);
+}
+.profile-screen > .profile-v2-heading > div:first-child h1 {
+  margin: 0;
+  font-size: clamp(15px, 1.6vw, 24px);
+  line-height: 1.2;
+}
+
+
+/* My Profile title text only — strong black contrast on its existing brown backdrop. */
+.profile-screen > .profile-v2-heading > div:first-child h1,
+.profile-screen > .profile-v2-heading > div:first-child h1 * {
+  color: #000 !important;
+}
+
+
+/* My Profile: let the cover image own the full hero top edge; place controls over it. */
+.profile-screen:has(.profile-v2-hero) { gap: 22px; }
+.profile-v2-cover { min-height: 230px; }
+.profile-v2-cover > .profile-v2-heading {
+  position: absolute;
+  z-index: 3;
+  inset: 16px 18px auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  pointer-events: none;
+}
+.profile-v2-cover > .profile-v2-heading > div,
+.profile-v2-cover > .profile-v2-heading .profile-v2-heading-actions,
+.profile-v2-cover > .profile-v2-heading button { pointer-events: auto; }
+.profile-v2-cover > .profile-v2-heading .profile-v2-heading-actions {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+.profile-v2-cover > .profile-v2-heading > div:first-child {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border: 1px solid rgba(0,0,0,.10);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(0,0,0,.08);
+}
+.profile-v2-cover > .profile-v2-heading > div:first-child h1,
+.profile-v2-cover > .profile-v2-heading > div:first-child h1 * {
+  margin: 0;
+  color: #000 !important;
+  font-size: clamp(15px, 1.6vw, 24px);
+  line-height: 1.2;
+}
+@media (max-width: 560px) {
+  .profile-v2-cover { min-height: 185px; }
+  .profile-v2-cover > .profile-v2-heading {
+    inset: 10px 10px auto;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .profile-v2-cover > .profile-v2-heading > div:first-child { padding: 6px 9px; }
+  .profile-v2-cover > .profile-v2-heading .profile-v2-heading-actions {
+    width: auto;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .profile-v2-cover > .profile-v2-heading .profile-v2-heading-actions .button {
+    flex: 0 1 auto;
+    min-height: 34px;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+}
+
+
+/* My Profile cover photo: prioritize the top of uploaded images and give portraits more room. */
+.profile-screen .profile-v2-cover {
+  height: 270px;
+  min-height: 270px;
+  background-position: center top !important;
+}
+@media (max-width: 760px) {
+  .profile-screen .profile-v2-cover {
+    height: 220px;
+    min-height: 220px;
+    background-position: center top !important;
+  }
+}
+@media (max-width: 560px) {
+  .profile-screen .profile-v2-cover {
+    height: 190px;
+    min-height: 190px;
+    background-position: center top !important;
+  }
+}
+
+
+/* My Profile cover refinement: reclaim the top gap, show more of the portrait, and use the standard heading treatment. */
+.profile-screen:has(.profile-v2-hero) { margin-top: -18px; }
+.profile-screen .profile-v2-cover {
+  height: 320px;
+  min-height: 320px;
+  background-position: center 42% !important;
+}
+.profile-v2-cover > .profile-v2-heading > div:first-child {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.profile-v2-cover > .profile-v2-heading > div:first-child h1,
+.profile-v2-cover > .profile-v2-heading > div:first-child h1 * {
+  margin: 0;
+  color: #fff !important;
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 2px 8px rgba(0,0,0,.42);
+}
+@media (max-width: 760px) {
+  .profile-screen:has(.profile-v2-hero) { margin-top: -12px; }
+  .profile-screen .profile-v2-cover {
+    height: 260px;
+    min-height: 260px;
+    background-position: center 42% !important;
+  }
+}
+@media (max-width: 560px) {
+  .profile-screen:has(.profile-v2-hero) { margin-top: -8px; }
+  .profile-screen .profile-v2-cover {
+    height: 220px;
+    min-height: 220px;
+    background-position: center 42% !important;
+  }
+  .profile-v2-cover > .profile-v2-heading > div:first-child h1 {
+    font-size: 19px;
+  }
+}
+
+
+/* My Profile cover: never crop away the top of the uploaded image. */
+.profile-screen .profile-v2-cover {
+  height: 360px;
+  min-height: 360px;
+  background-position: center top !important;
+}
+@media (max-width: 760px) {
+  .profile-screen .profile-v2-cover {
+    height: 300px;
+    min-height: 300px;
+    background-position: center top !important;
+  }
+}
+@media (max-width: 560px) {
+  .profile-screen .profile-v2-cover {
+    height: 250px;
+    min-height: 250px;
+    background-position: center top !important;
+  }
+}
+
+
+/* My Profile cover: add 30% more vertical canvas while keeping the photo top-aligned. */
+.profile-screen .profile-v2-cover {
+  height: 468px;
+  min-height: 468px;
+  background-position: center top !important;
+}
+@media (max-width: 760px) {
+  .profile-screen .profile-v2-cover {
+    height: 390px;
+    min-height: 390px;
+    background-position: center top !important;
+  }
+}
+@media (max-width: 560px) {
+  .profile-screen .profile-v2-cover {
+    height: 325px;
+    min-height: 325px;
+    background-position: center top !important;
+  }
+}
+
+
+/* My Profile cover: shift the uploaded photo upward by exactly 20% of its available background-position range. Keep the approved cover canvas dimensions unchanged. */
+.profile-screen .profile-v2-cover {
+  background-position: center 20% !important;
+}
+@media (max-width: 760px) {
+  .profile-screen .profile-v2-cover {
+    background-position: center 20% !important;
+  }
+}
+@media (max-width: 560px) {
+  .profile-screen .profile-v2-cover {
+    background-position: center 20% !important;
+  }
+}
+
+@media(max-width:800px){.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
+html.visitme-reduce-motion *,html.visitme-reduce-motion *::before,html.visitme-reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}

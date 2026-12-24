@@ -1,4 +1,14 @@
-CREATE OR REPLACE FUNCTION private.record_post_impression(_post_id uuid)
+CREATE TABLE IF NOT EXISTS public.post_impressions (
+  post_id uuid NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE,
+  viewer_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  viewed_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (post_id, viewer_id)
+);
+ALTER TABLE public.post_impressions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public.post_impressions FROM PUBLIC, anon, authenticated;
+GRANT ALL PRIVILEGES ON TABLE public.post_impressions TO service_role;
+
+CREATE OR REPLACE FUNCTION public.record_post_impression(_post_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -39,7 +49,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION private.get_my_post_impression_counts(_post_ids uuid[])
+CREATE OR REPLACE FUNCTION public.get_my_post_impression_counts(_post_ids uuid[])
 RETURNS TABLE(post_id uuid, impression_count bigint)
 LANGUAGE sql
 SECURITY DEFINER
@@ -53,27 +63,8 @@ AS $$
   GROUP BY p.id;
 $$;
 
-REVOKE ALL ON FUNCTION private.record_post_impression(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION private.get_my_post_impression_counts(uuid[]) FROM PUBLIC, anon, authenticated;
-GRANT USAGE ON SCHEMA private TO authenticated;
-GRANT EXECUTE ON FUNCTION private.record_post_impression(uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION private.get_my_post_impression_counts(uuid[]) TO authenticated;
-
-CREATE OR REPLACE FUNCTION public.record_post_impression(_post_id uuid)
-RETURNS void
-LANGUAGE sql
-SECURITY INVOKER
-SET search_path = ''
-AS $$ SELECT private.record_post_impression(_post_id); $$;
-
-CREATE OR REPLACE FUNCTION public.get_my_post_impression_counts(_post_ids uuid[])
-RETURNS TABLE(post_id uuid, impression_count bigint)
-LANGUAGE sql
-SECURITY INVOKER
-SET search_path = ''
-AS $$ SELECT * FROM private.get_my_post_impression_counts(_post_ids); $$;
-
 REVOKE ALL ON FUNCTION public.record_post_impression(uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.get_my_post_impression_counts(uuid[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.record_post_impression(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_my_post_impression_counts(uuid[]) TO authenticated;
+;

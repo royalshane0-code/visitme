@@ -1,3 +1,4 @@
+
 -- VISITME Mission 1: establish a server-enforced moderation boundary.
 -- Public clients may read permitted comments and delete their own,
 -- but cannot create or edit comments directly. Only the server-side
@@ -52,16 +53,28 @@ GRANT USAGE ON SCHEMA private TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE private.comment_moderation_events
   TO service_role;
 
+-- Replace the old read policy: only approved comments are public.
+-- Authors can also see their own queued comments while the post remains
+-- visible to them under the posts table's RLS policy.
 DROP POLICY IF EXISTS comments_read_visible_posts ON public.comments;
 CREATE POLICY comments_read_approved_or_own_review
 ON public.comments
 FOR SELECT
 TO authenticated
 USING (
-  EXISTS (SELECT 1 FROM public.posts AS p WHERE p.id = comments.post_id)
-  AND (moderation_status = 'approved' OR author_id = (SELECT auth.uid()))
+  EXISTS (
+    SELECT 1
+    FROM public.posts AS p
+    WHERE p.id = comments.post_id
+  )
+  AND (
+    moderation_status = 'approved'
+    OR author_id = (SELECT auth.uid())
+  )
 );
 
+-- Remove direct client creation/edit paths so PostgREST cannot bypass
+-- the moderation function. Keep author deletion governed by existing RLS.
 DROP POLICY IF EXISTS comments_insert_self ON public.comments;
 DROP POLICY IF EXISTS comments_update_author ON public.comments;
 
@@ -69,3 +82,4 @@ REVOKE ALL PRIVILEGES ON TABLE public.comments FROM anon, authenticated;
 GRANT SELECT, DELETE ON TABLE public.comments TO authenticated;
 
 ALTER TABLE public.comments ENABLE ROW LEVEL SECURITY;
+;

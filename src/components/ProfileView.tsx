@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { MemberPlacesManager } from '@/components/MemberPlacesManager';
+
 import {
   Camera, Check, Globe2, Heart, Image, LockKeyhole, MapPin, MessageCircle,
   Pencil, Plus, RefreshCw, ShieldCheck, Trash2, UserRound, Users, X,
 } from 'lucide-react';
 import {
-  addComment, compressPostImage, createPost, deletePost, getMyConnections,
+  addComment, compressPostImage, compressProfileImage, createPost, deletePost, getMyConnections,
   getMyProfile, getMyProfileInterests, getPostComments, getPostReactions,
   getProfilePosts, getPublicProfileImage, removePostReaction, reactToPost,
   saveMyProfileInterests, updateMyProfile, uploadProfileImage,
@@ -21,35 +22,50 @@ type Props = {
 type ProfileTab = 'Posts' | 'About' | 'Photos' | 'Connections';
 type Reaction = { post_id: string; user_id: string; reaction: string };
 
+type ProfileViewCache = {
+  profile: VisitMeProfile;
+  posts: FeedPost[];
+  connections: Awaited<ReturnType<typeof getMyConnections>>;
+  reactions: Reaction[];
+  avatarUrl: string | null;
+  coverUrl: string | null;
+  interests: string[];
+};
+
+// Preserve the last successful profile payload between navigation changes.
+const profileViewCache = new Map<string, ProfileViewCache>();
+
 const dateLabel = (value: string) => new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
   timeStyle: 'short',
 }).format(new Date(value));
 
 export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props) {
-  const [profile, setProfile] = useState<VisitMeProfile | null>(null);
-  const [posts, setPosts] = useState<FeedPost[]>([]);
-  const [connections, setConnections] = useState<Awaited<ReturnType<typeof getMyConnections>>>([]);
-  const [reactions, setReactions] = useState<Reaction[]>([]);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const cachedProfile = profileViewCache.get(userId ?? '');
+  const [profile, setProfile] = useState<VisitMeProfile | null>(() => cachedProfile?.profile ?? null);
+  const [posts, setPosts] = useState<FeedPost[]>(() => profileViewCache.get(userId ?? '')?.posts ?? []);
+  const [connections, setConnections] = useState<Awaited<ReturnType<typeof getMyConnections>>>(() => profileViewCache.get(userId ?? '')?.connections ?? []);
+  const [reactions, setReactions] = useState<Reaction[]>(() => profileViewCache.get(userId ?? '')?.reactions ?? []);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => profileViewCache.get(userId ?? '')?.avatarUrl ?? null);
+  const [avatarImageFailed, setAvatarImageFailed] = useState(false);
+  const [coverUrl, setCoverUrl] = useState<string | null>(() => profileViewCache.get(userId ?? '')?.coverUrl ?? null);
   const [tab, setTab] = useState<ProfileTab>('Posts');
-  const [loading, setLoading] = useState(Boolean(userId));
+  const [loading, setLoading] = useState(Boolean(userId && !profileViewCache.has(userId)));
   const [loadError, setLoadError] = useState('');
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState<'avatar' | 'cover' | null>(null);
   const [posting, setPosting] = useState(false);
   const [commentingOn, setCommentingOn] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [username, setUsername] = useState('');
-  const [bio, setBio] = useState('');
-  const [city, setCity] = useState('');
-  const [countryCode, setCountryCode] = useState('');
-  const [visibility, setVisibility] = useState('private');
-  const [discoverable, setDiscoverable] = useState(false);
-  const [interests, setInterests] = useState<string[]>([]);
-  const [interestDraft, setInterestDraft] = useState('');
+  const [name, setName] = useState(() => cachedProfile?.profile.display_name ?? '');
+  const [username, setUsername] = useState(() => cachedProfile?.profile.username ?? '');
+  const [bio, setBio] = useState(() => cachedProfile?.profile.bio ?? '');
+  const [city, setCity] = useState(() => cachedProfile?.profile.city ?? '');
+  const [countryCode, setCountryCode] = useState(() => cachedProfile?.profile.country_code ?? '');
+  const [visibility, setVisibility] = useState(() => cachedProfile?.profile.profile_visibility ?? 'public');
+  const [discoverable, setDiscoverable] = useState(() => Boolean(cachedProfile?.profile.is_discoverable ?? true));
+  const [interests, setInterests] = useState<string[]>(() => profileViewCache.get(userId ?? '')?.interests ?? []);
+  const [interestDraft, setInterestDraft] = useState(() => (cachedProfile?.interests ?? []).join(', '));
   const [composer, setComposer] = useState('');
   const [postCategory, setPostCategory] = useState<'Places & Travel' | 'Art & Design' | 'Local Experiences' | 'Nature & Wildlife' | 'Music' | 'Games' | 'Business' | 'Fun & Entertainment'>('Places & Travel');
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
@@ -60,73 +76,72 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
   const [openComments, setOpenComments] = useState<string[]>([]);
   const publishAttempt = useRef<{ fingerprint: string; requestId: string } | null>(null);
 
+  const showToastRef = useRef(onShowToast);
+  useEffect(() => { showToastRef.current = onShowToast; }, [onShowToast]);
+  useEffect(() => { setAvatarImageFailed(false); }, [avatarUrl]);
+
   const refresh = useCallback(async () => {
     if (!userId) {
-      setProfile(null);
-      setPosts([]);
-      setConnections([]);
-      setReactions([]);
-      setLoading(false);
+      setProfile(null); setPosts([]); setConnections([]); setReactions([]);
+      setAvatarUrl(null); setCoverUrl(null); setInterests([]); setLoading(false);
       return;
     }
-    setLoading(true);
+    const cached = profileViewCache.get(userId);
+    if (!cached) setLoading(true);
     setLoadError('');
     try {
-      // Load the authenticated member's own profile first. Secondary sections
-      // must never prevent the real profile from opening.
+      // Reveal the lightweight profile row and avatar before loading secondary sections.
       const nextProfile = await getMyProfile(userId);
       if (!nextProfile) throw new Error('Your VisitMe profile could not be found for this signed-in account.');
-      setProfile(nextProfile);
-      setName(nextProfile.display_name?.trim() || email?.split('@')[0] || 'VISITME Member');
-      setUsername(nextProfile.username ?? '');
-      setBio(nextProfile.bio ?? '');
-      setCity(nextProfile.city ?? '');
-      setCountryCode(nextProfile.country_code ?? '');
-      setVisibility(nextProfile.profile_visibility ?? 'private');
-      setDiscoverable(Boolean(nextProfile.is_discoverable));
-
-      const [postsResult, connectionsResult, interestsResult, avatarResult, coverResult] = await Promise.allSettled([
-        getProfilePosts(userId, 50),
-        getMyConnections(userId),
-        getMyProfileInterests(userId),
+      const [nextAvatarUrl, nextCoverUrl] = await Promise.all([
         getPublicProfileImage(nextProfile.avatar_path, 'avatar'),
         getPublicProfileImage(nextProfile.cover_path, 'cover'),
       ]);
-
+      setProfile(nextProfile); setAvatarUrl(nextAvatarUrl); setCoverUrl(nextCoverUrl);
+      setName(nextProfile.display_name?.trim() || email?.split('@')[0] || 'VISITME Member');
+      setUsername(nextProfile.username ?? ''); setBio(nextProfile.bio ?? '');
+      setCity(nextProfile.city ?? ''); setCountryCode(nextProfile.country_code ?? '');
+      setVisibility(nextProfile.profile_visibility ?? 'private');
+      setDiscoverable(Boolean(nextProfile.is_discoverable));
+      setLoading(false);
+      const existing = profileViewCache.get(userId);
+      profileViewCache.set(userId, {
+        profile: nextProfile, posts: existing?.posts ?? [], connections: existing?.connections ?? [],
+        reactions: existing?.reactions ?? [], avatarUrl: nextAvatarUrl, coverUrl: nextCoverUrl,
+        interests: existing?.interests ?? [],
+      });
+      const [postsResult, connectionsResult, interestsResult] = await Promise.allSettled([
+        getProfilePosts(userId, 50), getMyConnections(userId), getMyProfileInterests(userId),
+      ]);
       const sectionErrors: string[] = [];
+      let nextPosts = profileViewCache.get(userId)?.posts ?? [];
+      let nextConnections = profileViewCache.get(userId)?.connections ?? [];
+      let nextInterests = profileViewCache.get(userId)?.interests ?? [];
       if (postsResult.status === 'fulfilled') {
-        setPosts(postsResult.value);
-        const reactionsResult = await Promise.allSettled([getPostReactions(postsResult.value.map((post) => post.id))]);
-        if (reactionsResult[0].status === 'fulfilled') setReactions(reactionsResult[0].value as Reaction[]);
-        else { setReactions([]); sectionErrors.push('post reactions'); }
-      } else { setPosts([]); setReactions([]); sectionErrors.push('posts'); }
-
-      if (connectionsResult.status === 'fulfilled') setConnections(connectionsResult.value);
-      else { setConnections([]); sectionErrors.push('connections'); }
-
+        nextPosts = postsResult.value; setPosts(nextPosts);
+        void getPostReactions(nextPosts.map((post) => post.id)).then((result) => {
+          const nextReactions = result as Reaction[]; setReactions(nextReactions);
+          const current = profileViewCache.get(userId);
+          if (current) profileViewCache.set(userId, { ...current, reactions: nextReactions });
+        }).catch(() => showToastRef.current('Your posts loaded, but reactions could not be refreshed.'));
+      } else sectionErrors.push('posts');
+      if (connectionsResult.status === 'fulfilled') { nextConnections = connectionsResult.value; setConnections(nextConnections); }
+      else sectionErrors.push('connections');
       if (interestsResult.status === 'fulfilled') {
-        setInterests(interestsResult.value);
-        setInterestDraft(interestsResult.value.join(', '));
-      } else { setInterests([]); setInterestDraft(''); sectionErrors.push('interests'); }
-
-      if (avatarResult.status === 'fulfilled') setAvatarUrl(avatarResult.value);
-      else { setAvatarUrl(null); sectionErrors.push('profile photo'); }
-
-      if (coverResult.status === 'fulfilled') setCoverUrl(coverResult.value);
-      else { setCoverUrl(null); sectionErrors.push('cover photo'); }
-
-      if (sectionErrors.length) {
-        onShowToast('Your profile is connected. Some sections need a refresh: ' + sectionErrors.join(', ') + '.');
-      }
+        nextInterests = interestsResult.value; setInterests(nextInterests); setInterestDraft(nextInterests.join(', '));
+      } else sectionErrors.push('interests');
+      const current = profileViewCache.get(userId);
+      profileViewCache.set(userId, {
+        profile: nextProfile, posts: nextPosts, connections: nextConnections,
+        reactions: current?.reactions ?? [], avatarUrl: nextAvatarUrl, coverUrl: nextCoverUrl, interests: nextInterests,
+      });
+      if (sectionErrors.length) showToastRef.current('Your profile is connected. Some sections need a refresh: ' + sectionErrors.join(', ') + '.');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Your profile could not be loaded.';
-      setProfile(null);
-      setLoadError(message);
-      onShowToast(message);
-    } finally {
-      setLoading(false);
-    }
-  }, [userId, email, onShowToast]);
+      if (!profileViewCache.has(userId)) { setProfile(null); setLoadError(message); showToastRef.current(message); }
+      else showToastRef.current('Could not refresh your profile just now. Showing your last loaded profile.');
+    } finally { setLoading(false); }
+  }, [userId, email]);
 
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => () => {
@@ -148,10 +163,16 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
     if (!file || !userId || uploadingImage) return;
     setUploadingImage(kind);
     try {
-      const compressed = await compressPostImage(file);
+      const compressed = await compressProfileImage(file, kind);
       const url = await uploadProfileImage(userId, compressed, kind);
       if (kind === 'avatar') setAvatarUrl(url);
       else setCoverUrl(url);
+      const cached = profileViewCache.get(userId);
+      if (cached) profileViewCache.set(userId, {
+        ...cached,
+        avatarUrl: kind === 'avatar' ? url : cached.avatarUrl,
+        coverUrl: kind === 'cover' ? url : cached.coverUrl,
+      });
       onShowToast(kind === 'avatar' ? 'Profile photo updated.' : 'Cover photo updated.');
     } catch (error) {
       onShowToast(error instanceof Error ? error.message : 'The image could not be uploaded.');
@@ -164,10 +185,16 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
     event.preventDefault();
     if (!userId || saving) return;
     const cleanName = name.trim();
-    const cleanUsername = username.trim();
+    const cleanUsername = username.trim().replace(/\s+/gu, ' ');
+    const usernameLength = [...cleanUsername].length;
+    const usernameHasLetterOrNumber = /[\p{L}\p{N}]/u.test(cleanUsername);
+    const usernameHasUnsupportedCharacter = !/^[\p{L}\p{M}\p{N}\p{P}\p{S}\p{Zs}]+$/u.test(cleanUsername);
     if (!cleanName) { onShowToast('Please add your display name.'); return; }
-    if (cleanUsername && !/^[a-zA-Z0-9_.]{3,30}$/.test(cleanUsername)) {
-      onShowToast('Username must be 3–30 characters and use letters, numbers, dots or underscores.');
+    if (cleanUsername && (
+      usernameLength < 3 || usernameLength > 30 ||
+      !usernameHasLetterOrNumber || usernameHasUnsupportedCharacter
+    )) {
+      onShowToast('Username must be 3–30 characters and include a letter or number. Spaces and punctuation are allowed.');
       return;
     }
     setSaving(true);
@@ -185,6 +212,8 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
       setProfile(updated);
       setInterests(savedInterests);
       setInterestDraft(savedInterests.join(', '));
+      const cached = profileViewCache.get(userId);
+      if (cached) profileViewCache.set(userId, { ...cached, profile: updated, interests: savedInterests });
       setEditing(false);
       onShowToast('Your profile has been updated.');
     } catch (error) {
@@ -332,26 +361,23 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
 
   return (
     <section className="view-stack profile-screen">
-      <header className="page-header profile-v2-heading">
-        <div>
-          <h1>My Profile</h1>
-        </div>
-        <div className="profile-v2-heading-actions">
-          <button className="button button-outline" type="button" onClick={() => void refresh()} disabled={loading}>
-            <RefreshCw size={15} className={loading ? 'profile-v2-spin' : ''} /> Refresh
-          </button>
-          <button className="button button-primary" type="button" onClick={() => setEditing((value) => !value)} disabled={loading || !profile}>
-            <Pencil size={15} /> {editing ? 'Close editor' : 'Edit profile'}
-          </button>
-        </div>
-      </header>
-
       {loading ? (
         <div className="profile-v2-loading"><span className="profile-v2-spinner" /><p>Loading…</p></div>
       ) : profile ? (
         <>
           <section className="profile-v2-hero">
             <div className="profile-v2-cover" style={coverUrl ? { backgroundImage: 'linear-gradient(90deg,rgba(8,42,74,.22),rgba(8,124,165,.10)),url("' + coverUrl + '")' } : undefined}>
+              <header className="page-header profile-v2-heading">
+                <div><h1>My Profile</h1></div>
+                <div className="profile-v2-heading-actions">
+                  <button className="button button-outline" type="button" onClick={() => void refresh()} disabled={loading}>
+                    <RefreshCw size={15} className={loading ? 'profile-v2-spin' : ''} /> Refresh
+                  </button>
+                  <button className="button button-primary" type="button" onClick={() => setEditing((value) => !value)} disabled={loading || !profile}>
+                    <Pencil size={15} /> {editing ? 'Close editor' : 'Edit profile'}
+                  </button>
+                </div>
+              </header>
               <div className="profile-v2-cover-orbit" aria-hidden="true"><span /><span /><span /></div>
               <label className="profile-v2-cover-action">
                 <Camera size={15} /> {uploadingImage === 'cover' ? 'Uploading…' : 'Change cover'}
@@ -360,14 +386,14 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
             </div>
             <div className="profile-v2-identity">
               <div className="profile-v2-avatar-wrap">
-                {avatarUrl ? <img className="profile-v2-avatar" src={avatarUrl} alt="Your profile" /> : <div className="profile-v2-avatar profile-v2-avatar-fallback"><UserRound size={42} /></div>}
+                {avatarUrl && !avatarImageFailed ? <img className="profile-v2-avatar" src={avatarUrl} alt="Your profile" loading="eager" decoding="async" fetchPriority="high" onError={() => setAvatarImageFailed(true)} /> : <div className="profile-v2-avatar profile-v2-avatar-fallback"><UserRound size={42} /></div>}
                 <label className="profile-v2-avatar-action" aria-label="Change profile photo">
                   <Camera size={14} />
                   <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={Boolean(uploadingImage)} onChange={(event) => void handleProfileImage(event, 'avatar')} />
                 </label>
               </div>
               <div className="profile-v2-identity-copy">
-                <h2>{profile.display_name?.trim() || email?.split('@')[0] || 'VISITME Member'}</h2>
+                <h2>{profile.display_name || 'Your name'}</h2>
                 <p>@{profile.username || 'username not set'}</p>
                 <div className="profile-v2-bio">{profile.bio || 'Add a short introduction so people can get to know you.'}</div>
                 <div className="profile-v2-meta">
@@ -392,11 +418,11 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
               </div>
               <div className="profile-v2-form-grid">
                 <label>Display name<input value={name} onChange={(event) => setName(event.target.value)} maxLength={70} required /></label>
-                <label>Username<input value={username} onChange={(event) => setUsername(event.target.value.replace(/[^a-zA-Z0-9_.]/g, '').slice(0, 30))} maxLength={30} placeholder="3–30 characters" /></label>
-                <label className="profile-v2-wide">About you<textarea value={bio} onChange={(event) => setBio(event.target.value)} maxLength={240} rows={3} /><small>{bio.length}/240 characters</small></label>
+                <label>Username<input value={username} onChange={(event) => setUsername(event.target.value)} maxLength={30} placeholder="3–30 characters; spaces & punctuation allowed" /></label>
+                <label className="profile-v2-wide">About you<textarea spellCheck={true} value={bio} onChange={(event) => setBio(event.target.value)} maxLength={240} rows={3} /><small>{bio.length}/240 characters</small></label>
                 <label>City or region<input value={city} onChange={(event) => setCity(event.target.value)} maxLength={80} placeholder="City or region" /></label>
                 <label>Country code<input value={countryCode} onChange={(event) => setCountryCode(event.target.value.toUpperCase().slice(0, 2))} maxLength={2} placeholder="e.g. ZM" /></label>
-                <label className="profile-v2-wide">Interests<input value={interestDraft} onChange={(event) => setInterestDraft(event.target.value)} maxLength={240} placeholder="Photography, music, nature…" /></label>
+                <label className="profile-v2-wide">Interests<input spellCheck={true} value={interestDraft} onChange={(event) => setInterestDraft(event.target.value)} maxLength={240} placeholder="Photography, music, nature…" /></label>
                 <label>Profile visibility<select value={visibility} onChange={(event) => setVisibility(event.target.value)}><option value="private">Private</option><option value="public">Public</option></select></label>
                 <label className="profile-v2-discoverable"><input type="checkbox" checked={discoverable} onChange={(event) => setDiscoverable(event.target.checked)} /> Allow my profile to appear in People discovery</label>
               </div>
@@ -406,8 +432,6 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
               </div>
             </form>
           )}
-
-          <MemberPlacesManager userId={userId} onShowToast={onShowToast} />
 
           <MemberPlacesManager userId={userId} onShowToast={onShowToast} />
 
@@ -424,9 +448,9 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
             {tab === 'Posts' && (
               <div className="profile-v2-posts">
                 <div className="profile-v2-composer">
-                  <div className="profile-v2-composer-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : <UserRound size={20} />}</div>
+                  <div className="profile-v2-composer-avatar">{avatarUrl && !avatarImageFailed ? <img src={avatarUrl} alt="" loading="eager" decoding="async" onError={() => setAvatarImageFailed(true)} /> : <UserRound size={20} />}</div>
                   <div className="profile-v2-composer-main">
-                    <textarea value={composer} onChange={(event) => setComposer(event.target.value)} maxLength={5000} rows={3} placeholder="Share a moment…" disabled={posting} />
+                    <textarea spellCheck={true} value={composer} onChange={(event) => setComposer(event.target.value)} maxLength={5000} rows={3} placeholder="Share a moment…" disabled={posting} />
                     <div className="profile-v2-composer-footer">
                       <div className="profile-v2-compose-tools">
                         <label className="profile-v2-attach"><Image size={16} /> Add photo<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={posting} onChange={chooseImage} /></label>
@@ -454,8 +478,8 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                   return (
                     <article className="profile-v2-post" key={post.id}>
                       <header className="profile-v2-post-head">
-                        <div className="profile-v2-post-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : <UserRound size={18} />}</div>
-                        <div><strong>{profile.display_name?.trim() || email?.split('@')[0] || 'You'}</strong><small>@{profile.username || 'member'} · {dateLabel(post.created_at)}</small></div>
+                        <div className="profile-v2-post-avatar">{avatarUrl && !avatarImageFailed ? <img src={avatarUrl} alt="" loading="lazy" decoding="async" onError={() => setAvatarImageFailed(true)} /> : <UserRound size={18} />}</div>
+                        <div><strong>{profile.display_name || 'You'}</strong><small>@{profile.username || 'member'} · {dateLabel(post.created_at)}</small></div>
                         <button className="profile-v2-delete" type="button" aria-label="Delete your post" onClick={() => void removeOwnPost(post.id)}><Trash2 size={16} /></button>
                       </header>
                       {post.moderation_status === 'review' && <div className="profile-v2-review"><ShieldCheck size={14} /> This post is visible only to you while awaiting review.</div>}
@@ -478,7 +502,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                                 </div>
                               ))}
                               <form className="profile-v2-comment-form" onSubmit={(event) => void submitComment(event, post.id)}>
-                                <input value={commentDrafts[post.id] ?? ''} onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a thoughtful comment…" maxLength={5000} disabled={commentingOn === post.id} />
+                                <input spellCheck={true} value={commentDrafts[post.id] ?? ''} onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a thoughtful comment…" maxLength={5000} disabled={commentingOn === post.id} />
                                 <button type="submit" disabled={commentingOn === post.id || !(commentDrafts[post.id] ?? '').trim()}>{commentingOn === post.id ? 'Checking…' : 'Send'}</button>
                               </form>
                             </div>

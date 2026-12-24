@@ -15,3 +15,4 @@ USING (
       AND (p.author_id = (SELECT auth.uid()) OR p.moderation_status = 'approved')
   )
 );
+;

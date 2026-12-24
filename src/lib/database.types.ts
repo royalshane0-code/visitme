@@ -16,7 +16,7 @@ export type Database = {
     Tables: {
       comments: {
         Row: {
-          author_id: string
+          author_id: string | null
           body: string
           created_at: string
           id: string
@@ -34,7 +34,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          author_id: string
+          author_id?: string | null
           body: string
           created_at?: string
           id?: string
@@ -51,7 +51,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          author_id?: string
+          author_id?: string | null
           body?: string
           created_at?: string
           id?: string
@@ -99,7 +99,7 @@ export type Database = {
           description: string
           id: string
           name: string
-          owner_id: string
+          owner_id: string | null
           updated_at: string
           visibility: string
         }
@@ -111,7 +111,7 @@ export type Database = {
           description?: string
           id?: string
           name: string
-          owner_id: string
+          owner_id?: string | null
           updated_at?: string
           visibility?: string
         }
@@ -122,7 +122,7 @@ export type Database = {
           description?: string
           id?: string
           name?: string
-          owner_id?: string
+          owner_id?: string | null
           updated_at?: string
           visibility?: string
         }
@@ -219,7 +219,7 @@ export type Database = {
       conversations: {
         Row: {
           created_at: string
-          created_by: string
+          created_by: string | null
           id: string
           is_group: boolean
           title: string | null
@@ -228,7 +228,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
-          created_by: string
+          created_by?: string | null
           id?: string
           is_group?: boolean
           title?: string | null
@@ -236,7 +236,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           id?: string
           is_group?: boolean
           title?: string | null
@@ -384,7 +384,7 @@ export type Database = {
           deleted_at: string | null
           edited_at: string | null
           id: string
-          sender_id: string
+          sender_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -395,7 +395,7 @@ export type Database = {
           deleted_at?: string | null
           edited_at?: string | null
           id?: string
-          sender_id: string
+          sender_id?: string | null
         }
         Update: {
           attachment_path?: string | null
@@ -405,7 +405,7 @@ export type Database = {
           deleted_at?: string | null
           edited_at?: string | null
           id?: string
-          sender_id?: string
+          sender_id?: string | null
         }
         Relationships: [
           {
@@ -568,7 +568,7 @@ export type Database = {
           object_path: string
           post_id: string
           sort_order: number
-          uploader_id: string
+          uploader_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -580,7 +580,7 @@ export type Database = {
           object_path: string
           post_id: string
           sort_order?: number
-          uploader_id: string
+          uploader_id?: string | null
         }
         Update: {
           alt_text?: string | null
@@ -591,7 +591,7 @@ export type Database = {
           object_path?: string
           post_id?: string
           sort_order?: number
-          uploader_id?: string
+          uploader_id?: string | null
         }
         Relationships: [
           {
@@ -649,7 +649,7 @@ export type Database = {
       }
       posts: {
         Row: {
-          author_id: string
+          author_id: string | null
           body: string
           category: string
           client_request_id: string | null
@@ -670,7 +670,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          author_id: string
+          author_id?: string | null
           body?: string
           category?: string
           client_request_id?: string | null
@@ -690,7 +690,7 @@ export type Database = {
           visibility?: string
         }
         Update: {
-          author_id?: string
+          author_id?: string | null
           body?: string
           category?: string
           client_request_id?: string | null
@@ -822,7 +822,7 @@ export type Database = {
           post_id: string | null
           reason: string
           reported_user_id: string | null
-          reporter_id: string
+          reporter_id: string | null
           status: string
         }
         ComputedFields: never
@@ -834,7 +834,7 @@ export type Database = {
           post_id?: string | null
           reason: string
           reported_user_id?: string | null
-          reporter_id: string
+          reporter_id?: string | null
           status?: string
         }
         Update: {
@@ -845,7 +845,7 @@ export type Database = {
           post_id?: string | null
           reason?: string
           reported_user_id?: string | null
-          reporter_id?: string
+          reporter_id?: string | null
           status?: string
         }
         Relationships: [
@@ -878,6 +878,121 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      resource_guardian_ledger: {
+        Row: {
+          bucket_id: string
+          consecutive_unreferenced_scans: number
+          created_at: string
+          deleted_at: string | null
+          first_seen_unreferenced_at: string
+          id: string
+          last_checked_at: string
+          last_error: string | null
+          last_run_id: string | null
+          last_seen_unreferenced_at: string
+          object_created_at: string | null
+          object_etag: string | null
+          object_path: string
+          object_size: number | null
+          quarantine_reason: string
+          quarantined_at: string
+          state: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket_id: string
+          consecutive_unreferenced_scans?: number
+          created_at?: string
+          deleted_at?: string | null
+          first_seen_unreferenced_at?: string
+          id?: string
+          last_checked_at?: string
+          last_error?: string | null
+          last_run_id?: string | null
+          last_seen_unreferenced_at?: string
+          object_created_at?: string | null
+          object_etag?: string | null
+          object_path: string
+          object_size?: number | null
+          quarantine_reason?: string
+          quarantined_at?: string
+          state?: string
+          updated_at?: string
+        }
+        Update: {
+          bucket_id?: string
+          consecutive_unreferenced_scans?: number
+          created_at?: string
+          deleted_at?: string | null
+          first_seen_unreferenced_at?: string
+          id?: string
+          last_checked_at?: string
+          last_error?: string | null
+          last_run_id?: string | null
+          last_seen_unreferenced_at?: string
+          object_created_at?: string | null
+          object_etag?: string | null
+          object_path?: string
+          object_size?: number | null
+          quarantine_reason?: string
+          quarantined_at?: string
+          state?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resource_guardian_ledger_last_run_id_fkey"
+            columns: ["last_run_id"]
+            isOneToOne: false
+            referencedRelation: "resource_guardian_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      resource_guardian_runs: {
+        Row: {
+          completed_at: string | null
+          deleted_objects: number
+          dry_run: boolean
+          error_summary: string | null
+          id: string
+          protected_objects: number
+          quarantined_objects: number
+          referenced_objects: number
+          scanned_objects: number
+          started_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          deleted_objects?: number
+          dry_run?: boolean
+          error_summary?: string | null
+          id?: string
+          protected_objects?: number
+          quarantined_objects?: number
+          referenced_objects?: number
+          scanned_objects?: number
+          started_at?: string
+          status?: string
+        }
+        Update: {
+          completed_at?: string | null
+          deleted_objects?: number
+          dry_run?: boolean
+          error_summary?: string | null
+          id?: string
+          protected_objects?: number
+          quarantined_objects?: number
+          referenced_objects?: number
+          scanned_objects?: number
+          started_at?: string
+          status?: string
+        }
+        Relationships: []
       }
       saved_places: {
         Row: {
@@ -913,22 +1028,71 @@ export type Database = {
           },
         ]
       }
+      user_account_controls: {
+        Row: {
+          control_type: "mute" | "restrict"
+          created_at: string
+          owner_id: string
+          target_display_name: string | null
+          target_id: string
+          target_username: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          control_type: "mute" | "restrict"
+          created_at?: string
+          owner_id: string
+          target_display_name?: string | null
+          target_id: string
+          target_username?: string | null
+        }
+        Update: {
+          control_type?: "mute" | "restrict"
+          created_at?: string
+          owner_id?: string
+          target_display_name?: string | null
+          target_id?: string
+          target_username?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_account_controls_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_account_controls_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_blocks: {
         Row: {
           blocked_id: string
           blocker_id: string
           created_at: string
+          target_display_name: string | null
+          target_username: string | null
         }
         ComputedFields: never
         Insert: {
           blocked_id: string
           blocker_id: string
           created_at?: string
+          target_display_name?: string | null
+          target_username?: string | null
         }
         Update: {
           blocked_id?: string
           blocker_id?: string
           created_at?: string
+          target_display_name?: string | null
+          target_username?: string | null
         }
         Relationships: [
           {
@@ -952,6 +1116,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      request_connection: {
+        Args: { _recipient_id: string }
+        Returns: {
+          id: string
+          requester_id: string
+          recipient_id: string
+          status: string
+          created_at: string
+          updated_at: string
+        }
+      }
+      respond_to_connection: {
+        Args: { _connection_id: string; _status: string }
+        Returns: {
+          id: string
+          requester_id: string
+          recipient_id: string
+          status: string
+          created_at: string
+          updated_at: string
+        }
+      }
       get_comment_moderation_count: {
         Args: { _actor_id: string; _since: string }
         Returns: number
@@ -973,6 +1159,23 @@ export type Database = {
       get_post_moderation_count: {
         Args: { _actor_id: string; _since: string }
         Returns: number
+      }
+      get_visitme_admin_audit: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          action: string
+          actor_id: string
+          created_at: string
+          details: Json
+          id: string
+          reason: string
+          target_user_id: string
+        }[]
+      }
+      is_visitme_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_visitme_admin_target: {
+        Args: { _target_user_id: string }
+        Returns: boolean
       }
       link_comment_moderation_event: {
         Args: { _comment_id: string; _event_id: string }
@@ -1007,6 +1210,29 @@ export type Database = {
           _reason: string
           _ruleset_version: string
           _score: number
+        }
+        Returns: string
+      }
+      record_visitme_admin_audit: {
+        Args: {
+          _action: string
+          _actor_id: string
+          _details?: Json
+          _reason: string
+          _target_user_id: string
+        }
+        Returns: string
+      }
+      release_visitme_storage_ownership: {
+        Args: { _target_user_id: string }
+        Returns: number
+      }
+      set_visitme_suspension: {
+        Args: {
+          _actor_id: string
+          _duration: string
+          _reason: string
+          _target_user_id: string
         }
         Returns: string
       }
