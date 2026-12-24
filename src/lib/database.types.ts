@@ -1200,6 +1200,7 @@ export type Database = {
           created_at: string
           closed_at: string | null
           can_appeal: boolean
+          appeal_status: string | null
         }[]
       }
       get_visitme_admin_audit: {
