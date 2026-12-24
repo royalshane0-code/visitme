@@ -367,3 +367,49 @@ as $function$
 $function$;
 revoke all on function public.get_my_report_cases() from public,anon;
 grant execute on function public.get_my_report_cases() to authenticated;
+
+
+-- An accepted appeal reopens the case for a fresh review. The moderator who
+-- made the original decision cannot decide that appeal themselves.
+create or replace function public.decide_report_appeal(_appeal_id uuid,_decided_by uuid,_status text,_reason text)
+returns table(report_id uuid,status text)
+language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_report_id uuid;
+  v_previous_status text;
+  v_original_moderator uuid;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
+  if _status not in ('accepted','rejected') or char_length(btrim(_reason)) < 8 or char_length(_reason) > 4000 then
+    raise exception 'A valid appeal decision and reason are required';
+  end if;
+  select a.report_id into v_report_id
+    from private.report_appeals a where a.id=_appeal_id and a.status='pending' for update;
+  if not found then raise exception 'Appeal is missing or no longer pending'; end if;
+  select r.status,r.assigned_moderator_id into v_previous_status,v_original_moderator
+    from public.reports r where r.id=v_report_id for update;
+  if v_original_moderator = _decided_by then
+    raise exception 'An appeal must be decided by a different moderator';
+  end if;
+  update private.report_appeals a
+    set status=_status,decision_reason=btrim(_reason),decided_by=_decided_by,decided_at=now(),updated_at=now()
+    where a.id=_appeal_id;
+  if _status='accepted' then
+    update public.reports r
+      set status='reviewing',assigned_moderator_id=_decided_by,
+          resolution_code=null,closed_at=null,
+          moderator_note='Appeal accepted; reopened for independent review.',
+          reviewed_at=coalesce(r.reviewed_at,now()),updated_at=now()
+      where r.id=v_report_id;
+    insert into private.report_case_events(report_id,actor_id,event_type,from_status,to_status,note,details)
+      values (v_report_id,_decided_by,'status_changed',v_previous_status,'reviewing',
+        'Appeal accepted; reopened for independent review.',jsonb_build_object('appeal_id',_appeal_id));
+  end if;
+  insert into private.report_case_events(report_id,actor_id,event_type,details)
+    values (v_report_id,_decided_by,'appeal_decided',jsonb_build_object('appeal_id',_appeal_id,'decision',_status,'reason',btrim(_reason)));
+  return query select v_report_id,_status;
+end;
+$function$;
