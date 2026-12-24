@@ -43,19 +43,44 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
   useEffect(() => { void refresh(); }, [refresh]);
 
   const refreshRef = useRef(refresh);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refreshDirtyRef = useRef(false);
   useEffect(() => { refreshRef.current = refresh; }, [refresh]);
 
   useEffect(() => {
     const client = requireSupabase();
+    const scheduleRefresh = () => {
+      // A hidden tab should not keep querying public discovery data. Remember
+      // that it became stale and refresh once when the member returns.
+      if (document.visibilityState !== 'visible') {
+        refreshDirtyRef.current = true;
+        return;
+      }
+      refreshDirtyRef.current = false;
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      // Coalesce related row changes into one pair of discovery reads.
+      refreshTimerRef.current = setTimeout(() => {
+        refreshTimerRef.current = null;
+        void refreshRef.current(true);
+      }, 800);
+    };
+
     const channel = client.channel('visitme-discovery-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'member_places' }, () => { void refreshRef.current(true); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => { void refreshRef.current(true); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profile_interests' }, () => { void refreshRef.current(true); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'member_places', filter: 'visibility=eq.public' }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter: 'profile_visibility=eq.public' }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profile_interests' }, scheduleRefresh)
       .subscribe();
-    const handleOnline = () => { void refreshRef.current(true); };
+
+    const handleOnline = () => scheduleRefresh();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && refreshDirtyRef.current) scheduleRefresh();
+    };
     window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
       void client.removeChannel(channel);
     };
   }, []);
