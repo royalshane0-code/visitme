@@ -14,6 +14,10 @@ jobs:
     name: Authenticated Supabase Auth, PostgREST and Edge Function tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      VISITME_TEST_SUPABASE_URL: https://ncpljejnpmekacvavyfi.supabase.co
+      VISITME_TEST_PUBLISHABLE_KEY: sb_publishable_bv0_eUYHX36Kp77EIlJt5g_dhq0C0e3
+      VISITME_TEST_SERVICE_ROLE_KEY: ${{ secrets.VISITME_TEST_SERVICE_ROLE_KEY }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -26,10 +30,6 @@ jobs:
         run: npm ci
       - name: Run authenticated API tests against isolated VISITME-TEST
         if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY != '' }}
-        env:
-          VISITME_TEST_SUPABASE_URL: https://ncpljejnpmekacvavyfi.supabase.co
-          VISITME_TEST_PUBLISHABLE_KEY: sb_publishable_bv0_eUYHX36Kp77EIlJt5g_dhq0C0e3
-          VISITME_TEST_SERVICE_ROLE_KEY: ${{ secrets.VISITME_TEST_SERVICE_ROLE_KEY }}
         run: node scripts/test-authenticated-api.mjs
       - name: Explain skipped test setup
         if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY == '' }}
