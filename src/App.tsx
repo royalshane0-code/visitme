@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { requireSupabase } from '@/lib/supabase';
 import { discoverPublicProfiles, getDiscoveryItems, getMyConnections, getMyProfile, getPublicProfileImage, requestConnection, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import { ConnectionsView } from '@/components/ConnectionsView';
+import { NotificationBell } from '@/components/NotificationBell';
 import {
   ArrowRight,
   Check,
@@ -132,6 +133,7 @@ function App() {
             )}
           </form>
           <div className="topbar-actions">
+            <NotificationBell userId={user?.id ?? null} onOpenConnections={() => openView('connections')} />
             <div className="account-wrap">
               <button className="account-button" type="button" onClick={() => setAccountOpen((current) => !current)} aria-expanded={accountOpen}>
                 <span className="account-avatar-placeholder"><UserRound size={18} /></span>
