@@ -1543,3 +1543,6 @@ button, a, input, select, textarea { touch-action: manipulation; }
     background-position: center 20% !important;
   }
 }
+
+@media(max-width:800px){.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
+html.visitme-reduce-motion *,html.visitme-reduce-motion *::before,html.visitme-reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
