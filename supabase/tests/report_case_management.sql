@@ -2,7 +2,7 @@
 begin;
 set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(63);
+select extensions.plan(66);
 
 select extensions.has_column('public','reports','target_type', 'reports identify the target type');
 select extensions.has_column('public','reports','target_id', 'reports identify the target record');
@@ -164,6 +164,47 @@ select extensions.ok(to_regclass('public.notifications_report_case_new_uidx') is
 select extensions.ok(has_function_privilege('service_role','public.notify_report_case_created(uuid)','EXECUTE'), 'only the trusted server can trigger new-case moderator notifications');
 select extensions.ok(not has_function_privilege('authenticated','public.notify_report_case_created(uuid)','EXECUTE'), 'members cannot trigger moderator case notifications');
 select extensions.ok(position('report_appeal_new' in pg_get_functiondef('public.submit_report_appeal(uuid,uuid,text)'::regprocedure)) > 0, 'appeal submissions notify eligible independent reviewers');
+
+-- Exercise real SQL requests under the authenticated database role, not only ACL metadata.
+set local role authenticated;
+select set_config('request.jwt.claim.role','authenticated',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+DO $authenticated_bypass$
+DECLARE
+  denied boolean;
+BEGIN
+  denied := false;
+  BEGIN
+    PERFORM 1 FROM public.reports LIMIT 1;
+  EXCEPTION WHEN insufficient_privilege THEN
+    denied := true;
+  END;
+  PERFORM extensions.ok(denied, 'an authenticated member cannot directly read confidential report rows');
+
+  denied := false;
+  BEGIN
+    INSERT INTO public.reports DEFAULT VALUES;
+  EXCEPTION WHEN insufficient_privilege THEN
+    denied := true;
+  END;
+  PERFORM extensions.ok(denied, 'an authenticated member cannot directly insert a report and bypass the trusted workflow');
+
+  denied := false;
+  BEGIN
+    PERFORM public.transition_report_case(
+      '20000000-0000-4000-8000-000000000099',
+      '10000000-0000-4000-8000-000000000003',
+      'resolved',
+      'bypass attempt',
+      'policy_violation'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    denied := true;
+  END;
+  PERFORM extensions.ok(denied, 'an authenticated member cannot invoke the privileged case transition RPC');
+END
+$authenticated_bypass$;
+reset role;
 
 select * from extensions.finish();
 rollback;
