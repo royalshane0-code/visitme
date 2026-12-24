@@ -120,13 +120,13 @@ values (
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000003', true);
 select extensions.throws_ok(
-  $select public.respond_to_connection(
+  $$select public.respond_to_connection(
     (select id from public.connections
      where requester_id='a1000000-0000-4000-8000-000000000001'
        and recipient_id='c1000000-0000-4000-8000-000000000003'
        and status='pending'),
     'accepted'
-  )$,
+  )$$,
   '42501',
   'A connection cannot be accepted while either member account is suspended.',
   'active recipient cannot accept while requester is suspended'
@@ -193,7 +193,7 @@ select extensions.is(
   'closed request history is preserved alongside the new pending request'
 );
 select extensions.throws_ok(
-  $update public.connections set status='accepted'
+  $$update public.connections set status='accepted
     where requester_id='a1000000-0000-4000-8000-000000000001'
       and recipient_id='c1000000-0000-4000-8000-000000000003'
       and status='pending'$,
@@ -202,18 +202,18 @@ select extensions.throws_ok(
   'direct table status updates are denied'
 );
 select extensions.throws_ok(
-  $insert into public.connections (requester_id, recipient_id)
+  $$insert into public.connections (requester_id, recipient_id)
     values ('a1000000-0000-4000-8000-000000000001',
-            'c1000000-0000-4000-8000-000000000003')$,
+            'c1000000-0000-4000-8000-000000000003')$$,
   '42501',
   'permission denied for table connections',
   'direct connection inserts are denied'
 );
 select extensions.throws_ok(
-  $insert into public.notifications (user_id, actor_id, type)
+  $$insert into public.notifications (user_id, actor_id, type)
     values ('a1000000-0000-4000-8000-000000000001',
             'a1000000-0000-4000-8000-000000000001',
-            'connection_request')$,
+            'connection_request')$$,
   '42501',
   'permission denied for table notifications',
   'direct notification inserts are denied'
