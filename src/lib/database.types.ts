@@ -815,38 +815,68 @@ export type Database = {
       }
       reports: {
         Row: {
+          assigned_moderator_id: string | null
+          category: string | null
+          closed_at: string | null
           comment_id: string | null
           created_at: string
           details: string
           id: string
+          moderator_note: string | null
           post_id: string | null
           reason: string
           reported_user_id: string | null
           reporter_id: string | null
+          request_id: string | null
+          resolution_code: string | null
+          reviewed_at: string | null
           status: string
+          target_id: string | null
+          target_type: string | null
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
+          assigned_moderator_id?: string | null
+          category?: string | null
+          closed_at?: string | null
           comment_id?: string | null
           created_at?: string
           details?: string
           id?: string
+          moderator_note?: string | null
           post_id?: string | null
           reason: string
           reported_user_id?: string | null
           reporter_id?: string | null
+          request_id?: string | null
+          resolution_code?: string | null
+          reviewed_at?: string | null
           status?: string
+          target_id?: string | null
+          target_type?: string | null
+          updated_at?: string
         }
         Update: {
+          assigned_moderator_id?: string | null
+          category?: string | null
+          closed_at?: string | null
           comment_id?: string | null
           created_at?: string
           details?: string
           id?: string
+          moderator_note?: string | null
           post_id?: string | null
           reason?: string
           reported_user_id?: string | null
           reporter_id?: string | null
+          request_id?: string | null
+          resolution_code?: string | null
+          reviewed_at?: string | null
           status?: string
+          target_id?: string | null
+          target_type?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
