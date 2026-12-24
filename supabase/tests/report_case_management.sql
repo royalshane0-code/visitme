@@ -2,7 +2,7 @@
 begin;
 set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(28);
+select extensions.plan(29);
 
 select extensions.has_column('public','reports','target_type', 'reports identify the target type');
 select extensions.has_column('public','reports','target_id', 'reports identify the target record');
@@ -36,6 +36,7 @@ select extensions.ok(has_function_privilege('authenticated','public.get_my_repor
 select extensions.ok(not has_function_privilege('anon','public.get_my_report_cases()','EXECUTE'), 'anonymous users cannot inspect member report status');
 
 select extensions.ok(position('reopened for independent review' in pg_get_functiondef('public.decide_report_appeal(uuid,uuid,text,text)'::regprocedure)) > 0, 'accepted appeals reopen cases for independent review');
+select extensions.ok(position('event_type' in pg_get_indexdef('private.report_case_events_appeal_uidx'::regclass)) > 0, 'appeal submission and decision events have separate uniqueness keys');
 
 select extensions.ok(not has_table_privilege('authenticated','private.report_submission_counters','SELECT'), 'members cannot inspect private report rate counters');
 select extensions.ok(not has_function_privilege('authenticated','public.consume_report_submission_slot(uuid)','EXECUTE'), 'members cannot invoke the privileged report rate limiter');
