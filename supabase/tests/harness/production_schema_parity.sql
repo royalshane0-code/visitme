@@ -68,7 +68,7 @@ BEGIN
    WHERE n.nspname IN ('public','private')
      AND NOT (n.nspname='public' AND p.proname IN ('create_connection_notification','request_connection','respond_to_connection'))
      AND NOT (n.nspname='private' AND p.proname='lock_connection_pair_for_block_change')
-     AND NOT (n.nspname='public' AND p.proname IN ('record_report_case_event','record_report_evidence','get_report_case_evidence','get_report_case_events','submit_report_appeal','list_report_appeals','decide_report_appeal','transition_report_case','get_my_report_cases'));
+     AND NOT (n.nspname='public' AND p.proname IN ('record_report_case_event','record_report_evidence','get_report_case_evidence','get_report_case_events','submit_report_appeal','list_report_appeals','decide_report_appeal','transition_report_case','get_my_report_cases','consume_report_submission_slot'));
   IF actual_count <> 22 OR actual_hash <> '4d554e98df6089b86b6745c545f01752' THEN
     RAISE EXCEPTION 'Function parity failed: count %, hash %', actual_count, actual_hash;
   END IF;
