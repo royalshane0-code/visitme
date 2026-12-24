@@ -542,7 +542,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                               ))}
                               <form className="profile-v2-comment-form" onSubmit={(event) => void submitComment(event, post.id)}>
                                 <input spellCheck={true} value={commentDrafts[post.id] ?? ''} onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a thoughtful comment…" maxLength={5000} disabled={commentingOn === post.id} />
-                                <button type="submit" disabled={commentingOn === post.id || !(commentDrafts[post.id] ?? '').trim()}>{commentingOn === post.id ? 'Checking…' : 'Send'}</button>
+                                <button type="submit" disabled={commentingOn === post.id || !(commentDrafts[post.id] ?? '').trim()}>{commentingOn === post.id ? 'Sending…' : 'Send'}</button>
                               </form>
                             </div>
                           )}
