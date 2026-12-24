@@ -38,9 +38,9 @@ select extensions.ok(not has_function_privilege('anon','public.get_my_report_cas
 select extensions.ok(position('reopened for independent review' in pg_get_functiondef('public.decide_report_appeal(uuid,uuid,text,text)'::regprocedure)) > 0, 'accepted appeals reopen cases for independent review');
 select extensions.ok(position('event_type' in pg_get_indexdef('private.report_case_events_appeal_uidx'::regclass)) > 0, 'appeal submission and decision events have separate uniqueness keys');
 
-select extensions.ok(not has_table_privilege('authenticated','private.report_submission_counters','SELECT'), 'members cannot inspect private report rate counters');
-select extensions.ok(not has_function_privilege('authenticated','public.consume_report_submission_slot(uuid)','EXECUTE'), 'members cannot invoke the privileged report rate limiter');
-select extensions.ok(has_function_privilege('service_role','public.consume_report_submission_slot(uuid)','EXECUTE'), 'the trusted server can atomically consume report rate-limit slots');
+select extensions.ok(not has_table_privilege('authenticated','private.report_submission_events','SELECT'), 'members cannot inspect private report submission events');
+select extensions.ok(not has_function_privilege('authenticated','public.consume_report_submission_slot(uuid,uuid)','EXECUTE'), 'members cannot invoke the privileged report rate limiter');
+select extensions.ok(has_function_privilege('service_role','public.consume_report_submission_slot(uuid,uuid)','EXECUTE'), 'the trusted server can atomically consume idempotent rolling report rate-limit slots');
 
 select * from extensions.finish();
 rollback;
