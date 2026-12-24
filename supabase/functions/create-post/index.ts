@@ -35,6 +35,18 @@ type ModerationResult = {
   category_scores: Record<string, number>;
 };
 
+function normalizeForModeration(text: string): string {
+  const normalized = text.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "").toLowerCase();
+  const spacedLetters = normalized.replace(/\b(?:[a-z0-9][\s._*~\-]){2,}[a-z0-9]\b/g, (value) => value.replace(/[\s._*~\-]/g, ""));
+  return spacedLetters
+    .replace(/([a-z])[0@](?=[a-z]|\b)/g, "$1o")
+    .replace(/([a-z])[13!|](?=[a-z]|\b)/g, "$1i")
+    .replace(/([a-z])3(?=[a-z]|\b)/g, "$1e")
+    .replace(/([a-z])4(?=[a-z]|\b)/g, "$1a")
+    .replace(/([a-z])[5$](?=[a-z]|\b)/g, "$1s")
+    .replace(/([a-z])7(?=[a-z]|\b)/g, "$1t");
+}
+
 function looksLikeSuspectedChildSexualExploitation(text: string): boolean {
   const minor = /\b(?:under\s*(?:1[0-7]|18)|underage|minor|child|children|kid|little\s+(?:girl|boy))\b/i;
   const sexual = /\b(?:sex(?:ual)?|nude|naked|porn(?:ography)?|explicit|rape|molest|groom(?:ing)?|touch(?:ing)?)\b/i;
@@ -230,7 +242,9 @@ Deno.serve(async (req: Request) => {
         let provider = "openai";
         let model = MODEL;
 
-        if (looksLikeSuspectedChildSexualExploitation(body)) {
+        const normalizedBody = normalizeForModeration(body);
+        const moderationInput = normalizedBody === body ? body : `${body}\n${normalizedBody}`;
+        if (looksLikeSuspectedChildSexualExploitation(body) || looksLikeSuspectedChildSexualExploitation(normalizedBody)) {
           decision = "review";
           categories = ["child_safety_manual_review"];
           reason = "A child-safety signal requires authorized human review. This text was not sent to an external moderation provider.";
@@ -240,7 +254,7 @@ Deno.serve(async (req: Request) => {
           const response = await fetch("https://api.openai.com/v1/moderations", {
             method: "POST",
             headers: { "Authorization": `Bearer ${openAiKey}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ model: MODEL, input: body }),
+            body: JSON.stringify({ model: MODEL, input: moderationInput }),
             signal: AbortSignal.timeout(12_000),
           });
           if (!response.ok) throw new Error("Moderation provider unavailable");
