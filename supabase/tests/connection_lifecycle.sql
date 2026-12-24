@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(21);
+select extensions.plan(25);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at, raw_user_meta_data
@@ -116,6 +116,14 @@ values ('c1000000-0000-4000-8000-000000000003',
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000003', true);
 select extensions.is(
+  (select count(*) from public.connections
+   where requester_id='a1000000-0000-4000-8000-000000000001'
+     and recipient_id='c1000000-0000-4000-8000-000000000003'
+     and status='pending'),
+  1::bigint,
+  'blocked recipient can still read the pending request to decline'
+);
+select extensions.is(
   (public.respond_to_connection(
     (select id from public.connections
      where requester_id='a1000000-0000-4000-8000-000000000001'
@@ -140,6 +148,14 @@ values ('c1000000-0000-4000-8000-000000000003',
         'a1000000-0000-4000-8000-000000000001');
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
+select extensions.is(
+  (select count(*) from public.connections
+   where requester_id='a1000000-0000-4000-8000-000000000001'
+     and recipient_id='c1000000-0000-4000-8000-000000000003'
+     and status='pending'),
+  1::bigint,
+  'blocked requester can still read the pending request to cancel'
+);
 select extensions.is(
   (public.respond_to_connection(
     (select id from public.connections
@@ -170,6 +186,16 @@ values (
   'c1000000-0000-4000-8000-000000000003'
 );
 set local role authenticated;
+select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000003', true);
+select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
+select extensions.is(
+  (select count(*) from public.connections
+   where requester_id='a1000000-0000-4000-8000-000000000001'
+     and recipient_id='c1000000-0000-4000-8000-000000000003'
+     and status='pending'),
+  1::bigint,
+  'suspended requester can still read the pending request to cancel'
+);
 select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000003', true);
 select extensions.throws_ok(
   $$select public.respond_to_connection(
@@ -202,6 +228,14 @@ values
   );
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000003', true);
+select extensions.is(
+  (select count(*) from public.connections
+   where requester_id='a1000000-0000-4000-8000-000000000001'
+     and recipient_id='c1000000-0000-4000-8000-000000000003'
+     and status='pending'),
+  1::bigint,
+  'suspended recipient can still read the pending request to decline'
+);
 select extensions.is(
   (public.respond_to_connection(
     (select id from public.connections
