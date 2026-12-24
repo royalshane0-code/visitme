@@ -135,12 +135,12 @@ begin
     raise exception 'Only the requester can cancel this request.' using errcode = '42501';
   end if;
 
-  if exists (
+  if _status = 'accepted' and exists (
     select 1 from public.user_blocks b
     where b.blocker_id in (v_connection.requester_id, v_connection.recipient_id)
       and b.blocked_id in (v_connection.requester_id, v_connection.recipient_id)
   ) then
-    raise exception 'This request cannot be updated because of a member safety setting.' using errcode = '42501';
+    raise exception 'This request cannot be accepted because of a member safety setting.' using errcode = '42501';
   end if;
 
   if _status = 'accepted' and exists (
