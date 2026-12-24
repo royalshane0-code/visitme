@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check, Clock3, Heart, RefreshCw, Search, UserRound, Users, X,
 } from 'lucide-react';
@@ -26,6 +26,7 @@ function displayName(profile: NonNullable<ReturnType<typeof otherProfile>>) {
 }
 
 export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToast }: Props) {
+  const requestVersion = useRef(0);
   const [connections, setConnections] = useState<VisitMeConnectionWithProfiles[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
   const [tab, setTab] = useState<ConnectionTab>('connections');
@@ -36,28 +37,43 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
   const [error, setError] = useState('');
 
   const refresh = useCallback(async (quiet = false) => {
-    if (!userId) { setConnections([]); setLoading(false); return; }
+    const version = ++requestVersion.current;
+    if (!userId) {
+      setConnections([]);
+      setAvatars({});
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
     if (!quiet) setLoading(true);
     setRefreshing(true);
     setError('');
     try {
       const rows = await getMyConnectionsWithProfiles(userId);
-      setConnections(rows);
+      if (version !== requestVersion.current) return;
       const paths = [...new Set(rows.map((row) => otherProfile(row, userId)?.avatar_path).filter((path): path is string => Boolean(path)))];
       const resolved = await Promise.all(paths.map(async (path) => [path, await getPublicProfileImage(path, 'avatar')] as const));
+      if (version !== requestVersion.current) return;
+      setConnections(rows);
       setAvatars(Object.fromEntries(resolved));
     } catch (cause) {
+      if (version !== requestVersion.current) return;
       setError(cause instanceof Error ? cause.message : 'Your connections could not be loaded.');
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (version === requestVersion.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [userId]);
 
   useEffect(() => {
     setConnections([]);
     setAvatars({});
+    setBusyId(null);
+    setError('');
     void refresh();
+    return () => { requestVersion.current += 1; };
   }, [refresh]);
 
   useEffect(() => {
