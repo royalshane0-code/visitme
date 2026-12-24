@@ -265,7 +265,7 @@ jobs:
         shell: bash
         run: |
           output="$(sudo -u postgres psql -X -A -t -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/report_case_management.sql)"
-          printf '%s\\n' "$output"
+          printf '%s\n' "$output"
           if grep -q '^not ok ' <<< "$output"; then
             echo "pgTAP reported failed report-case assertions."
             exit 1
