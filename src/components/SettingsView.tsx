@@ -92,7 +92,9 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
     };
   }, [loadProfile, userId]);
   useEffect(() => {
-    setPreferences(user ? readPreferences(user) : defaultPreferences);
+    const next = user ? readPreferences(user) : defaultPreferences;
+    setPreferences(next);
+    document.documentElement.classList.toggle('visitme-reduce-motion', next.appearance.reduceMotion);
   }, [user]);
 
   const savePrivacy = async () => {
