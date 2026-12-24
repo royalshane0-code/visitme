@@ -75,12 +75,13 @@ jobs:
           cat /tmp/visitme-preview.log
           exit 1
       - name: Install Playwright runtime
-        run: npm install --no-save --package-lock=false playwright@1.58.2
+        run: npm install --no-save --package-lock=false playwright@1.58.2 @axe-core/playwright@4.10.2
       - name: Verify guest Home and capture responsive screenshots
         run: |
           mkdir -p artifacts
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
+          import AxeBuilder from '@axe-core/playwright';
           const browser = await chromium.launch({ headless: true });
           const viewports = [
             { name: 'desktop', width: 1440, height: 1000 },
@@ -112,6 +113,10 @@ jobs:
                 text: document.body.innerText.slice(0, 900),
               }));
               console.log(`Responsive check ${viewport.name}: ${JSON.stringify({ ...metrics, pageErrors })}`);
+              const homeA11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+              const homeSerious = homeA11y.violations.filter(item => ['critical', 'serious'].includes(item.impact));
+              console.log(`Accessibility Home / ${viewport.name}: ${JSON.stringify({ violations: homeA11y.violations.length, serious: homeSerious.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.length })) })}`);
+              if (homeSerious.length) throw new Error(`Serious accessibility violations on Home / ${viewport.name}: ${homeSerious.map(item => item.id).join(', ')}`);
               await page.screenshot({ path: `artifacts/home-${viewport.name}.png`, fullPage: true });
               if (metrics.welcome || !metrics.home || !metrics.hero || !metrics.feed || !metrics.discover || !metrics.music || !metrics.footer) {
                 throw new Error(`Guest Home did not render completely at ${viewport.name}: ${JSON.stringify({ ...metrics, pageErrors })}`);
@@ -131,6 +136,10 @@ jobs:
                   body: document.body.scrollWidth,
                 }));
                 console.log(`Route shell ${label} / ${viewport.name}: ${JSON.stringify({ ...routeMetrics, elapsedMs, pageErrors })}`);
+                const routeA11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+                const routeSerious = routeA11y.violations.filter(item => ['critical', 'serious'].includes(item.impact));
+                console.log(`Accessibility ${label} / ${viewport.name}: ${JSON.stringify({ violations: routeA11y.violations.length, serious: routeSerious.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.length })) })}`);
+                if (routeSerious.length) throw new Error(`Serious accessibility violations on ${label} / ${viewport.name}: ${routeSerious.map(item => item.id).join(', ')}`);
                 if (routeMetrics.document > routeMetrics.viewport || routeMetrics.body > routeMetrics.viewport) {
                   throw new Error(`Horizontal overflow on ${label} / ${viewport.name}: ${JSON.stringify(routeMetrics)}`);
                 }
