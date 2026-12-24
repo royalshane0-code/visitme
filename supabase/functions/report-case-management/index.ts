@@ -68,9 +68,9 @@ Deno.serve(async (req: Request) => {
     const payload = await req.json();
     const action = cleanText(payload?.action, 40);
 
-    const requireAdmin = async () => {
-      const { data, error } = await userClient.rpc("is_visitme_admin");
-      if (error || data !== true) throw Object.assign(new Error("Administrator access is required."), { status: 403 });
+    const requirePermission = async (permission: string) => {
+      const { data, error } = await userClient.rpc("has_report_moderator_permission", { _permission: permission });
+      if (error || data !== true) throw Object.assign(new Error("You do not have permission to perform this safety action."), { status: 403 });
     };
 
     if (action === "submit-report") {
@@ -193,9 +193,8 @@ Deno.serve(async (req: Request) => {
       return respond(origin, { success: true, appeal });
     }
 
-    await requireAdmin();
-
     if (action === "list-cases") {
+      await requirePermission("case_view");
       const status = cleanText(payload?.status, 20);
       let query = admin.from("reports").select("*").order("created_at", { ascending: false }).limit(100);
       if (["open", "reviewing", "resolved", "dismissed"].includes(status)) query = query.eq("status", status);
@@ -205,6 +204,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "get-case") {
+      await requirePermission("case_view");
       const reportId = payload?.report_id;
       if (!isUuid(reportId)) return respond(origin, { error: "Choose a valid case." }, 400);
       const { data: report, error } = await admin.from("reports").select("*").eq("id", reportId).maybeSingle();
@@ -219,6 +219,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "update-case") {
+      await requirePermission("case_decide");
       const reportId = payload?.report_id;
       const nextStatus = cleanText(payload?.status, 20);
       const note = cleanText(payload?.note, 4000);
@@ -240,12 +241,14 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "list-appeals") {
+      await requirePermission("appeal_view");
       const { data, error } = await admin.rpc("list_report_appeals", { _report_id: null });
       if (error) return respond(origin, { error: "The appeal queue could not be loaded." }, 503);
       return respond(origin, { appeals: data ?? [] });
     }
 
     if (action === "decide-appeal") {
+      await requirePermission("appeal_decide");
       const appealId = payload?.appeal_id;
       const decision = cleanText(payload?.decision, 20);
       const reason = cleanText(payload?.reason, 4000);
