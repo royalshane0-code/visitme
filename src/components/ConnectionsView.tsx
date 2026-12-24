@@ -14,6 +14,7 @@ type Props = {
   onOpenPeople: () => void;
   onRequireAuth: () => void;
   onShowToast: (message: string) => void;
+  initialTab?: ConnectionTab;
 };
 type ConnectionTab = 'connections' | 'received' | 'sent';
 
@@ -25,13 +26,13 @@ function displayName(profile: NonNullable<ReturnType<typeof otherProfile>>) {
   return profile.display_name?.trim() || 'VISITME member';
 }
 
-export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToast }: Props) {
+export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToast, initialTab = 'connections' }: Props) {
   const requestVersion = useRef(0);
   const activeUserId = useRef(userId);
   activeUserId.current = userId;
   const [connections, setConnections] = useState<VisitMeConnectionWithProfiles[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
-  const [tab, setTab] = useState<ConnectionTab>('connections');
+  const [tab, setTab] = useState<ConnectionTab>(initialTab);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(Boolean(userId));
   const [refreshing, setRefreshing] = useState(false);
@@ -69,6 +70,8 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
       }
     }
   }, [userId]);
+
+  useEffect(() => { setTab(initialTab); }, [initialTab]);
 
   useEffect(() => {
     setConnections([]);
