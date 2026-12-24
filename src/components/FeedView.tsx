@@ -267,7 +267,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
     setPosting(true);
     setErrorMessage('');
     try {
-      const result = await createPost({
+      await createPost({
         body: cleanBody,
         category: postCategory,
         visibility,
