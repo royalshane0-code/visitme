@@ -8,21 +8,21 @@ Production: Supabase project `eoglvwystpfmvmcyxjgk`
 
 - Source migration files: 36
 - Production migration history rows: 35
-- Exact version matches: 34
-- Source-only versions: 2
-- Production-only versions: 1
+- Exact version matches after filename alignment: 35
+- Source-only versions: 1
+- Production-only versions: 0
 
 ## Differences
 
 ### Same logical migration, different version
 
-Source file:
-`20261224100000_secure_connection_lifecycle_and_notifications.sql`
+Source file now aligned to production:
+`20261224130512_secure_connection_lifecycle_and_notifications.sql`
 
 Production history:
 `20261224130512_secure_connection_lifecycle_and_notifications`
 
-The source file and production history use the same migration name but different timestamps. Do not replay the source migration against production: the production history indicates the operation has already been applied under its recorded version. Do not rewrite production migration history without a reviewed, recoverable reconciliation procedure.
+The source migration file has been renamed to the version recorded in production after read-only verification of the deployed functions, pending-pair index, connection policies and notification trigger. This is a repository filename reconciliation only; it does not replay SQL or alter production migration history.
 
 ### Source-only migration
 
@@ -32,11 +32,11 @@ This migration changes the private admin audit action constraint to include `adm
 
 ## Matching migrations
 
-The remaining 34 migration versions are present in both the source migration directory and production migration history.
+The remaining 34 unchanged migration versions, plus the aligned connection lifecycle migration, are present in both the source migration directory and production migration history.
 
 ## Important follow-up
 
-The production migration history is authoritative for what Supabase records as applied. The source migration directory is authoritative for the repository's intended reproducible history. Their mismatch must be resolved through a dedicated, reviewed migration-history reconciliation—not by replaying potentially non-idempotent SQL or editing the production history table ad hoc.
+The remaining unresolved mismatch is `20261223164756_allow_admin_grant_audit_action.sql`: its version is absent from production migration history, although the live constraint already includes `admin_grant`. Its schema effect is present but the history row is missing. Establish whether it was applied manually or by another mechanism, then plan any migration-history repair separately with a backup and explicit approval. Do not replay it or edit the production history table ad hoc.
 
 ## Safety patch on `feat/master-safety-system`
 
