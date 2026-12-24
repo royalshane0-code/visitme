@@ -13,6 +13,7 @@ import { discoverPublicProfiles, getDiscoveryItems, getMyConnections, getMyProfi
 import { ConnectionsView } from '@/components/ConnectionsView';
 import { NotificationBell } from '@/components/NotificationBell';
 import { SettingsView } from '@/components/SettingsView';
+import { ReportDialog } from '@/components/ReportDialog';
 import {
   ArrowRight,
   Check,
@@ -275,6 +276,8 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRe
   const [connections, setConnections] = useState<Awaited<ReturnType<typeof getMyConnections>>>([]);
   const [connectionsLoaded, setConnectionsLoaded] = useState(!userId);
   const [connectingTo, setConnectingTo] = useState<string | null>(null);
+  const [reportMemberId, setReportMemberId] = useState<string | null>(null);
+  const [reportNotice, setReportNotice] = useState('');
 
   const refresh = useCallback(async (quiet = false, force = false) => {
     const key = userId ?? 'guest';
@@ -457,6 +460,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRe
                           {connectingTo === member.id ? 'Sending…' : label}
                         </button>;
                       })()}
+                      {userId && member.id !== userId && <button className="people-report-action" type="button" onClick={() => { setReportNotice(''); setReportMemberId(member.id); }}>Report member</button>}
                     </div>
                   </article>
                 ))}
@@ -490,6 +494,14 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRe
           {myProfile && (!myProfile.is_discoverable || myProfile.profile_visibility !== 'public') && !term && <p className="people-private-note">Your profile is currently hidden from People. You can make it visible again in My Profile settings.</p>}
         </>
       )}
+      {reportNotice && <p className="people-search-label" role="status">{reportNotice}</p>}
+      {reportMemberId && <ReportDialog
+        targetType="member"
+        targetId={reportMemberId}
+        targetLabel="member"
+        onClose={() => setReportMemberId(null)}
+        onSubmitted={() => { setReportMemberId(null); setReportNotice("Thank you. Your confidential report has been sent for review."); }}
+      />}
     </div>
   );
 }
