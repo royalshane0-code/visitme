@@ -271,12 +271,12 @@ jobs:
             exit 1
           fi
           assertion_count="$(grep -Ec '^ok [0-9]+ -' <<< "$output" || true)"
-          if [ "$assertion_count" -ne 29 ]; then
-            echo "Expected 29 passing report-case assertions, found $assertion_count."
+          if [ "$assertion_count" -ne 32 ]; then
+            echo "Expected 32 passing report-case assertions, found $assertion_count."
             exit 1
           fi
-          if ! grep -Fxq '1..29' <<< "$output"; then
-            echo "pgTAP report-case plan 1..29 was not emitted."
+          if ! grep -Fxq '1..32' <<< "$output"; then
+            echo "pgTAP report-case plan 1..32 was not emitted."
             exit 1
           fi
 
