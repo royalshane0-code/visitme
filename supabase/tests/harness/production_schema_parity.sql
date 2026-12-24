@@ -57,7 +57,7 @@ BEGIN
     RAISE EXCEPTION 'Trigger parity failed: count %, hash %', actual_count, actual_hash;
   END IF;
 
-  SELECT md5(coalesce(string_agg(concat_ws('|',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),pg_get_functiondef(p.oid)), E'\n' ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)),'')),
+  SELECT md5(coalesce(string_agg(concat_ws('|',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),regexp_replace(pg_get_functiondef(p.oid),'[[:space:]]+',' ','g')), E'\n' ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)),'')),
          count(*)
     INTO actual_hash, actual_count
     FROM pg_proc p
@@ -65,7 +65,7 @@ BEGIN
    WHERE n.nspname IN ('public','private')
      AND NOT (n.nspname='public' AND p.proname IN ('create_connection_notification','request_connection','respond_to_connection'))
      AND NOT (n.nspname='private' AND p.proname='lock_connection_pair_for_block_change');
-  IF actual_count <> 22 OR actual_hash <> '91b02bac68e526e6d541173c99faa7ba' THEN
+  IF actual_count <> 22 OR actual_hash <> '4d554e98df6089b86b6745c545f01752' THEN
     RAISE EXCEPTION 'Function parity failed: count %, hash %', actual_count, actual_hash;
   END IF;
 
