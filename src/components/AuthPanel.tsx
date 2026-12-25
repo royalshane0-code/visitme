@@ -16,15 +16,16 @@ type AuthPanelProps = {
   isOpen: boolean;
   onClose: () => void;
   variant?: 'dialog' | 'page';
+  initialMode?: 'signin' | 'signup';
   onContinueAsGuest?: () => void;
 };
 
 type AuthMode = 'signin' | 'signup' | 'recovery';
 
-export function AuthPanel({ isOpen, onClose, variant = 'dialog', onContinueAsGuest }: AuthPanelProps) {
+export function AuthPanel({ isOpen, onClose, variant = 'dialog', initialMode, onContinueAsGuest }: AuthPanelProps) {
   const { passwordRecovery, clearPasswordRecovery } = useAuth();
 
-  const [mode, setMode] = useState<AuthMode>(variant === 'page' ? 'signin' : 'signup');
+  const [mode, setMode] = useState<AuthMode>(initialMode ?? (variant === 'page' ? 'signin' : 'signup'));
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

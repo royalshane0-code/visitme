@@ -43,7 +43,7 @@ const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
 function App() {
   const { user, signOut, loading: authLoading, passwordRecovery } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
-  const [entryScreen, setEntryScreen] = useState<'welcome' | 'login' | 'guest'>('welcome');
+  const [entryScreen, setEntryScreen] = useState<'welcome' | 'signup' | 'login' | 'guest'>('welcome');
   const [activeView, setActiveView] = useState<View>('home');
   const [connectionsInitialTab, setConnectionsInitialTab] = useState<'connections' | 'received' | 'sent'>('connections');
   const [searchTerm, setSearchTerm] = useState('');
@@ -111,12 +111,13 @@ function App() {
 
   if (!user && entryScreen !== 'guest') {
     return entryScreen === 'welcome' ? (
-      <WelcomeCover onGetStarted={() => setEntryScreen('login')} onExplore={() => setEntryScreen('guest')} />
+      <WelcomeCover onSignUp={() => setEntryScreen('signup')} onLogin={() => setEntryScreen('login')} onExplore={() => setEntryScreen('guest')} />
     ) : (
       <AuthPanel
         isOpen
         variant="page"
         onClose={() => setEntryScreen('welcome')}
+        initialMode={entryScreen === 'signup' ? 'signup' : 'signin'}
         onContinueAsGuest={() => setEntryScreen('guest')}
       />
     );
@@ -509,7 +510,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRe
 export default App;
 
 
-function WelcomeCover({ onGetStarted, onExplore }: { onGetStarted: () => void; onExplore: () => void }) {
+function WelcomeCover({ onSignUp, onLogin, onExplore }: { onSignUp: () => void; onLogin: () => void; onExplore: () => void }) {
   return (
     <main className="visitme-welcome" aria-label="Welcome to VISITME">
       <div className="visitme-welcome-shade" />
@@ -521,11 +522,16 @@ function WelcomeCover({ onGetStarted, onExplore }: { onGetStarted: () => void; o
           <span className="visitme-welcome-line">Feel <span className="visitme-welcome-line-gold">connected.</span></span>
         </h1>
         <div className="visitme-welcome-actions">
-          <button className="visitme-welcome-start" type="button" onClick={onGetStarted}>
-            Get started <ArrowRight size={19} />
-          </button>
+          <div className="visitme-welcome-account-actions">
+            <button className="visitme-welcome-start" type="button" onClick={onSignUp}>
+              Sign Up <ArrowRight size={19} />
+            </button>
+            <button className="visitme-welcome-start" type="button" onClick={onLogin}>
+              Log In <ArrowRight size={19} />
+            </button>
+          </div>
           <button className="visitme-welcome-guest" type="button" onClick={onExplore}>
-            Explore as a guest
+            Explore as Guest
           </button>
         </div>
       </div>

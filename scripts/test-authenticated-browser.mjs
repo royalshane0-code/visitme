@@ -68,7 +68,10 @@ async function signInThroughUi(browser, identity) {
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto(previewUrl, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Sign Up", exact: true }).click();
+  await page.locator("#visitme-auth-full-name").waitFor({ state: "visible" });
+  await page.goto(previewUrl, { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
   await page.locator("#visitme-auth-email").fill(identity.email);
   await page.locator("#visitme-auth-password").fill(identity.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
