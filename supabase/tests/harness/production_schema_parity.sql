@@ -127,8 +127,6 @@ BEGIN
     RAISE EXCEPTION 'Service-role-only function grants changed during JWT claims normalization';
   END IF;
 
-  END IF;
-
   RAISE NOTICE 'Production schema parity passed: 194 columns / 23 tables; 94 constraints; 65 indexes; 71 policies; 6 triggers; 18 unchanged functions; 4 service-role guards normalized with grants preserved.';
 END
 $parity$;
