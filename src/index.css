@@ -1552,3 +1552,41 @@ button, a, input, select, textarea { touch-action: manipulation; }
 
 @media(max-width:800px){.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
 html.visitme-reduce-motion *,html.visitme-reduce-motion *::before,html.visitme-reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+
+
+/* Clear, always-visible route back to the Welcome screen on full-page auth. */
+.auth-page-back {
+  position: absolute;
+  z-index: 3;
+  top: max(18px, env(safe-area-inset-top));
+  left: max(18px, env(safe-area-inset-left));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 17px;
+  border: 1px solid rgba(40, 70, 90, .16);
+  border-radius: 999px;
+  color: #24465d;
+  background: rgba(255,255,255,.82);
+  box-shadow: 0 5px 18px rgba(49,74,100,.12), inset 0 1px 0 rgba(255,255,255,.9);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.auth-page-back:hover { background: #fff; border-color: rgba(40,112,143,.38); }
+.auth-page-back:focus-visible { outline: 3px solid #087ca5; outline-offset: 3px; }
+.auth-page-back:disabled { opacity: .6; cursor: not-allowed; }
+@media (max-width: 600px) {
+  .auth-page-back {
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    min-height: 44px;
+    padding-inline: 13px;
+    font-size: 13px;
+  }
+}

@@ -68,10 +68,46 @@ async function signInThroughUi(browser, identity) {
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto(previewUrl, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Sign Up", exact: true }).click();
+
+  // Verify the complete public account-entry navigation before authenticating.
+  const signUpButton = page.getByRole("button", { name: "Sign Up", exact: true });
+  const logInButton = page.getByRole("button", { name: "Log In", exact: true });
+  await signUpButton.waitFor({ state: "visible" });
+  await logInButton.waitFor({ state: "visible" });
+
+  await signUpButton.click();
+  await page.getByRole("heading", { name: "Create your account", exact: true }).waitFor({ state: "visible" });
   await page.locator("#visitme-auth-full-name").waitFor({ state: "visible" });
-  await page.goto(previewUrl, { waitUntil: "domcontentloaded" });
+  await page.locator("#visitme-auth-email").waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Create account", exact: true }).waitFor({ state: "visible" });
+  const signUpBack = page.getByRole("button", { name: "Back to welcome", exact: true });
+  await signUpBack.waitFor({ state: "visible" });
+  assert("Sign Up opens the registration form with the full-name field", await page.locator("#visitme-auth-full-name").isVisible());
+  assert("Sign Up page exposes a distinct Back to welcome button", await signUpBack.isVisible());
+  await signUpBack.click();
+  await page.locator(".visitme-welcome").waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Sign Up", exact: true }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Log In", exact: true }).waitFor({ state: "visible" });
+  assert("Back from Sign Up returns to the Welcome screen", await page.locator(".visitme-welcome").isVisible());
+
   await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await page.getByRole("heading", { name: "LOGIN", exact: true }).waitFor({ state: "visible" });
+  await page.locator("#visitme-auth-full-name").waitFor({ state: "hidden" });
+  await page.locator("#visitme-auth-email").waitFor({ state: "visible" });
+  await page.locator("#visitme-auth-password").waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Sign in", exact: true }).waitFor({ state: "visible" });
+  const logInBack = page.getByRole("button", { name: "Back to welcome", exact: true });
+  await logInBack.waitFor({ state: "visible" });
+  assert("Log In opens the sign-in form without the registration-only full-name field", await page.locator("#visitme-auth-full-name").count() === 0);
+  assert("Log In page exposes a distinct Back to welcome button", await logInBack.isVisible());
+  await logInBack.click();
+  await page.locator(".visitme-welcome").waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Sign Up", exact: true }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Log In", exact: true }).waitFor({ state: "visible" });
+  assert("Back from Log In returns to the Welcome screen", await page.locator(".visitme-welcome").isVisible());
+
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await page.getByRole("heading", { name: "LOGIN", exact: true }).waitFor({ state: "visible" });
   await page.locator("#visitme-auth-email").fill(identity.email);
   await page.locator("#visitme-auth-password").fill(identity.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

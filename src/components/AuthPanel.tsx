@@ -1,6 +1,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   Eye,
   EyeOff,
@@ -217,6 +218,12 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', initialMode, on
         if (event.target === event.currentTarget && !busy) onClose();
       }}
     >
+      {variant === 'page' && (
+        <button className="auth-page-back" type="button" onClick={onClose} disabled={busy}>
+          <ArrowLeft size={18} aria-hidden="true" />
+          <span>Back to welcome</span>
+        </button>
+      )}
       {variant === 'page' && (
         <div className="auth-page-orbs" aria-hidden="true">
           <span className="auth-orb auth-orb-gold auth-orb-one" />
