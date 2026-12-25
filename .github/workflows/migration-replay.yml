@@ -24,7 +24,7 @@ jobs:
       - name: Install PostgreSQL 16
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-16
+          sudo apt-get install -y postgresql-16 postgresql-16-pgtap
           sudo service postgresql start
           sudo -u postgres createdb visitme_replay
 
@@ -36,13 +36,13 @@ jobs:
         shell: bash
         run: |
           mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
-          if [ "${#migrations[@]}" -ne 36 ]; then
-            echo "Expected 36 migration files (34 production + 2 source-controlled migrations), found ${#migrations[@]}."
+          if [ "${#migrations[@]}" -ne 41 ]; then
+            echo "Expected 41 migration files (34 production + 7 source-controlled migrations), found ${#migrations[@]}."
             printf '%s\n' "${migrations[@]}"
             exit 1
           fi
-          if [ "${migrations[-1]}" != "20261224100000_secure_connection_lifecycle_and_notifications.sql" ]; then
-            echo "Connection lifecycle migration is not the final migration."
+          if [ "${migrations[-1]}" != "20261225031500_normalize_remaining_service_role_guards.sql" ]; then
+            echo "Safety hardening migration is not the final migration."
             exit 1
           fi
           printf 'Replaying %s ordered migrations.\n' "${#migrations[@]}"
@@ -60,6 +60,44 @@ jobs:
       - name: Dump replayed function fingerprints for mismatch diagnosis
         run: |
           sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -c "SELECT jsonb_pretty(jsonb_agg(jsonb_build_object('schema',n.nspname,'name',p.proname,'args',pg_get_function_identity_arguments(p.oid),'hash',md5(pg_get_functiondef(p.oid))) ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid))) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private') AND NOT (n.nspname='public' AND p.proname IN ('create_connection_notification','request_connection','respond_to_connection')) AND NOT (n.nspname='private' AND p.proname='lock_connection_pair_for_block_change');"
+
+      - name: Run storage visibility and safety grants pgTAP regression
+        shell: bash
+        run: |
+          output="$(sudo -u postgres psql -X -A -t -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/safety_storage_access.sql)"
+          printf '%s\n' "$output"
+          if grep -q '^not ok ' <<< "$output"; then
+            echo "pgTAP reported failed safety assertions."
+            exit 1
+          fi
+          assertion_count="$(grep -Ec '^ok [0-9]+ -' <<< "$output" || true)"
+          if [ "$assertion_count" -ne 9 ]; then
+            echo "Expected 9 passing safety assertions, found $assertion_count."
+            exit 1
+          fi
+          if ! grep -Fxq '1..9' <<< "$output"; then
+            echo "pgTAP plan 1..9 was not emitted."
+            exit 1
+          fi
+
+      - name: Run report case-management pgTAP regression
+        shell: bash
+        run: |
+          output="$(sudo -u postgres psql -X -A -t -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/report_case_management.sql)"
+          printf '%s\n' "$output"
+          if grep -q '^not ok ' <<< "$output"; then
+            echo "pgTAP reported failed report-case assertions."
+            exit 1
+          fi
+          assertion_count="$(grep -Ec '^ok [0-9]+ -' <<< "$output" || true)"
+          if [ "$assertion_count" -ne 66 ]; then
+            echo "Expected 66 passing report-case assertions, found $assertion_count."
+            exit 1
+          fi
+          if ! grep -Fxq '1..66' <<< "$output"; then
+            echo "pgTAP report-case plan 1..66 was not emitted."
+            exit 1
+          fi
 
       - name: Compare replayed schema with production fingerprints
         run: |

@@ -19,6 +19,7 @@ import {
 } from '@/lib/visitme-api';
 import type { User } from '@supabase/supabase-js';
 import './FeedView.css';
+import { ReportDialog, type ReportTargetType } from '@/components/ReportDialog';
 import { requireSupabase } from '@/lib/supabase';
 
 
@@ -115,6 +116,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
   const [editDraft, setEditDraft] = useState('');
   const [editVisibility, setEditVisibility] = useState<'public' | 'connections'>('public');
   const [savingEdit, setSavingEdit] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{ type: ReportTargetType; id: string; label: string } | null>(null);
   const publishAttempt = useRef<{ fingerprint: string; requestId: string } | null>(null);
   const commentAttempts = useRef(new Map<string, { fingerprint: string; requestId: string }>());
 
@@ -473,6 +475,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                   <div className="feed-post-author"><strong>{author}</strong><small>{new Date(post.created_at).toLocaleString()} · {post.visibility === 'public' ? 'Everyone' : 'Connections'}</small></div>
                   {post.moderation_status === 'review' && post.author_id === user?.id && <small className="feed-review-note">{post.moderated_at ? 'Only you can see this for now.' : 'Posting…'}</small>}
                   {post.author_id === user?.id && <div className="feed-post-actions"><button type="button" disabled={savingEdit} onClick={() => { setEditingPostId(post.id); setEditDraft(post.body); setEditVisibility(post.visibility === 'connections' ? 'connections' : 'public'); }}>Edit</button><button type="button" onClick={() => void handleDeletePost(post.id)}>Delete</button></div>}
+                  {user && post.author_id !== user.id && <button className="feed-report-link" type="button" onClick={() => setReportTarget({ type: 'post', id: post.id, label: 'post' })}>Report</button>}
                 </div>
                 <div className="feed-post-context"><span className="feed-category-label">{post.category || 'Community'}</span></div>
                 {editingPostId === post.id ? (
@@ -498,13 +501,13 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                           <strong>{comment.author?.display_name || (comment.author_id === null ? 'Former VISITME Member' : comment.author_id === user?.id ? 'You' : 'VISITME member')}</strong>
                           <p>{comment.body}</p>
                           {comment.moderation_status === 'review' && <small className="feed-review-note">{comment.moderated_at ? 'Only you can see this for now.' : 'Sending…'}</small>}
-                          <button className="feed-reply-link" type="button" onClick={() => setActiveReplyTo(activeReplyTo === comment.id ? null : comment.id)}>Reply</button>
+                          <div className="feed-comment-links"><button className="feed-reply-link" type="button" onClick={() => setActiveReplyTo(activeReplyTo === comment.id ? null : comment.id)}>Reply</button>{user && comment.author_id !== user.id && <button className="feed-report-link" type="button" onClick={() => setReportTarget({ type: 'comment', id: comment.id, label: 'comment' })}>Report</button>}</div>
                         </div>
                       </div>
                       {postComments.filter((reply) => reply.parent_comment_id === comment.id).map((reply) => (
                         <div className="feed-comment feed-comment-reply" key={reply.id}>
                           <FeedAvatar src={reply.author?.avatar_url} name={reply.author?.display_name || 'Community member'} small />
-                          <div><strong>{reply.author?.display_name || (reply.author_id === null ? 'Former VISITME Member' : reply.author_id === user?.id ? 'You' : 'VISITME member')}</strong><p>{reply.body}</p>{reply.moderation_status === 'review' && <small className="feed-review-note">{reply.moderated_at ? 'Only you can see this for now.' : 'Sending…'}</small>}</div>
+                          <div><strong>{reply.author?.display_name || (reply.author_id === null ? 'Former VISITME Member' : reply.author_id === user?.id ? 'You' : 'VISITME member')}</strong><p>{reply.body}</p>{reply.moderation_status === 'review' && <small className="feed-review-note">{reply.moderated_at ? 'Only you can see this for now.' : 'Sending…'}</small>}{user && reply.author_id !== user.id && <button className="feed-report-link" type="button" onClick={() => setReportTarget({ type: 'comment', id: reply.id, label: 'reply' })}>Report</button>}</div>
                         </div>
                       ))}
                       {activeReplyTo === comment.id && (
@@ -537,6 +540,13 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
           })}
         </div>
       )}
+      {reportTarget && <ReportDialog
+        targetType={reportTarget.type}
+        targetId={reportTarget.id}
+        targetLabel={reportTarget.label}
+        onClose={() => setReportTarget(null)}
+        onSubmitted={() => { setReportTarget(null); onShowToast("Thank you. Your confidential report has been sent for review."); }}
+      />}
     </section>
   );
 }

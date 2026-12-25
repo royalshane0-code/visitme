@@ -75,12 +75,13 @@ jobs:
           cat /tmp/visitme-preview.log
           exit 1
       - name: Install Playwright runtime
-        run: npm install --no-save --package-lock=false playwright@1.58.2
+        run: npm install --no-save --package-lock=false playwright@1.58.2 @axe-core/playwright@4.10.2
       - name: Verify guest Home and capture responsive screenshots
         run: |
           mkdir -p artifacts
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
+          import AxeBuilder from '@axe-core/playwright';
           const browser = await chromium.launch({ headless: true });
           const viewports = [
             { name: 'desktop', width: 1440, height: 1000 },
@@ -92,7 +93,8 @@ jobs:
           ];
           try {
             for (const viewport of viewports) {
-              const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: 1 });
+              const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: 1 });
+              const page = await context.newPage();
               const pageErrors = [];
               page.on('pageerror', error => pageErrors.push(error.message));
               await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
@@ -112,6 +114,28 @@ jobs:
                 text: document.body.innerText.slice(0, 900),
               }));
               console.log(`Responsive check ${viewport.name}: ${JSON.stringify({ ...metrics, pageErrors })}`);
+              const homeA11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+              const homeSerious = homeA11y.violations.filter(item => ['critical', 'serious'].includes(item.impact));
+              const homeBlocking = homeSerious;
+              const homeContrast = homeSerious.filter(item => item.id === 'color-contrast');
+              console.log(`Accessibility Home / ${viewport.name}: ${JSON.stringify({
+                violations: homeA11y.violations.length,
+                serious: homeSerious.map(item => ({
+                  id: item.id,
+                  impact: item.impact,
+                  nodes: item.nodes.map(node => ({ target: node.target, html: node.html, failureSummary: node.failureSummary })),
+                })),
+                contrastFindings: homeContrast.map(item => ({
+                  id: item.id,
+                  targets: item.nodes.map(node => node.target),
+                })),
+              })}`);
+              if (homeBlocking.length) {
+                throw new Error(`Critical/serious accessibility findings on Home / ${viewport.name}: ${JSON.stringify(homeBlocking.map(item => ({
+                  id: item.id,
+                  targets: item.nodes.map(node => node.target),
+                })))}`);
+              }
               await page.screenshot({ path: `artifacts/home-${viewport.name}.png`, fullPage: true });
               if (metrics.welcome || !metrics.home || !metrics.hero || !metrics.feed || !metrics.discover || !metrics.music || !metrics.footer) {
                 throw new Error(`Guest Home did not render completely at ${viewport.name}: ${JSON.stringify({ ...metrics, pageErrors })}`);
@@ -131,6 +155,28 @@ jobs:
                   body: document.body.scrollWidth,
                 }));
                 console.log(`Route shell ${label} / ${viewport.name}: ${JSON.stringify({ ...routeMetrics, elapsedMs, pageErrors })}`);
+                const routeA11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+                const routeSerious = routeA11y.violations.filter(item => ['critical', 'serious'].includes(item.impact));
+                const routeBlocking = routeSerious;
+                const routeContrast = routeSerious.filter(item => item.id === 'color-contrast');
+                console.log(`Accessibility ${label} / ${viewport.name}: ${JSON.stringify({
+                  violations: routeA11y.violations.length,
+                  serious: routeSerious.map(item => ({
+                    id: item.id,
+                    impact: item.impact,
+                    nodes: item.nodes.map(node => ({ target: node.target, html: node.html, failureSummary: node.failureSummary })),
+                  })),
+                  contrastFindings: routeContrast.map(item => ({
+                    id: item.id,
+                    targets: item.nodes.map(node => node.target),
+                  })),
+                })}`);
+                if (routeBlocking.length) {
+                  throw new Error(`Critical/serious accessibility findings on ${label} / ${viewport.name}: ${JSON.stringify(routeBlocking.map(item => ({
+                    id: item.id,
+                    targets: item.nodes.map(node => node.target),
+                  })))}`);
+                }
                 if (routeMetrics.document > routeMetrics.viewport || routeMetrics.body > routeMetrics.viewport) {
                   throw new Error(`Horizontal overflow on ${label} / ${viewport.name}: ${JSON.stringify(routeMetrics)}`);
                 }
@@ -144,7 +190,7 @@ jobs:
               await verifyRoute('Settings', '.settings-page', 'settings');
               await page.getByRole('button', { name: 'Home', exact: true }).first().click();
               await page.locator('.home-community-view').waitFor({ state: 'visible' });
-              await page.close();
+              await context.close();
             }
           } finally {
             await browser.close();
@@ -178,7 +224,7 @@ jobs:
 
       - name: Apply lifecycle migration to isolated database
         run: |
-          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_test -f supabase/migrations/20261224100000_secure_connection_lifecycle_and_notifications.sql
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_test -f supabase/migrations/20261224130512_secure_connection_lifecycle_and_notifications.sql
 
       - name: Run pgTAP lifecycle regression
         shell: bash
@@ -209,7 +255,7 @@ jobs:
       - name: Install PostgreSQL 16
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-16
+          sudo apt-get install -y postgresql-16 postgresql-16-pgtap
           sudo service postgresql start
           sudo -u postgres createdb visitme_replay
 
@@ -221,13 +267,13 @@ jobs:
         shell: bash
         run: |
           mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
-          if [ "${#migrations[@]}" -ne 36 ]; then
-            echo "Expected 36 migration files (34 production + 2 new), found ${#migrations[@]}."
+          if [ "${#migrations[@]}" -ne 41 ]; then
+            echo "Expected 41 migration files (34 production + 7 source-controlled), found ${#migrations[@]}."
             printf '%s\n' "${migrations[@]}"
             exit 1
           fi
-          if [ "${migrations[-1]}" != "20261224100000_secure_connection_lifecycle_and_notifications.sql" ]; then
-            echo "Connection lifecycle migration is not the final migration."
+          if [ "${migrations[-1]}" != "20261225031500_normalize_remaining_service_role_guards.sql" ]; then
+            echo "Safety hardening migration is not the final migration."
             exit 1
           fi
           printf 'Replaying %s ordered migrations.\n' "${#migrations[@]}"
@@ -241,6 +287,44 @@ jobs:
             sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -f "${migration}"
             echo "::endgroup::"
           done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
+
+      - name: Run storage visibility and safety grants pgTAP regression
+        shell: bash
+        run: |
+          output="$(sudo -u postgres psql -X -A -t -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/safety_storage_access.sql)"
+          printf '%s\n' "$output"
+          if grep -q '^not ok ' <<< "$output"; then
+            echo "pgTAP reported failed safety assertions."
+            exit 1
+          fi
+          assertion_count="$(grep -Ec '^ok [0-9]+ -' <<< "$output" || true)"
+          if [ "$assertion_count" -ne 9 ]; then
+            echo "Expected 9 passing safety assertions, found $assertion_count."
+            exit 1
+          fi
+          if ! grep -Fxq '1..9' <<< "$output"; then
+            echo "pgTAP plan 1..9 was not emitted."
+            exit 1
+          fi
+
+      - name: Run report case-management pgTAP regression
+        shell: bash
+        run: |
+          output="$(sudo -u postgres psql -X -A -t -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/report_case_management.sql)"
+          printf '%s\n' "$output"
+          if grep -q '^not ok ' <<< "$output"; then
+            echo "pgTAP reported failed report-case assertions."
+            exit 1
+          fi
+          assertion_count="$(grep -Ec '^ok [0-9]+ -' <<< "$output" || true)"
+          if [ "$assertion_count" -ne 66 ]; then
+            echo "Expected 63 passing report-case assertions, found $assertion_count."
+            exit 1
+          fi
+          if ! grep -Fxq '1..66' <<< "$output"; then
+            echo "pgTAP report-case plan 1..63 was not emitted."
+            exit 1
+          fi
 
       - name: Compare replayed schema with production fingerprints
         run: |

@@ -815,38 +815,68 @@ export type Database = {
       }
       reports: {
         Row: {
+          assigned_moderator_id: string | null
+          category: string | null
+          closed_at: string | null
           comment_id: string | null
           created_at: string
           details: string
           id: string
+          moderator_note: string | null
           post_id: string | null
           reason: string
           reported_user_id: string | null
           reporter_id: string | null
+          request_id: string | null
+          resolution_code: string | null
+          reviewed_at: string | null
           status: string
+          target_id: string | null
+          target_type: string | null
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
+          assigned_moderator_id?: string | null
+          category?: string | null
+          closed_at?: string | null
           comment_id?: string | null
           created_at?: string
           details?: string
           id?: string
+          moderator_note?: string | null
           post_id?: string | null
           reason: string
           reported_user_id?: string | null
           reporter_id?: string | null
+          request_id?: string | null
+          resolution_code?: string | null
+          reviewed_at?: string | null
           status?: string
+          target_id?: string | null
+          target_type?: string | null
+          updated_at?: string
         }
         Update: {
+          assigned_moderator_id?: string | null
+          category?: string | null
+          closed_at?: string | null
           comment_id?: string | null
           created_at?: string
           details?: string
           id?: string
+          moderator_note?: string | null
           post_id?: string | null
           reason?: string
           reported_user_id?: string | null
           reporter_id?: string | null
+          request_id?: string | null
+          resolution_code?: string | null
+          reviewed_at?: string | null
           status?: string
+          target_id?: string | null
+          target_type?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
@@ -1159,6 +1189,27 @@ export type Database = {
       get_post_moderation_count: {
         Args: { _actor_id: string; _since: string }
         Returns: number
+      }
+      get_my_report_cases: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          target_type: string
+          category: string
+          status: string
+          created_at: string
+          closed_at: string | null
+          can_appeal: boolean
+          appeal_status: string | null
+        }[]
+      }
+      get_my_report_moderator_permissions: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      has_report_moderator_permission: {
+        Args: { _permission: string }
+        Returns: boolean
       }
       get_visitme_admin_audit: {
         Args: Record<PropertyKey, never>

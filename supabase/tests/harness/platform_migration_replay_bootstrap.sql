@@ -108,6 +108,9 @@ AS $$
 $$;
 
 GRANT USAGE ON SCHEMA auth, storage, private TO anon, authenticated, service_role;
+-- pgTAP assertions must remain callable while tests deliberately SET ROLE authenticated.
+GRANT USAGE ON SCHEMA extensions TO anon, authenticated;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA extensions TO anon, authenticated;
 GRANT SELECT ON auth.users TO authenticated, service_role;
 GRANT ALL ON storage.buckets, storage.objects TO service_role;
 

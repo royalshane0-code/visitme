@@ -402,3 +402,9 @@
 .feed-post-footer .feed-impression-count {
   color: #000 !important;
 }
+
+/* Discreet safety actions; these do not alter the existing feed card layout. */
+.feed-comment-links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.feed-report-link{display:inline-flex;align-items:center;min-height:24px;padding:2px 5px;border:0;border-radius:6px;background:transparent;color:#b9c8d2;font:inherit;font-size:10px;font-weight:700;cursor:pointer}
+.feed-report-link:hover{color:#ffd6a0;background:rgba(255,214,160,.08)}
+.feed-report-link:focus-visible{outline:2px solid #e8c37a;outline-offset:2px}

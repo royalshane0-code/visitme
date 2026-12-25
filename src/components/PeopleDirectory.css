@@ -96,3 +96,7 @@
 @media (prefers-reduced-motion: reduce) {
   .people-loader,.people-spin { animation: none; }
 }
+
+.people-report-action{justify-self:start;align-self:flex-start;min-height:30px;margin-top:5px;padding:5px 9px;border:1px solid rgba(145,111,58,.28);border-radius:8px;background:rgba(255,253,247,.75);color:#80612f;font-size:10px;font-weight:750;cursor:pointer}
+.people-report-action:hover{background:#fff8e9;border-color:#b99552}
+.people-report-action:focus-visible{outline:2px solid #b99552;outline-offset:2px}
