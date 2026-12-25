@@ -1554,39 +1554,53 @@ button, a, input, select, textarea { touch-action: manipulation; }
 html.visitme-reduce-motion *,html.visitme-reduce-motion *::before,html.visitme-reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 
 
-/* Clear, always-visible route back to the Welcome screen on full-page auth. */
+/* A compact Welcome-style back control, visually attached to the auth circle. */
 .auth-page-back {
   position: absolute;
   z-index: 3;
-  top: max(18px, env(safe-area-inset-top));
-  left: max(18px, env(safe-area-inset-left));
+  top: calc(50% - min(590px, 92vw, 76dvh) / 2 - 23px);
+  left: 50%;
+  transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 9px;
-  min-height: 46px;
-  padding: 0 17px;
-  border: 1px solid rgba(40, 70, 90, .16);
+  min-height: 44px;
+  padding: 0 17px 0 9px;
+  border: 0;
   border-radius: 999px;
-  color: #24465d;
-  background: rgba(255,255,255,.82);
-  box-shadow: 0 5px 18px rgba(49,74,100,.12), inset 0 1px 0 rgba(255,255,255,.9);
+  color: #17364a;
+  background: linear-gradient(105deg,#fff 0%,#f7d78f 100%);
+  box-shadow: 0 10px 26px rgba(0,0,0,.2);
   font: inherit;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
   cursor: pointer;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  transition: transform .2s ease, box-shadow .2s ease;
 }
-.auth-page-back:hover { background: #fff; border-color: rgba(40,112,143,.38); }
-.auth-page-back:focus-visible { outline: 3px solid #087ca5; outline-offset: 3px; }
+.auth-page-back:hover {
+  transform: translateX(-50%) translateY(-2px);
+  box-shadow: 0 14px 30px rgba(0,0,0,.25);
+}
+.auth-page-back-icon {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  color: #17364a;
+  background: radial-gradient(circle at 30% 24%,#fff8d7 0%,#ffe08a 45%,#f7b82e 100%);
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.8), 0 2px 7px rgba(130,83,10,.2);
+}
+.auth-page-back:focus-visible { outline: 3px solid #087ca5; outline-offset: 4px; }
 .auth-page-back:disabled { opacity: .6; cursor: not-allowed; }
 @media (max-width: 600px) {
   .auth-page-back {
-    top: max(12px, env(safe-area-inset-top));
-    left: max(12px, env(safe-area-inset-left));
+    top: calc(50% - min(590px, 92vw, 76dvh) / 2 - 22px);
     min-height: 44px;
-    padding-inline: 13px;
-    font-size: 13px;
+    padding-right: 15px;
+    font-size: 12px;
   }
 }
