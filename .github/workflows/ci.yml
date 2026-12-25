@@ -91,19 +91,6 @@ jobs:
             { name: 'small-phone', width: 360, height: 800 },
             { name: 'phone-landscape', width: 844, height: 390 },
           ];
-          const documentedContrastTargets = new Set([
-            '.brand-wordmark > span',
-            '.gallery-filter > .active[type="button"]',
-            '.gallery-filter > button[type="button"]:nth-child(4)',
-            '.discover-results-heading > div > span',
-            '.discover-error > button[type="button"]',
-            '.discover-empty > p',
-            '.button-outline',
-            '.button',
-          ]);
-          const undocumentedContrastNodes = (violation) => violation.nodes.filter(
-            (node) => !documentedContrastTargets.has(node.target.join(' ')),
-          );
           try {
             for (const viewport of viewports) {
               const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: 1 });
@@ -129,9 +116,7 @@ jobs:
               console.log(`Responsive check ${viewport.name}: ${JSON.stringify({ ...metrics, pageErrors })}`);
               const homeA11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
               const homeSerious = homeA11y.violations.filter(item => ['critical', 'serious'].includes(item.impact));
-              const homeBlocking = homeSerious.filter(item =>
-                item.id !== 'color-contrast' || undocumentedContrastNodes(item).length > 0,
-              );
+              const homeBlocking = homeSerious;
               const homeContrast = homeSerious.filter(item => item.id === 'color-contrast');
               console.log(`Accessibility Home / ${viewport.name}: ${JSON.stringify({
                 violations: homeA11y.violations.length,
@@ -140,18 +125,15 @@ jobs:
                   impact: item.impact,
                   nodes: item.nodes.map(node => ({ target: node.target, html: node.html, failureSummary: node.failureSummary })),
                 })),
-                documentedContrastExceptions: homeContrast.map(item => ({
+                contrastFindings: homeContrast.map(item => ({
                   id: item.id,
-                  nodes: item.nodes.length,
-                  undocumentedTargets: undocumentedContrastNodes(item).map(node => node.target),
+                  targets: item.nodes.map(node => node.target),
                 })),
               })}`);
               if (homeBlocking.length) {
-                throw new Error(`Undocumented critical/serious accessibility findings on Home / ${viewport.name}: ${JSON.stringify(homeBlocking.map(item => ({
+                throw new Error(`Critical/serious accessibility findings on Home / ${viewport.name}: ${JSON.stringify(homeBlocking.map(item => ({
                   id: item.id,
-                  targets: item.id === 'color-contrast'
-                    ? undocumentedContrastNodes(item).map(node => node.target)
-                    : item.nodes.map(node => node.target),
+                  targets: item.nodes.map(node => node.target),
                 })))}`);
               }
               await page.screenshot({ path: `artifacts/home-${viewport.name}.png`, fullPage: true });
@@ -175,9 +157,7 @@ jobs:
                 console.log(`Route shell ${label} / ${viewport.name}: ${JSON.stringify({ ...routeMetrics, elapsedMs, pageErrors })}`);
                 const routeA11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
                 const routeSerious = routeA11y.violations.filter(item => ['critical', 'serious'].includes(item.impact));
-                const routeBlocking = routeSerious.filter(item =>
-                  item.id !== 'color-contrast' || undocumentedContrastNodes(item).length > 0,
-                );
+                const routeBlocking = routeSerious;
                 const routeContrast = routeSerious.filter(item => item.id === 'color-contrast');
                 console.log(`Accessibility ${label} / ${viewport.name}: ${JSON.stringify({
                   violations: routeA11y.violations.length,
@@ -186,18 +166,15 @@ jobs:
                     impact: item.impact,
                     nodes: item.nodes.map(node => ({ target: node.target, html: node.html, failureSummary: node.failureSummary })),
                   })),
-                  documentedContrastExceptions: routeContrast.map(item => ({
+                  contrastFindings: routeContrast.map(item => ({
                     id: item.id,
-                    nodes: item.nodes.length,
-                    undocumentedTargets: undocumentedContrastNodes(item).map(node => node.target),
+                    targets: item.nodes.map(node => node.target),
                   })),
                 })}`);
                 if (routeBlocking.length) {
-                  throw new Error(`Undocumented critical/serious accessibility findings on ${label} / ${viewport.name}: ${JSON.stringify(routeBlocking.map(item => ({
+                  throw new Error(`Critical/serious accessibility findings on ${label} / ${viewport.name}: ${JSON.stringify(routeBlocking.map(item => ({
                     id: item.id,
-                    targets: item.id === 'color-contrast'
-                      ? undocumentedContrastNodes(item).map(node => node.target)
-                      : item.nodes.map(node => node.target),
+                    targets: item.nodes.map(node => node.target),
                   })))}`);
                 }
                 if (routeMetrics.document > routeMetrics.viewport || routeMetrics.body > routeMetrics.viewport) {
