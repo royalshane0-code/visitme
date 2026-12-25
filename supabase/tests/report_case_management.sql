@@ -122,6 +122,7 @@ insert into private.admin_users(user_id,role,is_active)
 values ('10000000-0000-4000-8000-000000000006','admin',true)
 on conflict(user_id) do nothing;
 select set_config('request.jwt.claims','{"role":"authenticated","sub":"10000000-0000-4000-8000-000000000003"}',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 select extensions.ok(
   public.has_report_moderator_permission('case_view')
   and public.has_report_moderator_permission('case_decide')
