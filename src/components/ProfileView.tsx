@@ -410,20 +410,21 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
             <div className="profile-v2-cover" style={coverUrl ? { backgroundImage: 'linear-gradient(90deg,rgba(8,42,74,.22),rgba(8,124,165,.10)),url("' + coverUrl + '")' } : undefined}>
               <header className="page-header profile-v2-heading">
                 <div><h1>My Profile</h1></div>
-                <div className="profile-v2-heading-actions">
-                  <button className="button button-outline" type="button" onClick={() => void refresh()} disabled={loading}>
-                    <RefreshCw size={15} className={loading ? 'profile-v2-spin' : ''} /> Refresh
-                  </button>
-                  <button className="button button-primary" type="button" onClick={() => setEditing((value) => !value)} disabled={loading || !profile}>
-                    <Pencil size={15} /> {editing ? 'Close editor' : 'Edit profile'}
-                  </button>
-                </div>
+
               </header>
               <div className="profile-v2-cover-orbit" aria-hidden="true"><span /><span /><span /></div>
               <label className="profile-v2-cover-action">
                 <Camera size={15} /> {uploadingImage === 'cover' ? 'Uploading…' : 'Change cover'}
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={Boolean(uploadingImage)} onChange={(event) => void handleProfileImage(event, 'cover')} />
               </label>
+              <div className="profile-v2-cover-controls" aria-label="Profile actions">
+                <button className="button button-outline" type="button" onClick={() => void refresh()} disabled={loading}>
+                  <RefreshCw size={13} className={loading ? 'profile-v2-spin' : ''} /> Refresh
+                </button>
+                <button className="button button-primary" type="button" onClick={() => setEditing((value) => !value)} disabled={loading || !profile}>
+                  <Pencil size={13} /> {editing ? 'Close editor' : 'Edit profile'}
+                </button>
+              </div>
             </div>
             <div className="profile-v2-identity">
               <div className="profile-v2-avatar-wrap">
