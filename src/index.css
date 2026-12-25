@@ -1612,3 +1612,56 @@ html.visitme-reduce-motion *,html.visitme-reduce-motion *::before,html.visitme-r
     font-size: 12px;
   }
 }
+
+
+/* Welcome page social sharing: compact, accessible options that respect the existing hero design. */
+.visitme-welcome-share-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.visitme-welcome-share-trigger {
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 16px; border: 1px solid rgba(255,255,255,.9); border-radius: 999px;
+  color: #17364a; background: linear-gradient(105deg,#fff 0%,#f7d78f 100%);
+  box-shadow: 0 6px 16px rgba(0,0,0,.18); font: inherit; font-size: 13px; font-weight: 800;
+  cursor: pointer; transition: transform .18s ease, box-shadow .18s ease;
+}
+.visitme-welcome-share-trigger:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgba(0,0,0,.22); }
+.visitme-welcome-share-trigger:focus-visible,
+.visitme-welcome-share-options a:focus-visible,
+.visitme-welcome-share-options button:focus-visible,
+.visitme-welcome-share-heading button:focus-visible { outline: 3px solid #ffd47c; outline-offset: 3px; }
+.visitme-welcome-share-panel {
+  width: min(340px,calc(100vw - 36px)); padding: 14px; border: 1px solid rgba(255,255,255,.42);
+  border-radius: 18px; color: #17364a; background: rgba(255,255,255,.96);
+  box-shadow: 0 16px 42px rgba(0,0,0,.28); backdrop-filter: blur(18px); text-align: left;
+  animation: visitme-share-reveal .18s ease-out both;
+}
+@keyframes visitme-share-reveal { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+.visitme-welcome-share-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 13px; font-weight: 800; }
+.visitme-welcome-share-heading button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; color: #334b5d; background: #edf3f6; cursor: pointer; }
+.visitme-welcome-share-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+.visitme-welcome-share-options a,
+.visitme-welcome-share-options button {
+  min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 9px; padding: 6px 8px;
+  border: 1px solid #e3ebf0; border-radius: 11px; color: #243d50; background: #fff;
+  font: inherit; font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+.visitme-welcome-share-options a:hover,
+.visitme-welcome-share-options button:hover { border-color: #c6dce7; background: #f2f8fb; }
+.visitme-share-mark { width: 28px; height: 28px; flex: 0 0 28px; display: grid; place-items: center; border-radius: 9px; color: #fff; font-size: 13px; font-weight: 900; }
+.visitme-share-whatsapp { background: #1fae62; }
+.visitme-share-facebook { background: #1877f2; font-family: Arial,sans-serif; font-size: 20px; }
+.visitme-share-x { background: #111; }
+.visitme-share-telegram { background: #249bd7; }
+.visitme-share-linkedin { background: #0a66c2; font-size: 12px; }
+.visitme-share-copy { color: #24465e; background: #e7eff4; }
+.visitme-share-more { color: #24465e; background: #f8e7bf; }
+.visitme-welcome-share-feedback { margin: 10px 2px 0; color: #31556d; font-size: 12px; line-height: 1.4; }
+@media (max-width: 380px) {
+  .visitme-welcome-share-panel { width: min(320px,calc(100vw - 30px)); padding: 12px; }
+  .visitme-welcome-share-options { gap: 6px; }
+  .visitme-welcome-share-options a, .visitme-welcome-share-options button { gap: 7px; padding-inline: 6px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .visitme-welcome-share-panel { animation: none; }
+  .visitme-welcome-share-trigger, .visitme-welcome-share-options a, .visitme-welcome-share-options button { transition: none; }
+}
