@@ -109,6 +109,16 @@ try {
   assert("Authenticated member cannot call privileged case transition RPC",
     [401, 403].includes(directTransition.status), directTransition);
 
+  const directModeratorProvision = await rest("rpc/set_report_moderator_role", reporter.access_token, "POST", {
+    _target_user_id: targetId,
+    _role: "safety_admin",
+    _active: true,
+    _actor_id: reporterId,
+    _reason: "Unauthorized moderator role escalation test",
+  });
+  assert("Authenticated member cannot provision moderator roles",
+    [401, 403].includes(directModeratorProvision.status), directModeratorProvision);
+
   const privateEvidence = await fetch(`${url}/rest/v1/report_evidence?select=id`, {
     headers: {
       apikey: publishableKey,
