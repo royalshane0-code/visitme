@@ -1,0 +1,157 @@
+import { createClient } from "@supabase/supabase-js";
+import { chromium } from "playwright";
+import { randomUUID } from "node:crypto";
+
+const url = process.env.VISITME_TEST_SUPABASE_URL;
+const publishableKey = process.env.VISITME_TEST_PUBLISHABLE_KEY;
+const serviceRoleKey = process.env.VISITME_TEST_SERVICE_ROLE_KEY;
+const previewUrl = process.env.VISITME_PREVIEW_URL ?? "http://127.0.0.1:4173";
+if (!url || !publishableKey || !serviceRoleKey) {
+  throw new Error("Missing isolated VISITME-TEST browser-test configuration.");
+}
+
+const admin = createClient(url, serviceRoleKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+const runTag = randomUUID();
+const identities = [
+  {
+    email: `visitme.browser.member.${runTag}@example.com`,
+    password: `VtBrowser!Member-${runTag}-8x`,
+    displayName: "VISITME Browser Test Member",
+    role: "member",
+  },
+  {
+    email: `visitme.browser.moderator.${runTag}@example.com`,
+    password: `VtBrowser!Moderator-${runTag}-8x`,
+    displayName: "VISITME Browser Test Moderator",
+    role: "moderator",
+  },
+];
+const createdIds = [];
+const results = [];
+function assert(name, condition, detail = undefined) {
+  results.push({ name, pass: Boolean(condition), ...(detail === undefined ? {} : { detail }) });
+  if (!condition) throw new Error(`${name} failed: ${JSON.stringify(detail)}`);
+}
+
+async function createIdentities() {
+  for (const identity of identities) {
+    const { data, error } = await admin.auth.admin.createUser({
+      email: identity.email,
+      password: identity.password,
+      email_confirm: true,
+      user_metadata: { display_name: identity.displayName },
+    });
+    if (error || !data.user) {
+      throw new Error(`Could not create isolated browser identity: ${error?.message ?? "missing user"}`);
+    }
+    identity.userId = data.user.id;
+    createdIds.push(data.user.id);
+  }
+
+  const moderator = identities[1];
+  const { error } = await admin.rpc("set_report_moderator_role", {
+    _target_user_id: moderator.userId,
+    _role: "safety_admin",
+    _active: true,
+    _actor_id: moderator.userId,
+    _reason: "Temporary isolated authenticated browser test identity",
+  });
+  if (error) throw new Error(`Could not provision isolated browser moderator: ${error.message}`);
+}
+
+async function signInThroughUi(browser, identity) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto(previewUrl, { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.locator("#visitme-auth-email").fill(identity.email);
+  await page.locator("#visitme-auth-password").fill(identity.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.locator(".app-shell").waitFor({ state: "visible", timeout: 20000 });
+  await page.locator(".sidebar-nav").getByRole("button", { name: "Settings", exact: true }).click();
+  await page.locator(".account-safety").waitFor({ state: "visible", timeout: 15000 });
+  await page.locator(".account-safety-current")
+    .getByText("You have not muted, restricted or blocked anyone.", { exact: true })
+    .waitFor({ state: "visible", timeout: 15000 });
+
+  return { context, page, pageErrors };
+}
+
+let browser;
+try {
+  await createIdentities();
+  browser = await chromium.launch({ headless: true });
+
+  const memberSession = await signInThroughUi(browser, identities[0]);
+  try {
+    await memberSession.page.getByRole("heading", { name: "Your reports and appeals", exact: true })
+      .waitFor({ state: "visible" });
+    const moderatorConsoleCount = await memberSession.page.locator(".visitme-moderator-console").count();
+    assert(
+      "Ordinary authenticated member can sign in and reach Account Safety settings",
+      await memberSession.page.locator(".account-safety").isVisible(),
+    );
+    assert(
+      "Ordinary member can see privacy-limited report history",
+      await memberSession.page.getByRole("heading", { name: "Your reports and appeals", exact: true }).isVisible(),
+    );
+    assert(
+      "Ordinary member is not shown the restricted moderator console",
+      moderatorConsoleCount === 0,
+      { moderatorConsoleCount },
+    );
+    assert(
+      "Ordinary member browser journey has no uncaught page errors",
+      memberSession.pageErrors.length === 0,
+      memberSession.pageErrors,
+    );
+  } finally {
+    await memberSession.context.close();
+  }
+
+  const moderatorSession = await signInThroughUi(browser, identities[1]);
+  try {
+    const console = moderatorSession.page.locator(".visitme-moderator-console");
+    await console.waitFor({ state: "visible", timeout: 20000 });
+    await console.getByRole("heading", { name: "Report review and case management", exact: true })
+      .waitFor({ state: "visible" });
+    await console.locator(".visitme-moderator-filter").waitFor({ state: "visible" });
+    const workflowErrors = await console.locator(".visitme-workflow-error").allTextContents();
+    assert(
+      "Authorized safety moderator can sign in and open the restricted case workspace",
+      await console.isVisible(),
+    );
+    assert(
+      "Moderator case queue loads without an authorization or API error",
+      workflowErrors.length === 0,
+      workflowErrors,
+    );
+    assert(
+      "Moderator browser journey has no uncaught page errors",
+      moderatorSession.pageErrors.length === 0,
+      moderatorSession.pageErrors,
+    );
+  } finally {
+    await moderatorSession.context.close();
+  }
+
+  console.log(JSON.stringify({
+    passed: results.filter((item) => item.pass).length,
+    total: results.length,
+    results,
+  }, null, 2));
+} catch (error) {
+  console.error(JSON.stringify({ error: String(error), results }, null, 2));
+  process.exitCode = 1;
+} finally {
+  if (browser) await browser.close();
+  for (const id of createdIds) {
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) console.error("Browser test cleanup warning: isolated Auth user deletion failed:", error.message);
+  }
+}
