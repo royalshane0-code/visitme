@@ -1,33 +1,41 @@
-# VISITME accessibility contrast exception register
+# VISITME accessibility contrast verification record
 
-**Status:** Temporary, documented exceptions. These findings are not a claim of WCAG 2.1 AA contrast conformance.
+**Status:** The previously documented contrast exceptions are corrected and verified. No contrast exceptions remain open for the tested surfaces.
 
 ## Scope and test evidence
 
-The automated axe-core scan covers Home, People, Connections, My Profile and Settings at desktop, laptop, tablet, phone, small-phone and phone-landscape viewports. The baseline run is GitHub Actions run [51701348066](https://github.com/royalshane0-code/visitme/actions/runs/51701348066), completed on 2026-12-25.
+The responsive browser verification covers Home, People, Connections, My Profile and Settings at six viewport configurations:
 
-The scan found the following serious color-contrast targets. Ratios are the values reported by axe; expected values are the WCAG 2.1 AA thresholds for the detected text size and weight.
+- Desktop: 1440 × 1000
+- Laptop: 1280 × 800
+- Tablet: 768 × 1024
+- Phone: 390 × 844
+- Small phone: 360 × 800
+- Phone landscape: 844 × 390
 
-| Selector | Observed contrast | Expected minimum | Affected surface |
-| --- | ---: | ---: | --- |
-| **.brand-wordmark > span** | 2.10:1 | 3:1 | Shared header brand on Home, People, Connections, My Profile and Settings when visible |
-| **.gallery-filter > .active[type="button"]** | 4.17:1 | 4.5:1 | Home discovery filters |
-| **.gallery-filter > button[type="button"]:nth-child(4)** | 4.17:1 | 4.5:1 | Home discovery filter in the tablet scan |
-| **.discover-results-heading > div > span** | 3.91:1 | 4.5:1 | Home discovery result count |
-| **.discover-error > button[type="button"]** | 4.28:1 | 4.5:1 | Home discovery retry action |
-| **.discover-empty > p** | 3.91:1 | 4.5:1 | Home discovery empty-state copy |
-| **.button-outline** | 3.82:1 | 4.5:1 | Home feed refresh action and People actions |
-| **.button** | 3.82:1 | 4.5:1 | People page outlined action |
+The completed verification is [GitHub Actions run 51704963161](https://github.com/royalshane0-code/visitme/actions/runs/51704963161), completed on 2026-12-25. It ran 30 WCAG 2.1 A/AA axe scans (five surfaces × six viewport configurations). Every scan reported zero violations, including zero critical or serious findings. The responsive job also confirmed no horizontal overflow and no uncaught browser errors.
 
-The shared brand contrast finding appears on larger viewports and phone landscape; it is not reported on portrait phone layouts where that wordmark is not visible. The discovery and outlined-action findings are limited to the surfaces listed above. Connections, My Profile and Settings had no additional contrast targets beyond the shared header brand in the larger viewport scans.
+## Corrections verified
 
-## Handling
+The following foreground-colour adjustments preserve the existing VISITME palette while meeting the relevant WCAG 2.1 AA contrast threshold.
 
-- These findings are recorded as temporary exceptions because the established visual treatment is protected from unapproved redesign. No colours, typography, layout, Home hero, Discovery hero, or Profile cover were changed to make this scan pass.
-- The CI scan still prints the exact targets and axe failure summaries. Only the selectors listed above are allowlisted; any new or changed contrast target, and any other critical/serious accessibility finding, fails the responsive browser job.
-- This register must be updated deliberately if a finding is remediated or a new finding is accepted for a protected surface. Removing a selector from the CI allowlist is part of closing its exception.
-- These exceptions remain open for a separately approved visual-accessibility change. They must not be described as fixed or as WCAG-conformant.
+| Surface | Previous foreground | Corrected foreground | Tested background | Contrast after correction | Required minimum |
+| --- | --- | --- | --- | ---: | ---: |
+| Shared header brand accent | `#E9A52B` | `#8A5A00` | `#FEFEFE` | 5.88:1 | 3:1 |
+| Home discovery active/hover filters | `#087CA5` | `#075D7E` | `#DDF5FC` | 6.45:1 | 4.5:1 |
+| Home discovery member count | `#718294` | `#536477` | `#FEFEFE` | 6.02:1 | 4.5:1 |
+| Home discovery retry action | `#087CA5` | `#075D7E` | `#FFF0F2` | 6.61:1 | 4.5:1 |
+| Home discovery empty-state copy | `#718294` | `#536477` | `#FEFEFE` | 6.02:1 | 4.5:1 |
+| Feed refresh and People outlined actions | `#078EAE` | `#075D7E` | `#FFFFFE` | 7.30:1 | 4.5:1 |
 
-## Retest
+These changes are limited to text foreground colours. Layout, spacing, imagery, typography, component structure, Home hero, Discovery hero, Profile cover, and other protected visual treatments were not redesigned.
 
-After any approved contrast correction, rerun the responsive browser smoke across all six viewports, confirm the selector no longer appears in axe output, then remove it from both this register and the CI allowlist.
+## Continuous enforcement
+
+The responsive CI workflow no longer has a contrast-exception allowlist. Any critical or serious accessibility finding, including any colour-contrast finding, now fails the responsive verification job. The six-viewport scan and screenshot artifact remain part of the workflow.
+
+## Closure
+
+All selectors from the former exception register were removed from the allowlist only after the responsive verification passed with zero violations. The former exceptions are closed; new findings must be corrected and verified rather than added to an allowlist.
+
+Selected-message reporting remains a separate deferred item: its member-facing action will be integrated only when the actual messaging interface exists, and it will report only the explicitly selected message.
