@@ -6,6 +6,7 @@ DO $parity$
 DECLARE
   actual_hash text;
   actual_count bigint;
+  function_mismatch boolean;
 BEGIN
   SELECT md5(coalesce(string_agg(concat_ws('|',table_name,ordinal_position::text,column_name,data_type,udt_name,is_nullable,coalesce(column_default,''),coalesce(character_maximum_length::text,''),coalesce(numeric_precision::text,''),coalesce(numeric_scale::text,'')), E'\n' ORDER BY table_name,ordinal_position),'')),
          count(*)
@@ -95,12 +96,15 @@ BEGIN
       AND NOT (n.nspname='private' AND p.proname='lock_connection_pair_for_block_change')
       AND NOT (n.nspname='public' AND p.proname IN ('record_report_case_event','record_report_evidence','get_report_case_evidence','get_report_case_events','submit_report_appeal','list_report_appeals','decide_report_appeal','transition_report_case','get_my_report_cases','consume_report_submission_slot','has_report_moderator_permission','get_my_report_moderator_permissions','set_report_moderator_role','list_report_moderators','assign_report_case','apply_report_content_enforcement','reverse_report_content_enforcement','notify_report_case_created','is_visitme_admin_target','record_visitme_admin_audit','release_visitme_storage_ownership','set_visitme_suspension'))
   )
-  SELECT count(*) INTO actual_count FROM actual;
-  IF actual_count <> 18 OR EXISTS (
-    SELECT 1 FROM expected e LEFT JOIN actual a
-      USING (schema_name,function_name,identity_args)
-    WHERE a.actual_hash IS DISTINCT FROM e.expected_hash
-  ) THEN
+  SELECT
+    (SELECT count(*) FROM actual),
+    EXISTS (
+      SELECT 1 FROM expected e LEFT JOIN actual a
+        USING (schema_name,function_name,identity_args)
+      WHERE a.actual_hash IS DISTINCT FROM e.expected_hash
+    )
+    INTO actual_count,function_mismatch;
+  IF actual_count <> 18 OR function_mismatch THEN
     RAISE EXCEPTION 'Function parity failed: expected 18 unchanged functions, found % or a fingerprint mismatch', actual_count;
   END IF;
 
