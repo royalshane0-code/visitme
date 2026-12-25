@@ -98,6 +98,37 @@ jobs:
               const pageErrors = [];
               page.on('pageerror', error => pageErrors.push(error.message));
               await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+
+              // Exercise both account-entry routes and the back control at every viewport.
+              await page.getByRole('button', { name: 'Sign Up', exact: true }).click();
+              await page.getByRole('heading', { name: 'Create your account', exact: true }).waitFor({ state: 'visible' });
+              await page.locator('#visitme-auth-full-name').waitFor({ state: 'visible' });
+              const signUpBack = page.getByRole('button', { name: 'Back to welcome', exact: true });
+              await signUpBack.waitFor({ state: 'visible' });
+              const signUpBackBox = await signUpBack.boundingBox();
+              if (!signUpBackBox || signUpBackBox.x < 0 || signUpBackBox.y < 0 ||
+                  signUpBackBox.x + signUpBackBox.width > viewport.width ||
+                  signUpBackBox.y + signUpBackBox.height > viewport.height) {
+                throw new Error(`Sign Up back button is outside the visible viewport / ${viewport.name}: ${JSON.stringify(signUpBackBox)}`);
+              }
+              await signUpBack.click();
+              await page.locator('.visitme-welcome').waitFor({ state: 'visible' });
+
+              await page.getByRole('button', { name: 'Log In', exact: true }).click();
+              await page.getByRole('heading', { name: 'LOGIN', exact: true }).waitFor({ state: 'visible' });
+              await page.locator('#visitme-auth-full-name').waitFor({ state: 'hidden' });
+              const logInBack = page.getByRole('button', { name: 'Back to welcome', exact: true });
+              await logInBack.waitFor({ state: 'visible' });
+              const logInBackBox = await logInBack.boundingBox();
+              if (!logInBackBox || logInBackBox.x < 0 || logInBackBox.y < 0 ||
+                  logInBackBox.x + logInBackBox.width > viewport.width ||
+                  logInBackBox.y + logInBackBox.height > viewport.height) {
+                throw new Error(`Log In back button is outside the visible viewport / ${viewport.name}: ${JSON.stringify(logInBackBox)}`);
+              }
+              await logInBack.click();
+              await page.locator('.visitme-welcome').waitFor({ state: 'visible' });
+              console.log(`Auth entry navigation / ${viewport.name}: ${JSON.stringify({ signUpBackBox, logInBackBox })}`);
+
               await page.locator('.visitme-welcome-guest').click();
               await page.waitForTimeout(1200);
               const metrics = await page.evaluate(() => ({
