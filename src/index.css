@@ -449,7 +449,7 @@ h3 { margin-bottom: 5px; font-size: 15px; line-height: 1.25; }
 .profile-v2-cover-action { right: 18px; bottom: 54px; padding: 8px 12px; border-radius: 10px; font-size: 11px; font-weight: 700; }
 .profile-v2-cover-controls {
   position: relative; z-index: 2; align-self: stretch; box-sizing: border-box;
-  display: flex; align-items: center; justify-content: flex-end; gap: 7px;
+  display: flex; align-items: center; justify-content: space-between; gap: 7px;
   width: 100%; margin: 10px 0 0; padding: 0 28px;
 }
 .profile-v2-cover-controls .button {
