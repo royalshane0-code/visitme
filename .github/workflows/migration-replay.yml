@@ -36,12 +36,12 @@ jobs:
         shell: bash
         run: |
           mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
-          if [ "${#migrations[@]}" -ne 39 ]; then
-            echo "Expected 39 migration files (34 production + 5 source-controlled migrations), found ${#migrations[@]}."
+          if [ "${#migrations[@]}" -ne 41 ]; then
+            echo "Expected 41 migration files (34 production + 7 source-controlled migrations), found ${#migrations[@]}."
             printf '%s\n' "${migrations[@]}"
             exit 1
           fi
-          if [ "${migrations[-1]}" != "20261224180000_report_moderator_permissions_notifications_enforcement.sql" ]; then
+          if [ "${migrations[-1]}" != "20261225031500_normalize_remaining_service_role_guards.sql" ]; then
             echo "Safety hardening migration is not the final migration."
             exit 1
           fi
