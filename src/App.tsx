@@ -26,6 +26,8 @@ import {
   RefreshCw,
   Search,
   Settings,
+  Share2,
+  Copy,
   Users,
   UserRound,
   X,
@@ -511,6 +513,37 @@ export default App;
 
 
 function WelcomeCover({ onSignUp, onLogin, onExplore }: { onSignUp: () => void; onLogin: () => void; onExplore: () => void }) {
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState('');
+  const shareUrl = 'https://visitme-7sy3.onrender.com';
+  const shareText = 'Discover VISITME — meet people, discover places, and experience life.';
+  const encodedUrl = encodeURIComponent(shareUrl);
+  const encodedText = encodeURIComponent(shareText);
+
+  const copyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareFeedback('VISITME link copied. Ready to share!');
+    } catch {
+      setShareFeedback('Copy is unavailable in this browser. Try More apps to share the link.');
+    }
+  };
+
+  const shareWithMoreApps = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'VISITME', text: shareText, url: shareUrl });
+        setShareFeedback('');
+      } catch (error) {
+        if (error instanceof Error && error.name !== 'AbortError') {
+          setShareFeedback('Sharing could not be opened. Please choose another option.');
+        }
+      }
+    } else {
+      await copyShareLink();
+    }
+  };
+
   return (
     <main className="visitme-welcome" aria-label="Welcome to VISITME">
       <div className="visitme-welcome-shade" />
@@ -533,6 +566,29 @@ function WelcomeCover({ onSignUp, onLogin, onExplore }: { onSignUp: () => void; 
           <button className="visitme-welcome-guest" type="button" onClick={onExplore}>
             Explore as Guest
           </button>
+          <div className="visitme-welcome-share-wrap">
+            <button className="visitme-welcome-share-trigger" type="button" aria-expanded={shareOpen} aria-controls="visitme-welcome-share-panel" onClick={() => { setShareOpen((open) => !open); setShareFeedback(''); }}>
+              <Share2 size={17} aria-hidden="true" /> Share VISITME
+            </button>
+            {shareOpen && (
+              <section className="visitme-welcome-share-panel" id="visitme-welcome-share-panel" aria-label="Share VISITME on social media">
+                <div className="visitme-welcome-share-heading">
+                  <span>Spread the word</span>
+                  <button type="button" onClick={() => { setShareOpen(false); setShareFeedback(''); }} aria-label="Close sharing options"><X size={17} /></button>
+                </div>
+                <div className="visitme-welcome-share-options">
+                  <a href={"https://wa.me/?text=" + encodedText + "%20" + encodedUrl} target="_blank" rel="noopener noreferrer" onClick={() => setShareOpen(false)}><span className="visitme-share-mark visitme-share-whatsapp">WA</span> WhatsApp</a>
+                  <a href={"https://www.facebook.com/sharer/sharer.php?u=" + encodedUrl} target="_blank" rel="noopener noreferrer" onClick={() => setShareOpen(false)}><span className="visitme-share-mark visitme-share-facebook">f</span> Facebook</a>
+                  <a href={"https://twitter.com/intent/tweet?text=" + encodedText + "&url=" + encodedUrl} target="_blank" rel="noopener noreferrer" onClick={() => setShareOpen(false)}><span className="visitme-share-mark visitme-share-x">𝕏</span> X</a>
+                  <a href={"https://t.me/share/url?url=" + encodedUrl + "&text=" + encodedText} target="_blank" rel="noopener noreferrer" onClick={() => setShareOpen(false)}><span className="visitme-share-mark visitme-share-telegram">➤</span> Telegram</a>
+                  <a href={"https://www.linkedin.com/sharing/share-offsite/?url=" + encodedUrl} target="_blank" rel="noopener noreferrer" onClick={() => setShareOpen(false)}><span className="visitme-share-mark visitme-share-linkedin">in</span> LinkedIn</a>
+                  <button type="button" onClick={() => void copyShareLink()}><span className="visitme-share-mark visitme-share-copy"><Copy size={15} /></span> Copy link</button>
+                  <button type="button" onClick={() => void shareWithMoreApps()}><span className="visitme-share-mark visitme-share-more"><Share2 size={15} /></span> More apps</button>
+                </div>
+                {shareFeedback && <p className="visitme-welcome-share-feedback" role="status">{shareFeedback}</p>}
+              </section>
+            )}
+          </div>
         </div>
       </div>
     </main>
