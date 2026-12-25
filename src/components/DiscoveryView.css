@@ -11,7 +11,7 @@
 .discover-results-heading { display: flex; align-items: center; justify-content: space-between; padding-top: 2px; }
 .discover-results-heading > div { display: flex; align-items: baseline; gap: 9px; }
 .discover-results-heading strong { color: #123b60; font-size: 13px; }
-.discover-results-heading span { color: #718294; font-size: 11px; }
+.discover-results-heading span { color: #536477; font-size: 11px; }
 .discover-refresh { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #dce8ef; border-radius: 50%; color: #087ca5; background: white; }
 .discover-refresh:disabled { opacity: .55; cursor: default; }
 .discover-spin { animation: discover-spin .8s linear infinite; }
@@ -38,13 +38,14 @@
 .discover-member small { color: #7b8c9b; font-size: 9px; }
 .discover-profile-link { color: #087ca5; font-size: 9px; font-weight: 800; white-space: nowrap; }
 .discover-state,.discover-empty { display: grid; justify-items: center; gap: 10px; padding: 42px 18px; color: #718294; text-align: center; }
+.discover-empty { color: #536477; }
 .discover-state p,.discover-empty p { margin: 0; font-size: 12px; line-height: 1.6; }
 .discover-loader { width: 28px; height: 28px; border: 3px solid #d7edf3; border-top-color: #00bbd0; border-radius: 50%; animation: discover-spin .8s linear infinite; }
 .discover-empty > span { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 17px; color: #087ca5; background: #e5f8fb; }
 .discover-empty h3 { margin: 2px 0 0; color: #123b60; font-size: 17px; }
 .discover-empty p { max-width: 460px; }
 .discover-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-radius: 12px; color: #9e3d4b; background: #fff0f2; font-size: 12px; }
-.discover-error button { border: 0; color: #087ca5; background: transparent; font-weight: 700; }
+.discover-error button { border: 0; color: #075D7E; background: transparent; font-weight: 700; }
 .discover-profile-backdrop { position: fixed; z-index: 80; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(5,35,60,.56); backdrop-filter: blur(9px); }
 .discover-profile-modal { position: relative; width: min(480px,100%); overflow: hidden; border: 1px solid rgba(255,255,255,.7); border-radius: 24px; background: white; box-shadow: 0 30px 80px rgba(0,0,0,.25); }
 .discover-profile-close { position: absolute; z-index: 2; top: 12px; right: 12px; display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid rgba(255,255,255,.5); border-radius: 50%; color: white; background: rgba(5,35,60,.35); }
