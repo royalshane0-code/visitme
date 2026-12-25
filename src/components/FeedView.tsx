@@ -255,8 +255,8 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
       onRequireAuth();
       return;
     }
-    if (!cleanBody) {
-      setErrorMessage('Add a caption before sharing.');
+    if (!cleanBody && !selectedImage) {
+      setErrorMessage('Add a caption or choose a photo before sharing.');
       return;
     }
     const fingerprint = JSON.stringify({
@@ -447,7 +447,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
               <option value="connections">My connections</option>
             </select>
           </div>
-          <button className="button button-primary" type="submit" disabled={!user || posting || compressingImage || !body.trim()}>
+          <button className="button button-primary" type="submit" disabled={!user || posting || compressingImage || (!body.trim() && !selectedImage)}>
             <Send size={15} /> {posting ? 'Publishing…' : 'Share with VISITME'}
           </button>
         </div>
