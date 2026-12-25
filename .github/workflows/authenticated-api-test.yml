@@ -1,4 +1,4 @@
-name: VISITME authenticated API integration tests
+name: VISITME authenticated API and browser integration tests
 
 on:
   pull_request:
@@ -34,3 +34,54 @@ jobs:
       - name: Explain skipped test setup
         if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY == '' }}
         run: echo "::notice::Add the VISITME_TEST_SERVICE_ROLE_KEY repository Actions secret from the isolated VISITME-TEST project to enable authenticated API tests. No production credentials are used."
+
+  authenticated-browser:
+    name: Authenticated member and moderator browser journeys
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: https://ncpljejnpmekacvavyfi.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_bv0_eUYHX36Kp77EIlJt5g_dhq0C0e3
+      VISITME_TEST_SUPABASE_URL: https://ncpljejnpmekacvavyfi.supabase.co
+      VISITME_TEST_PUBLISHABLE_KEY: sb_publishable_bv0_eUYHX36Kp77EIlJt5g_dhq0C0e3
+      VISITME_TEST_SERVICE_ROLE_KEY: ${{ secrets.VISITME_TEST_SERVICE_ROLE_KEY }}
+      VISITME_PREVIEW_URL: http://127.0.0.1:4173
+    steps:
+      - name: Check out source
+        if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY != '' }}
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY != '' }}
+        run: npm ci
+      - name: Build app against isolated VISITME-TEST
+        if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY != '' }}
+        run: npm run build
+      - name: Install Chromium
+        if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY != '' }}
+        run: npx --yes playwright@1.58.2 install --with-deps chromium
+      - name: Install Playwright runtime without changing the lockfile
+        if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY != '' }}
+        run: npm install --no-save --package-lock=false playwright@1.58.2
+      - name: Start production preview
+        if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY != '' }}
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/visitme-authenticated-preview.log 2>&1 &
+          echo $! > /tmp/visitme-authenticated-preview.pid
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/visitme-authenticated-preview.log
+          exit 1
+      - name: Verify authenticated member and moderator UI journeys
+        if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY != '' }}
+        run: node scripts/test-authenticated-browser.mjs
+      - name: Explain skipped browser setup
+        if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY == '' }}
+        run: echo "::notice::Authenticated browser tests were skipped because VISITME_TEST_SERVICE_ROLE_KEY is not configured. No production credentials are used."
