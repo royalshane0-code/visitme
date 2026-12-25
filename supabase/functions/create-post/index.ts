@@ -167,8 +167,8 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    if (!body || body.length > MAX_BODY_LENGTH) {
-      return respond(origin, { error: `Posts must contain between 1 and ${MAX_BODY_LENGTH} characters.` }, 400);
+    if ((!body && !mediaPath) || body.length > MAX_BODY_LENGTH) {
+      return respond(origin, { error: `Posts must contain a caption or photo, and captions cannot exceed ${MAX_BODY_LENGTH} characters.` }, 400);
     }
 
     const since = new Date(Date.now() - RATE_LIMIT_WINDOW_MINUTES * 60_000).toISOString();
@@ -246,7 +246,15 @@ Deno.serve(async (req: Request) => {
 
         const normalizedBody = normalizeForModeration(body);
         const moderationInput = normalizedBody === body ? body : `${body}\n${normalizedBody}`;
-        if (looksLikeSuspectedChildSexualExploitation(body) || looksLikeSuspectedChildSexualExploitation(normalizedBody)) {
+        if (!body && mediaPath) {
+          // A photo-only post has no caption to text-screen. Keep it private for
+          // authorized human review rather than treating an empty text result as approval.
+          decision = "review";
+          categories = ["photo_without_caption_manual_review"];
+          reason = "A photo-only post requires authorized human review because there is no caption to screen.";
+          provider = "local_safety_gate";
+          model = "photo-only-manual-review-1";
+        } else if (looksLikeSuspectedChildSexualExploitation(body) || looksLikeSuspectedChildSexualExploitation(normalizedBody)) {
           decision = "review";
           categories = ["child_safety_manual_review"];
           reason = "A child-safety signal requires authorized human review. This text was not sent to an external moderation provider.";
