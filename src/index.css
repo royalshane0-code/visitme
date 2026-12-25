@@ -1617,13 +1617,13 @@ html.visitme-reduce-motion *,html.visitme-reduce-motion *::before,html.visitme-r
 /* Welcome page social sharing: compact, accessible options that respect the existing hero design. */
 .visitme-welcome-share-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .visitme-welcome-share-trigger {
-  min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-  padding: 0 19px; border: 1px solid rgba(255,255,255,.72); border-radius: 999px;
-  color: #fff; background: rgba(255,255,255,.13); backdrop-filter: blur(10px);
-  box-shadow: 0 8px 22px rgba(0,0,0,.16); font: inherit; font-size: 14px; font-weight: 750;
-  cursor: pointer; transition: transform .18s ease, background .18s ease;
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 16px; border: 1px solid rgba(255,255,255,.9); border-radius: 999px;
+  color: #17364a; background: linear-gradient(105deg,#fff 0%,#f7d78f 100%);
+  box-shadow: 0 6px 16px rgba(0,0,0,.18); font: inherit; font-size: 13px; font-weight: 800;
+  cursor: pointer; transition: transform .18s ease, box-shadow .18s ease;
 }
-.visitme-welcome-share-trigger:hover { transform: translateY(-1px); background: rgba(255,255,255,.2); }
+.visitme-welcome-share-trigger:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgba(0,0,0,.22); }
 .visitme-welcome-share-trigger:focus-visible,
 .visitme-welcome-share-options a:focus-visible,
 .visitme-welcome-share-options button:focus-visible,
