@@ -45,7 +45,7 @@ jobs:
       VISITME_TEST_SUPABASE_URL: https://ncpljejnpmekacvavyfi.supabase.co
       VISITME_TEST_PUBLISHABLE_KEY: sb_publishable_bv0_eUYHX36Kp77EIlJt5g_dhq0C0e3
       VISITME_TEST_SERVICE_ROLE_KEY: ${{ secrets.VISITME_TEST_SERVICE_ROLE_KEY }}
-      VISITME_PREVIEW_URL: http://127.0.0.1:4173
+      VISITME_PREVIEW_URL: http://127.0.0.1:5173
     steps:
       - name: Check out source
         if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY != '' }}
@@ -71,10 +71,10 @@ jobs:
       - name: Start production preview
         if: ${{ env.VISITME_TEST_SERVICE_ROLE_KEY != '' }}
         run: |
-          npm run preview -- --host 127.0.0.1 > /tmp/visitme-authenticated-preview.log 2>&1 &
+          npm run preview -- --host 127.0.0.1 --port 5173 > /tmp/visitme-authenticated-preview.log 2>&1 &
           echo $! > /tmp/visitme-authenticated-preview.pid
           for i in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            if curl --fail --silent http://127.0.0.1:5173/ > /dev/null; then exit 0; fi
             sleep 2
           done
           cat /tmp/visitme-authenticated-preview.log
