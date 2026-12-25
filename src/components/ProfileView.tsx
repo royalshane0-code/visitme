@@ -417,14 +417,6 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                 <Camera size={15} /> {uploadingImage === 'cover' ? 'Uploading…' : 'Change cover'}
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={Boolean(uploadingImage)} onChange={(event) => void handleProfileImage(event, 'cover')} />
               </label>
-              <div className="profile-v2-cover-controls" aria-label="Profile actions">
-                <button className="button button-outline" type="button" onClick={() => void refresh()} disabled={loading}>
-                  <RefreshCw size={13} className={loading ? 'profile-v2-spin' : ''} /> Refresh
-                </button>
-                <button className="button button-primary" type="button" onClick={() => setEditing((value) => !value)} disabled={loading || !profile}>
-                  <Pencil size={13} /> {editing ? 'Close editor' : 'Edit profile'}
-                </button>
-              </div>
             </div>
             <div className="profile-v2-identity">
               <div className="profile-v2-avatar-wrap">
@@ -433,6 +425,14 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                   <Camera size={14} />
                   <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={Boolean(uploadingImage)} onChange={(event) => void handleProfileImage(event, 'avatar')} />
                 </label>
+              </div>
+              <div className="profile-v2-cover-controls" aria-label="Profile actions">
+                <button className="button button-outline" type="button" onClick={() => void refresh()} disabled={loading}>
+                  <RefreshCw size={13} className={loading ? 'profile-v2-spin' : ''} /> Refresh
+                </button>
+                <button className="button button-primary" type="button" onClick={() => setEditing((value) => !value)} disabled={loading || !profile}>
+                  <Pencil size={13} /> {editing ? 'Close editor' : 'Edit profile'}
+                </button>
               </div>
               <div className="profile-v2-identity-copy">
                 <h2>{profile.display_name || 'Your name'}</h2>
