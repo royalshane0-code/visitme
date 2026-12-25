@@ -423,8 +423,6 @@ h3 { margin-bottom: 5px; font-size: 15px; line-height: 1.25; }
 /* VISITME profile rebuild — scoped styles only */
 .profile-screen { gap: 22px; }
 .profile-v2-heading { align-items: flex-end; }
-.profile-v2-heading-actions { display: flex; gap: 9px; flex-wrap: wrap; }
-.profile-v2-heading-actions .button { min-height: 40px; }
 .profile-v2-hero, .profile-v2-editor, .profile-v2-content, .profile-v2-signin, .profile-v2-loading {
   overflow: hidden; border: 1px solid rgba(18,59,96,.10); border-radius: 22px;
   background: rgba(255,255,255,.94); box-shadow: 0 14px 36px rgba(18,59,96,.08);
@@ -448,7 +446,16 @@ h3 { margin-bottom: 5px; font-size: 15px; line-height: 1.25; }
   gap: 7px; border: 1px solid rgba(255,255,255,.48); color: white;
   background: rgba(10,43,73,.58); backdrop-filter: blur(9px); cursor: pointer;
 }
-.profile-v2-cover-action { right: 18px; bottom: 16px; padding: 9px 13px; border-radius: 11px; font-size: 11px; font-weight: 700; }
+.profile-v2-cover-action { right: 18px; bottom: 54px; padding: 8px 12px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+.profile-v2-cover-controls {
+  position: absolute; z-index: 2; right: 18px; bottom: 13px;
+  display: flex; align-items: center; justify-content: flex-end; gap: 7px;
+}
+.profile-v2-cover-controls .button {
+  display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
+  width: auto; min-height: 29px; padding: 6px 10px; gap: 5px;
+  border-radius: 9px; font-size: 10px; line-height: 1.1; white-space: nowrap;
+}
 .profile-v2-cover-action input, .profile-v2-avatar-action input, .profile-v2-attach input {
   position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
 }
@@ -582,10 +589,10 @@ h3 { margin-bottom: 5px; font-size: 15px; line-height: 1.25; }
 @media (max-width: 560px) {
   .profile-screen { gap: 16px; }
   .profile-v2-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
-  .profile-v2-heading-actions { width: 100%; }
-  .profile-v2-heading-actions .button { flex: 1; min-height: 39px; padding: 0 10px; font-size: 10px; }
   .profile-v2-cover { height: 145px; }
-  .profile-v2-cover-action { right: 10px; bottom: 10px; padding: 7px 9px; font-size: 10px; }
+  .profile-v2-cover-action { right: 10px; bottom: 48px; padding: 7px 9px; font-size: 10px; }
+  .profile-v2-cover-controls { right: 10px; bottom: 9px; gap: 6px; }
+  .profile-v2-cover-controls .button { min-height: 27px; padding: 5px 8px; font-size: 9px; }
   .profile-v2-identity { padding: 0 14px 17px; }
   .profile-v2-avatar-wrap, .profile-v2-avatar { width: 96px; height: 96px; }
   .profile-v2-avatar-wrap { margin-top: -49px; }
