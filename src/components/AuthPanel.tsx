@@ -220,7 +220,7 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', initialMode, on
     >
       {variant === 'page' && (
         <button className="auth-page-back" type="button" onClick={onClose} disabled={busy}>
-          <ArrowLeft size={18} aria-hidden="true" />
+          <span className="auth-page-back-icon" aria-hidden="true"><ArrowLeft size={17} /></span>
           <span>Back to welcome</span>
         </button>
       )}
