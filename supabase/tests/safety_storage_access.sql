@@ -56,5 +56,36 @@ select extensions.ok(
   'post-media read policy requires moderation and audience visibility checks'
 );
 
+select extensions.ok(
+  has_table_privilege('anon', 'public.post_media', 'SELECT')
+  and exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'post_media'
+      and policyname = 'anon_read_featured_discovery_media'
+      and cmd = 'SELECT'
+      and roles::text like '%anon%'
+      and coalesce(qual, '') like '%post-media%'
+      and coalesce(qual, '') like '%media_type%'
+      and coalesce(qual, '') like '%can_view_featured_discovery_media%'
+  ),
+  'guests can read only approved public images attached to deliberately featured discoveries'
+);
+
+select extensions.ok(
+  not has_table_privilege('anon', 'public.post_media', 'INSERT')
+  and not has_table_privilege('anon', 'public.post_media', 'UPDATE')
+  and not has_table_privilege('anon', 'public.post_media', 'DELETE')
+  and has_column_privilege('anon', 'public.post_media', 'post_id', 'SELECT')
+  and has_column_privilege('anon', 'public.post_media', 'object_path', 'SELECT')
+  and has_column_privilege('anon', 'public.post_media', 'sort_order', 'SELECT')
+  and has_column_privilege('anon', 'public.post_media', 'created_at', 'SELECT')
+  and has_column_privilege('anon', 'public.post_media', 'media_type', 'SELECT')
+  and has_column_privilege('anon', 'public.post_media', 'bucket_id', 'SELECT')
+  and not has_column_privilege('anon', 'public.post_media', 'uploader_id', 'SELECT')
+  and not has_column_privilege('anon', 'public.post_media', 'alt_text', 'SELECT'),
+  'guest media metadata access is column-limited and read-only'
+);
+
 select * from extensions.finish();
 rollback;
