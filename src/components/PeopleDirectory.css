@@ -110,3 +110,7 @@
 html.visitme-dim-mode .people-directory > .page-header h1{color:#f2f6f8;text-shadow:0 2px 6px rgba(0,0,0,.88)}
 html.visitme-dim-mode .people-member-name-button{color:#17384b}
 @media(max-width:600px){.people-directory > .page-header h1{font-size:clamp(1.3rem,6vw,1.75rem)}}
+
+/* Keep the refresh control legible when guest data is still loading or unavailable. */
+.people-directory > .page-header .button:disabled{opacity:1;color:#06445e;background:#edf4f7;border-color:#9bb4c1}
+html.visitme-dim-mode .people-directory > .page-header .button:disabled{opacity:1;color:#edf5f8;background:#263b46;border-color:#627b87}
