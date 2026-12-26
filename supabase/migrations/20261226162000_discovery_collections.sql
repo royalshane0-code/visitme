@@ -31,7 +31,7 @@ alter table public.discovery_collection_items enable row level security;
 revoke all on public.discovery_collections, public.discovery_collection_items from public, anon, authenticated;
 grant select, insert, update, delete on public.discovery_collections, public.discovery_collection_items to authenticated;
 
-create policy discovery_collections_read_owner_or_public
+create policy discovery_collections_read_owner
 on public.discovery_collections for select to authenticated
 using (user_id = (select auth.uid()));
 create policy discovery_collections_insert_owner
