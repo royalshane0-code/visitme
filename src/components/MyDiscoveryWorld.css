@@ -21,7 +21,7 @@
 .my-discovery-interest-grid button:disabled{opacity:.45;cursor:not-allowed}
 .my-discovery-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:19px;padding-top:15px;border-top:1px solid #e7edf1}
 .my-discovery-footer>span{color:#708494;font-size:.68rem;line-height:1.5}
-.my-discovery-create-collection{display:grid;grid-template-columns:1fr 1.2fr .8fr auto;align-items:end;gap:10px;padding:15px;border:1px solid #e2ebef;border-radius:16px;background:#f8fcfd}
+.my-discovery-create-collection{display:grid;grid-template-columns:1fr 1.2fr auto;align-items:end;gap:10px;padding:15px;border:1px solid #e2ebef;border-radius:16px;background:#f8fcfd}
 .my-discovery-create-collection label{display:flex;flex-direction:column;gap:6px;color:#536b7e;font-size:.68rem;font-weight:750}
 .my-discovery-create-collection input,.my-discovery-create-collection select,.my-discovery-add-place select{width:100%;min-width:0;min-height:39px;padding:8px 10px;border:1px solid #dce7ed;border-radius:9px;background:#fff;color:#23445b;font:inherit;font-size:.72rem}
 .my-discovery-collection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
