@@ -135,6 +135,17 @@ jobs:
 
               await page.locator('.visitme-welcome-guest').click();
               await page.waitForTimeout(1200);
+              for (const [name, selector] of [
+                ['discover', '.discover-section'],
+                ['feed', '.feed-view'],
+                ['music', '.royalty-music-section'],
+              ]) {
+                const deferred = page.locator(`[data-deferred-section="${name}"]`);
+                await deferred.scrollIntoViewIfNeeded();
+                await deferred.locator(selector).waitFor({ state: 'visible', timeout: 15000 });
+              }
+              await page.evaluate(() => window.scrollTo(0, 0));
+              await page.waitForTimeout(100);
               const metrics = await page.evaluate(() => ({
                 viewport: window.innerWidth,
                 document: document.documentElement.scrollWidth,

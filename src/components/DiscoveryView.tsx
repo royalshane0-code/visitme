@@ -18,6 +18,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [visibleLimit, setVisibleLimit] = useState(24);
 
   const refresh = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true);
@@ -95,6 +96,9 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
   }, [items, search]);
 
   const memberCount = useMemo(() => new Set(visibleItems.map((item) => item.profile.id)).size, [visibleItems]);
+  const displayedItems = useMemo(() => visibleItems.slice(0, visibleLimit), [visibleItems, visibleLimit]);
+
+  useEffect(() => { setVisibleLimit(24); }, [category, search]);
   const selectedProfileItems = useMemo(() => selectedProfile ? items.filter((item) => item.profile.id === selectedProfile.id) : [], [items, selectedProfile]);
 
   return (
@@ -120,8 +124,9 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
       {loading ? (
         <div className="discover-state"><span className="discover-loader" /><p>Loading member discoveries…</p></div>
       ) : visibleItems.length ? (
+        <>
         <div className="discover-grid">
-          {visibleItems.map((item) => {
+          {displayedItems.map((item) => {
             const Icon = categoryIcon(item.category);
             const profile = item.profile;
             return (
@@ -138,7 +143,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
                     {item.location_label && <span className="discover-location"><MapPin size={13} />{item.location_label}</span>}
                     {item.description && <p>{item.description}</p>}
                     <div className="discover-member">
-                      {avatars[profile.id] ? <img src={avatars[profile.id] ?? ''} alt="" /> : <span className="discover-avatar-fallback"><UserRound size={17} /></span>}
+                      {avatars[profile.id] ? <img src={avatars[profile.id] ?? ''} alt="" loading="lazy" decoding="async" /> : <span className="discover-avatar-fallback"><UserRound size={17} /></span>}
                       <span><strong>{profile.display_name || 'VISITME member'}</strong><small>{[profile.city, profile.country_code].filter(Boolean).join(', ') || 'Member profile'}</small></span>
                       <span className="discover-profile-link">View profile</span>
                     </div>
@@ -148,6 +153,12 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
             );
           })}
         </div>
+        {visibleItems.length > visibleLimit && (
+          <button type="button" className="button button-outline button-small" onClick={() => setVisibleLimit((current) => Math.min(current + 24, visibleItems.length))}>
+            Show more
+          </button>
+        )}
+        </>
       ) : (
         <div className="discover-empty">
           <span><Compass size={28} /></span>
@@ -163,7 +174,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
             <button type="button" className="discover-profile-close" onClick={() => setSelectedProfile(null)} aria-label="Close profile"><X size={19} /></button>
             <div className="discover-profile-cover" />
             <div className="discover-profile-content">
-              <div className="discover-profile-avatar">{avatars[selectedProfile.id] ? <img src={avatars[selectedProfile.id] ?? ''} alt="" /> : <UserRound size={32} />}</div>
+              <div className="discover-profile-avatar">{avatars[selectedProfile.id] ? <img src={avatars[selectedProfile.id] ?? ''} alt="" loading="lazy" decoding="async" /> : <UserRound size={32} />}</div>
               <h2 id="discover-profile-title">{selectedProfile.display_name || 'VISITME member'}</h2>
               {selectedProfile.username && <span className="discover-profile-handle">@{selectedProfile.username}</span>}
               {selectedProfile.bio && <p>{selectedProfile.bio}</p>}
