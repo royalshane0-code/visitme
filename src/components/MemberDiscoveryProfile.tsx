@@ -143,7 +143,7 @@ export function FeaturedDiscoveriesManager({ userId, onShowToast }: { userId: st
 }
 
 export function MemberDiscoveryProfile({
-  memberId, viewerId, onBack, onRequireAuth, onOpenConnections, onShowToast,
+  memberId, viewerId, onBack, onRequireAuth, onOpenConnections, onShowToast, onOpenDiscovery,
 }: {
   memberId: string; viewerId: string | null; onBack: () => void; onRequireAuth: () => void;
   onOpenConnections: () => void; onShowToast: (message: string) => void;
