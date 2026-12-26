@@ -1728,3 +1728,92 @@ html.visitme-easy-mode .icon-button { min-width: 48px; min-height: 48px; }
 @media (max-width: 510px) {
   .account-menu:has(.account-menu-accessibility) { right: -2px; width: min(260px, calc(100vw - 24px)); }
 }
+
+
+/* VISITME Dim Mode — a low-glare palette for signed-in app surfaces only.
+   Photographs retain their natural colour; only the background wash is deepened. */
+html.visitme-dim-mode .app-shell {
+  color: #e8edf3;
+  background-color: #18232e;
+  --neutral-950: #f3f6fa;
+  --neutral-800: #e1e8ef;
+  --neutral-600: #b7c4d0;
+  --neutral-400: #8d9baa;
+  --neutral-200: #435363;
+  --neutral-100: #293744;
+  --primary-900: #d9eaf5;
+  --primary-700: #7fc7e7;
+  --primary-500: #55c8e4;
+  --primary-100: #263f50;
+  --secondary-700: #6ed7df;
+  --secondary-500: #55cbd6;
+  --secondary-100: #24434a;
+}
+html.visitme-dim-mode .app-shell::before {
+  background-image: linear-gradient(rgba(12, 20, 29, .76), rgba(12, 20, 29, .82)), url('/BACKGROUND%20IMAGE.jpg');
+}
+html.visitme-dim-mode .app-shell :is(.topbar, .sidebar, .sidebar-nav, .mobile-menu, .bottom-nav,
+  .account-menu, .settings-card, .settings-signin, .card, .feed-card, .post-card,
+  .profile-card, .discovery-card, .people-card, .connection-card, .notification-panel,
+  .modal-card, .dialog-card, .dropdown-menu, .search-panel) {
+  color: #e8edf3;
+  background-color: #202d39;
+  border-color: #465665;
+}
+html.visitme-dim-mode .app-shell :is(.topbar, .account-menu, .settings-card, .feed-card, .post-card,
+  .profile-card, .discovery-card, .people-card, .connection-card, .notification-panel,
+  .modal-card, .dialog-card) {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+}
+html.visitme-dim-mode .app-shell :is(h1, h2, h3, h4, p, label, strong, span, small, li, dt, dd) {
+  color: inherit;
+}
+html.visitme-dim-mode .app-shell :is(.settings-muted, .muted, .text-muted, .account-menu-section-title) {
+  color: #b8c5d1;
+}
+html.visitme-dim-mode .app-shell :is(input:not([type="checkbox"]), select, textarea) {
+  color: #f1f5f8;
+  background-color: #17222c;
+  border-color: #647587;
+}
+html.visitme-dim-mode .app-shell :is(input, select, textarea)::placeholder { color: #aebdca; opacity: 1; }
+html.visitme-dim-mode .app-shell :is(.nav-item, .settings-nav a, .account-menu button, .mobile-menu button) {
+  color: #e3ebf2;
+}
+html.visitme-dim-mode .app-shell :is(.nav-item:hover, .settings-nav a:hover, .account-menu button:hover, .mobile-menu button:hover) {
+  color: #fff;
+  background-color: #314555;
+}
+html.visitme-dim-mode .app-shell :is(.button-outline, .icon-button) {
+  color: #eaf2f8;
+  border-color: #718597;
+  background-color: #293a48;
+}
+html.visitme-dim-mode .app-shell :is(a, .text-link) { color: #8ed8f2; }
+html.visitme-dim-mode .app-shell :is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid #ffd36d;
+  outline-offset: 3px;
+}
+html.visitme-dim-mode .app-shell .account-menu-check { color: #dce8f0; background: #354858; }
+html.visitme-dim-mode .app-shell .account-menu-check.is-active { color: #fff2c9; background: #665127; }
+
+/* High contrast strengthens boundaries and text without changing text-size settings. */
+html[data-visitme-contrast="high"] .app-shell {
+  --neutral-600: #263747;
+  --neutral-800: #152d40;
+}
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell {
+  --neutral-600: #e1eaf2;
+  --neutral-800: #f5f8fb;
+}
+html[data-visitme-contrast="high"] .app-shell :is(input, select, textarea, .settings-card, .feed-card, .post-card, .profile-card, .discovery-card, .people-card, .connection-card) {
+  border-width: 2px;
+}
+html[data-visitme-contrast="high"] .app-shell :is(p, label, small, .settings-muted, .muted) { font-weight: 600; }
+html[data-visitme-contrast="high"] .app-shell :is(a, button, input, select, textarea):focus-visible {
+  outline-width: 4px;
+  outline-offset: 3px;
+}
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell :is(input:not([type="checkbox"]), select, textarea) {
+  border-color: #c3d3e0;
+}
