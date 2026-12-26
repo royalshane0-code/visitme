@@ -157,7 +157,7 @@ try {
   try {
     const console = moderatorSession.page.locator(".visitme-moderator-console");
     await console.waitFor({ state: "visible", timeout: 20000 });
-    await console.getByRole("heading", { name: "Report review and case management", exact: true })
+    await console.getByRole("heading", { name: "Report review", exact: true })
       .waitFor({ state: "visible" });
     await console.locator(".visitme-moderator-filter").waitFor({ state: "visible" });
     const workflowErrors = await console.locator(".visitme-workflow-error").allTextContents();

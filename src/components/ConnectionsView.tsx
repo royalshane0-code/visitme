@@ -150,7 +150,6 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
       <header className="page-header">
         <div>
           <h1>Connections</h1>
-          <p>Your community, one connection at a time.</p>
         </div>
         {userId && (
           <button className="button button-outline" type="button" onClick={() => void refresh(true)} disabled={refreshing}>
@@ -162,8 +161,7 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
       {!userId ? (
         <div className="connections-empty">
           <div className="connections-empty-icon"><Heart size={26} /></div>
-          <h2>Your people are waiting</h2>
-          <p>Sign in to send connection requests, accept invitations and keep up with the people you meet on VISITME.</p>
+          <h2>Sign in to connect</h2>
           <button className="button button-primary" type="button" onClick={onRequireAuth}>Sign in to continue</button>
         </div>
       ) : (
@@ -227,7 +225,7 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
             <div className="connections-empty">
               <div className="connections-empty-icon">{tab === 'connections' ? <Users size={26} /> : <Heart size={26} />}</div>
               <h2>{search ? 'No matching people' : tab === 'connections' ? 'Your circle starts here' : tab === 'received' ? 'No new requests' : 'No sent requests'}</h2>
-              <p>{search ? 'Try a different name, username or location.' : tab === 'connections' ? 'When you accept a request, that person will appear here.' : tab === 'received' ? 'Connection invitations from other members will appear here.' : 'Requests you send from People will be tracked here.'}</p>
+              <p>{search ? 'Try another search.' : tab === 'connections' ? 'Connect with people from People.' : tab === 'received' ? 'No invitations right now.' : 'No outgoing requests.'}</p>
               {!search && <button className="button button-primary" type="button" onClick={onOpenPeople}>Discover people</button>}
             </div>
           )}

@@ -175,11 +175,10 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
   if (!user) {
     return (
       <section className="view-stack settings-page">
-        <header className="page-header"><div><h1>Settings</h1><p>Manage your VISITME account and preferences.</p></div></header>
+        <header className="page-header"><div><h1>Settings</h1></div></header>
         <div className="settings-signin">
           <ShieldCheck size={28} />
           <h2>Sign in to manage your settings</h2>
-          <p>Your account preferences and privacy controls are available after signing in.</p>
           <button className="button button-primary" type="button" onClick={onRequireAuth}>Sign in</button>
         </div>
       </section>
@@ -189,7 +188,7 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
   return (
     <section className="view-stack settings-page">
       <header className="page-header">
-        <div><h1>Settings</h1><p>Manage your account, privacy and VISITME experience.</p></div>
+        <div><h1>Settings</h1></div>
       </header>
 
       <div className="settings-layout">
@@ -207,7 +206,7 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
           {error && <p className="settings-error" role="alert">{error}</p>}
 
           <section className="settings-card" id="settings-account">
-            <div className="settings-card-heading"><UserRound size={19} /><div><h2>Account</h2><p>Your VISITME account information.</p></div></div>
+            <div className="settings-card-heading"><UserRound size={19} /><div><h2>Account</h2></div></div>
             {loading ? <p className="settings-muted">Loading account information…</p> : (
               <div className="settings-account-details">
                 <div><span>Email address</span><strong>{user.email || 'Not available'}</strong></div>
@@ -220,7 +219,7 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
           </section>
 
           <section className="settings-card" id="settings-privacy">
-            <div className="settings-card-heading"><ShieldCheck size={19} /><div><h2>Privacy</h2><p>Choose how your profile appears to other VISITME members.</p></div></div>
+            <div className="settings-card-heading"><ShieldCheck size={19} /><div><h2>Privacy</h2></div></div>
             <div className="settings-form-grid">
               <label>Profile visibility
                 <select value={visibility} onChange={(event) => setVisibility(event.target.value)} disabled={loading || savingPrivacy || !profile}>
@@ -229,24 +228,22 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
                   <option value="public">Public</option>
                 </select>
               </label>
-              <label className="settings-switch-row"><span><strong>Appear in People discovery</strong><small>Allow other members to find your profile.</small></span><input type="checkbox" checked={discoverable} onChange={(event) => setDiscoverable(event.target.checked)} disabled={loading || savingPrivacy || !profile} /></label>
+              <label className="settings-switch-row"><span><strong>Appear in People discovery</strong></span><input type="checkbox" checked={discoverable} onChange={(event) => setDiscoverable(event.target.checked)} disabled={loading || savingPrivacy || !profile} /></label>
             </div>
             <button className="button button-primary button-small" type="button" onClick={() => void savePrivacy()} disabled={loading || savingPrivacy || !profile}>{savingPrivacy ? 'Saving…' : 'Save privacy settings'}</button>
             <div className="settings-safety-wrap">
-              <h3>Member safety and account controls</h3>
-              <p>Manage members you block, mute or restrict. Your account deletion controls are included below.</p>
               <AccountSafetySettings userId={user.id} />
             </div>
           </section>
 
           <section className="settings-card" id="settings-notifications">
-            <div className="settings-card-heading"><Bell size={19} /><div><h2>Notifications</h2><p>Choose which connection activity creates in-app notifications.</p></div></div>
-            <label className="settings-switch-row"><span><strong>Connection requests</strong><small>When someone sends you a connection request.</small></span><input type="checkbox" checked={preferences.notifications.connectionRequests} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, notifications: { ...preferences.notifications, connectionRequests: event.target.checked } })} /></label>
-            <label className="settings-switch-row"><span><strong>Connection updates</strong><small>When a request is accepted, declined or cancelled.</small></span><input type="checkbox" checked={preferences.notifications.connectionUpdates} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, notifications: { ...preferences.notifications, connectionUpdates: event.target.checked } })} /></label>
+            <div className="settings-card-heading"><Bell size={19} /><div><h2>Notifications</h2></div></div>
+            <label className="settings-switch-row"><span><strong>Connection requests</strong></span><input type="checkbox" checked={preferences.notifications.connectionRequests} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, notifications: { ...preferences.notifications, connectionRequests: event.target.checked } })} /></label>
+            <label className="settings-switch-row"><span><strong>Connection updates</strong></span><input type="checkbox" checked={preferences.notifications.connectionUpdates} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, notifications: { ...preferences.notifications, connectionUpdates: event.target.checked } })} /></label>
           </section>
 
           <section className="settings-card" id="settings-security">
-            <div className="settings-card-heading"><KeyRound size={19} /><div><h2>Security</h2><p>Change the password used to sign in to VISITME.</p></div></div>
+            <div className="settings-card-heading"><KeyRound size={19} /><div><h2>Security</h2></div></div>
             <form className="settings-password-form" onSubmit={(event) => void updatePassword(event)}>
               <label>New password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={8} placeholder="At least 8 characters" /></label>
               <label>Confirm new password<input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={8} placeholder="Enter the new password again" /></label>
@@ -255,13 +252,12 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
           </section>
 
           <section className="settings-card" id="settings-appearance">
-            <div className="settings-card-heading"><Monitor size={19} /><div><h2>Appearance</h2><p>Adjust motion while keeping the established VISITME look.</p></div></div>
-            <label className="settings-switch-row"><span><strong>Reduce animation and motion</strong><small>Keep the same colours and layout, but reduce movement effects.</small></span><input type="checkbox" checked={preferences.appearance.reduceMotion} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, appearance: { reduceMotion: event.target.checked } })} /></label>
-            <p className="settings-muted">VISITME’s current colour theme and layout remain unchanged.</p>
+            <div className="settings-card-heading"><Monitor size={19} /><div><h2>Appearance</h2></div></div>
+            <label className="settings-switch-row"><span><strong>Reduce animation and motion</strong></span><input type="checkbox" checked={preferences.appearance.reduceMotion} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, appearance: { reduceMotion: event.target.checked } })} /></label>
           </section>
 
           <section className="settings-card" id="settings-help">
-            <div className="settings-card-heading"><Eye size={19} /><div><h2>Help & Support</h2><p>Quick routes to the most common account tasks.</p></div></div>
+            <div className="settings-card-heading"><Eye size={19} /><div><h2>Help & Support</h2></div></div>
             <div className="settings-help-actions">
               <button className="button button-outline button-small" type="button" onClick={onOpenProfile}>Profile and profile information</button>
               <button className="button button-outline button-small" type="button" onClick={onOpenConnections}>Connection requests and connections</button>
@@ -270,8 +266,8 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
           </section>
 
           <section className="settings-card settings-deletion-card" id="settings-account-deletion">
-            <div className="settings-card-heading"><ShieldCheck size={19} /><div><h2>Account deletion</h2><p>Understand what happens before permanently deleting your account.</p></div></div>
-            <p>Deleting your account removes your personal profile and sign-in information. Your published posts, comments and shared conversation history remain under an anonymous identity, such as “Former VISITME Member”.</p>
+            <div className="settings-card-heading"><ShieldCheck size={19} /><div><h2>Account deletion</h2></div></div>
+            <p>Your profile and sign-in are removed. Posts, comments and conversations remain as “Former VISITME Member”.</p>
             <a href="#account-safety-delete-title">Go to the permanent account deletion controls</a>
           </section>
         </div>

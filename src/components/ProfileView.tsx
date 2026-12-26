@@ -460,7 +460,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
               </div>
               <div className="profile-v2-form-grid">
                 <label>Display name<input value={name} onChange={(event) => setName(event.target.value)} maxLength={70} required /></label>
-                <label>Username<input value={username} onChange={(event) => setUsername(event.target.value)} maxLength={30} placeholder="3–30 characters; spaces & punctuation allowed" /></label>
+                <label>Username<input value={username} onChange={(event) => setUsername(event.target.value)} maxLength={30} placeholder="3–30 characters" /></label>
                 <label className="profile-v2-wide">About you<textarea spellCheck={true} value={bio} onChange={(event) => setBio(event.target.value)} maxLength={240} rows={3} /><small>{bio.length}/240 characters</small></label>
                 <label>City or region<input value={city} onChange={(event) => setCity(event.target.value)} maxLength={80} placeholder="City or region" /></label>
                 <label>Country code<input value={countryCode} onChange={(event) => setCountryCode(event.target.value.toUpperCase().slice(0, 2))} maxLength={2} placeholder="e.g. ZM" /></label>
@@ -544,7 +544,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                                 </div>
                               ))}
                               <form className="profile-v2-comment-form" onSubmit={(event) => void submitComment(event, post.id)}>
-                                <input spellCheck={true} value={commentDrafts[post.id] ?? ''} onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a thoughtful comment…" maxLength={5000} disabled={commentingOn === post.id} />
+                                <input spellCheck={true} value={commentDrafts[post.id] ?? ''} onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a comment…" maxLength={5000} disabled={commentingOn === post.id} />
                                 <button type="submit" disabled={commentingOn === post.id || !(commentDrafts[post.id] ?? '').trim()}>{commentingOn === post.id ? 'Sending…' : 'Send'}</button>
                               </form>
                             </div>

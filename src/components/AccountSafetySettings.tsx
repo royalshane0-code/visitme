@@ -213,23 +213,14 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
   return (
     <section className="account-safety" aria-labelledby="account-safety-title">
       <div className="account-safety-heading">
-        <div><span>PRIVACY & CONTROL</span><h2 id="account-safety-title">Account safety</h2><p>Choose who can interact with you and whose updates appear in your feed.</p></div>
+        <div><span>PRIVACY & CONTROL</span><h2 id="account-safety-title">Account safety</h2></div>
         <ShieldAlert size={23} aria-hidden="true" />
       </div>
-      <form className="account-safety-search" onSubmit={(event) => { event.preventDefault(); void searchMembers(); }}>
-        <label htmlFor="account-safety-search">Find a member</label>
-        <div><Search size={17} /><input id="account-safety-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by display name or username" /><button type="submit" disabled={busy === 'search' || query.trim().length < 2}>{busy === 'search' ? 'Searching…' : 'Search'}</button></div>
-      </form>
       {error && <p className="account-safety-error" role="alert">{error}</p>}
-      {members.length > 0 && <div className="account-safety-results"><h3>Search results</h3>{members.map((member) => <article key={member.id}><div><strong>{member.display_name || 'VISITME member'}</strong><small>{member.username ? '@' + member.username : 'Member'}</small></div><div className="account-safety-actions">{(['mute', 'restrict', 'block'] as ControlType[]).map((type) => <button key={type} type="button" disabled={Boolean(busy) || existing.has(member.id + ':' + type)} onClick={() => void apply(member, type)}>{iconFor(type)} {existing.has(member.id + ':' + type) ? labelFor(type) : type[0].toUpperCase() + type.slice(1)}</button>)}</div></article>)}</div>}
-      <div className="account-safety-current"><h3>Your active controls</h3>{loading ? <p>Loading safety settings…</p> : active.length ? active.map((entry) => <article key={entry.targetId + ':' + entry.type}><div><strong>{entry.member?.display_name || 'VISITME member'}</strong><small>{entry.member?.username ? '@' + entry.member.username : 'Member'} · {labelFor(entry.type)}</small></div><button type="button" className="account-safety-remove" disabled={Boolean(busy)} onClick={() => void remove(entry)} aria-label={'Remove ' + entry.type + ' for ' + (entry.member?.display_name || 'member')}><X size={16} /> Remove</button></article>) : <p>You have not muted, restricted or blocked anyone.</p>}</div>
-      <p className="account-safety-note"><strong>Block:</strong> hides each other's profiles and prevents new connections or messages. <strong>Mute:</strong> hides their posts from your feed. <strong>Restrict:</strong> prevents them from commenting on your posts or messaging you. These controls do not delete anyone's content.</p>
-      <ReportHistory />
-      {moderatorPermissions.includes('case_view') && <ModeratorCaseConsole permissions={moderatorPermissions} />}
       {isAdmin && <section className="account-safety-admin" aria-labelledby="account-safety-admin-title">
-        <div><span>ADMINISTRATOR TOOLS</span><h3 id="account-safety-admin-title">Member moderation</h3><p>Search member accounts, suspend harmful accounts or permanently remove accounts when necessary. Every action requires a reason and is audited.</p></div>
+        <div><span>ADMINISTRATOR TOOLS</span><h3 id="account-safety-admin-title">Member moderation</h3><p>Find a member to suspend or delete. Every action is audited.</p></div>
         <form className="account-safety-search" onSubmit={(event) => { event.preventDefault(); void searchAdminMembers(); }}>
-          <label htmlFor="account-safety-admin-search">Search members by name, username or email</label>
+          <label htmlFor="account-safety-admin-search">Find a member</label>
           <div><Search size={17} /><input id="account-safety-admin-search" value={adminSearch} onChange={(event) => setAdminSearch(event.target.value)} placeholder="Name, username or email" /><button type="submit" disabled={adminBusy === 'search' || adminSearch.trim().length < 2}>{adminBusy === 'search' ? 'Searching…' : 'Search'}</button></div>
         </form>
         {adminMembers.length > 0 && <div className="account-safety-admin-results">{adminMembers.map((member) => <article key={member.id}>
@@ -242,10 +233,19 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
           {auditEntries.length ? auditEntries.map((entry) => <article key={entry.id}><div><strong>{entry.action.toUpperCase()} · {entry.details?.phase === 'completed' ? 'Completed' : 'Requested'}</strong><small>Target: {entry.target_user_id ? entry.target_user_id.slice(0, 8) : 'Unknown'} · {new Date(entry.created_at).toLocaleString()}</small><p>{entry.reason}</p></div></article>) : <p>No administrator actions have been recorded yet.</p>}
         </div>
       </section>}
+      {moderatorPermissions.includes('case_view') && <ModeratorCaseConsole permissions={moderatorPermissions} />}
+      <form className="account-safety-search" onSubmit={(event) => { event.preventDefault(); void searchMembers(); }}>
+        <label htmlFor="account-safety-search">Find a member to manage</label>
+        <div><Search size={17} /><input id="account-safety-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by display name or username" /><button type="submit" disabled={busy === 'search' || query.trim().length < 2}>{busy === 'search' ? 'Searching…' : 'Search'}</button></div>
+      </form>
+      {members.length > 0 && <div className="account-safety-results"><h3>Search results</h3>{members.map((member) => <article key={member.id}><div><strong>{member.display_name || 'VISITME member'}</strong><small>{member.username ? '@' + member.username : 'Member'}</small></div><div className="account-safety-actions">{(['mute', 'restrict', 'block'] as ControlType[]).map((type) => <button key={type} type="button" disabled={Boolean(busy) || existing.has(member.id + ':' + type)} onClick={() => void apply(member, type)}>{iconFor(type)} {existing.has(member.id + ':' + type) ? labelFor(type) : type[0].toUpperCase() + type.slice(1)}</button>)}</div></article>)}</div>}
+      <div className="account-safety-current"><h3>Your active controls</h3>{loading ? <p>Loading safety settings…</p> : active.length ? active.map((entry) => <article key={entry.targetId + ':' + entry.type}><div><strong>{entry.member?.display_name || 'VISITME member'}</strong><small>{entry.member?.username ? '@' + entry.member.username : 'Member'} · {labelFor(entry.type)}</small></div><button type="button" className="account-safety-remove" disabled={Boolean(busy)} onClick={() => void remove(entry)} aria-label={'Remove ' + entry.type + ' for ' + (entry.member?.display_name || 'member')}><X size={16} /> Remove</button></article>) : <p>You have not muted, restricted or blocked anyone.</p>}</div>
+      <p className="account-safety-note">Block stops contact. Mute hides posts. Restrict limits comments and messages.</p>
+      <ReportHistory />
       <section className="account-safety-delete" aria-labelledby="account-safety-delete-title">
         <div><h3 id="account-safety-delete-title">Permanently delete my account</h3>
-          <p>This removes your sign-in and private profile information, including your profile and cover photos. Your published posts, comments and shared conversation history remain under “Former VISITME Member”.</p>
-          <p>For protection, you must have signed in again within the last 10 minutes.</p>
+          <p>Your profile and sign-in will be removed. Posts, comments and shared conversations remain as “Former VISITME Member”.</p>
+          <p>Sign in again within the last 10 minutes to continue.</p>
         </div>
         <label htmlFor="account-safety-delete-confirm">Type <strong>DELETE MY ACCOUNT</strong> to confirm</label>
         <input id="account-safety-delete-confirm" value={deletionPhrase} onChange={(event) => setDeletionPhrase(event.target.value)} autoComplete="off" placeholder="DELETE MY ACCOUNT" />

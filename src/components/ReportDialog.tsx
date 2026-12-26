@@ -64,14 +64,14 @@ export function ReportDialog({ targetType, targetId, targetLabel, onClose, onSub
           <div><span>COMMUNITY SAFETY</span><h2 id="visitme-report-title">Report {targetLabel}</h2></div>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Close report dialog">×</button>
         </div>
-        <p>Reports are confidential. Only authorized moderators can review the case and its limited evidence. Please choose the closest reason and share only details that help explain the concern.</p>
+        <p>Reports are confidential. Share only relevant details.</p>
         <form onSubmit={(event) => void submit(event)}>
           <label htmlFor="visitme-report-reason">Reason for reporting</label>
           <select id="visitme-report-reason" value={category} onChange={(event) => setCategory(event.target.value)} disabled={busy}>
             {reasons.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
           <label htmlFor="visitme-report-details">Additional details <span>(optional)</span></label>
-          <textarea id="visitme-report-details" value={details} onChange={(event) => setDetails(event.target.value)} maxLength={2000} rows={4} placeholder="Tell us what happened, without sharing unnecessary personal information." disabled={busy} />
+          <textarea id="visitme-report-details" value={details} onChange={(event) => setDetails(event.target.value)} maxLength={2000} rows={4} placeholder="Add relevant details (optional)." disabled={busy} />
           {error && <p className="visitme-report-error" role="alert">{error}</p>}
           <div className="visitme-report-actions">
             <button type="button" className="visitme-report-cancel" onClick={onClose} disabled={busy}>Cancel</button>
