@@ -767,6 +767,157 @@ export type Database = {
           },
         ]
       }
+      profile_featured_discoveries: {
+        Row: {
+          created_at: string
+          id: string
+          member_place_id: string
+          position: number
+          post_id: string
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          member_place_id: string
+          position: number
+          post_id: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_place_id?: string
+          position?: number
+          post_id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_featured_discoveries_member_place_id_fkey"
+            columns: ["member_place_id"]
+            isOneToOne: false
+            referencedRelation: "member_places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_featured_discoveries_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_featured_discoveries_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_follows: {
+        Row: {
+          actor_id: string
+          created_at: string
+          profile_id: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          profile_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_follows_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_follows_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_impressions: {
+        Row: {
+          created_at: string
+          profile_id: string
+          viewed_on: string
+          viewer_id: string
+        }
+        Insert: {
+          created_at?: string
+          profile_id: string
+          viewed_on?: string
+          viewer_id: string
+        }
+        Update: {
+          created_at?: string
+          profile_id?: string
+          viewed_on?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_impressions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_impressions_viewer_id_fkey"
+            columns: ["viewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_likes: {
+        Row: {
+          actor_id: string
+          created_at: string
+          profile_id: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          profile_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_likes_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_likes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_path: string | null
@@ -1146,6 +1297,32 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_view_featured_discovery_media: {
+        Args: { _object_path: string }
+        Returns: boolean
+      }
+      can_view_discovery_profile: {
+        Args: { _profile_id: string }
+        Returns: boolean
+      }
+      get_profile_social_summary: {
+        Args: { _profile_id: string }
+        Returns: {
+          like_count: number
+          follower_count: number
+          impression_count: number
+          viewer_liked: boolean
+          viewer_follows: boolean
+        }[]
+      }
+      record_profile_impression: {
+        Args: { _profile_id: string }
+        Returns: undefined
+      }
+      save_profile_featured_discoveries: {
+        Args: { _items: Json }
+        Returns: undefined
+      }
       request_connection: {
         Args: { _recipient_id: string }
         Returns: {

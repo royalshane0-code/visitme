@@ -183,6 +183,44 @@ jobs:
                 })))}`);
               }
               await page.screenshot({ path: `artifacts/home-${viewport.name}.png`, fullPage: true });
+
+              // Verify the People entry point and the new identity heading in both appearance modes.
+              await page.getByRole('button', { name: 'People', exact: true }).first().click();
+              const peopleHeading = page.getByRole('heading', { name: 'VISIT ME. I VISIT YOU.', exact: true });
+              await peopleHeading.waitFor({ state: 'visible', timeout: 15000 });
+              const peopleHeadingBox = await peopleHeading.boundingBox();
+              const lightHeading = await peopleHeading.evaluate(element => ({
+                color: getComputedStyle(element).color,
+                fontSize: parseFloat(getComputedStyle(element).fontSize),
+                fontWeight: parseInt(getComputedStyle(element).fontWeight, 10),
+              }));
+              if (!peopleHeadingBox || peopleHeadingBox.x < 0 ||
+                  peopleHeadingBox.x + peopleHeadingBox.width > viewport.width ||
+                  lightHeading.fontSize < 20 || lightHeading.fontWeight < 700) {
+                throw new Error(`VISIT ME heading is not prominent or within the viewport / ${viewport.name}: ${JSON.stringify({ peopleHeadingBox, lightHeading })}`);
+              }
+              await page.screenshot({ path: `artifacts/people-light-${viewport.name}.png`, fullPage: true });
+              await page.evaluate(() => document.documentElement.classList.add('visitme-dim-mode'));
+              const dimHeading = await peopleHeading.evaluate(element => ({
+                color: getComputedStyle(element).color,
+                fontSize: parseFloat(getComputedStyle(element).fontSize),
+                fontWeight: parseInt(getComputedStyle(element).fontWeight, 10),
+              }));
+              if (dimHeading.color === lightHeading.color || dimHeading.fontSize < 20 || dimHeading.fontWeight < 700) {
+                throw new Error(`VISIT ME heading did not retain strong contrast and weight in Dim Mode / ${viewport.name}: ${JSON.stringify({ lightHeading, dimHeading })}`);
+              }
+              await page.screenshot({ path: `artifacts/people-dim-${viewport.name}.png`, fullPage: true });
+              const dimHeaderA11y = await new AxeBuilder({ page }).include('.people-directory > .page-header').analyze();
+              if (dimHeaderA11y.violations.some(violation => violation.impact === 'critical' || violation.impact === 'serious')) {
+                throw new Error(`Dim Mode People heading accessibility violations / ${viewport.name}: ${JSON.stringify(dimHeaderA11y.violations)}`);
+              }
+              await page.evaluate(() => document.documentElement.classList.remove('visitme-dim-mode'));
+              const peopleMetrics = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
+              if (peopleMetrics.document > peopleMetrics.viewport || peopleMetrics.body > peopleMetrics.viewport) {
+                throw new Error(`Horizontal overflow on People / ${viewport.name}: ${JSON.stringify(peopleMetrics)}`);
+              }
+              console.log(`People heading / ${viewport.name}: ${JSON.stringify({ peopleHeadingBox, lightHeading, dimHeading, peopleMetrics })}`);
+              if (pageErrors.length) throw new Error(`Browser errors on People / ${viewport.name}: ${JSON.stringify(pageErrors)}`);
               if (metrics.welcome || !metrics.home || !metrics.hero || !metrics.feed || !metrics.discover || !metrics.music || !metrics.footer) {
                 throw new Error(`Guest Home did not render completely at ${viewport.name}: ${JSON.stringify({ ...metrics, pageErrors })}`);
               }
@@ -313,13 +351,17 @@ jobs:
         shell: bash
         run: |
           mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
-          if [ "${#migrations[@]}" -ne 41 ]; then
-            echo "Expected 41 migration files (34 production + 7 source-controlled), found ${#migrations[@]}."
+          if [ "${#migrations[@]}" -ne 42 ]; then
+            echo "Expected 42 migration files (35 production + 7 source-controlled), found ${#migrations[@]}."
             printf '%s\n' "${migrations[@]}"
             exit 1
           fi
-          if [ "${migrations[-1]}" != "20261225031500_normalize_remaining_service_role_guards.sql" ]; then
-            echo "Safety hardening migration is not the final migration."
+          if ! printf '%s\n' "${migrations[@]}" | grep -Fxq "20261225031500_normalize_remaining_service_role_guards.sql"; then
+            echo "Required service-role safety hardening migration is missing."
+            exit 1
+          fi
+          if [ "${migrations[-1]}" != "20261226111741_visit_me_discovery_profiles.sql" ]; then
+            echo "VISITME discovery migration is not the final migration."
             exit 1
           fi
           printf 'Replaying %s ordered migrations.\n' "${#migrations[@]}"
@@ -369,6 +411,25 @@ jobs:
           fi
           if ! grep -Fxq '1..66' <<< "$output"; then
             echo "pgTAP report-case plan 1..63 was not emitted."
+            exit 1
+          fi
+
+      - name: Run member discovery profile pgTAP regression
+        shell: bash
+        run: |
+          output="$(sudo -u postgres psql -X -A -t -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/member_discovery_profiles.sql)"
+          printf '%s\n' "$output"
+          if grep -q '^not ok ' <<< "$output"; then
+            echo "pgTAP reported failed member discovery profile assertions."
+            exit 1
+          fi
+          assertion_count="$(grep -Ec '^ok [0-9]+ -' <<< "$output" || true)"
+          if [ "$assertion_count" -ne 24 ]; then
+            echo "Expected 24 passing member discovery assertions, found $assertion_count."
+            exit 1
+          fi
+          if ! grep -Fxq '1..24' <<< "$output"; then
+            echo "pgTAP member discovery plan 1..24 was not emitted."
             exit 1
           fi
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, BriefcaseBusiness, Compass, Gamepad2, Leaf, MapPin, Music2, Palette, PartyPopper, RefreshCw, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, Compass, Gamepad2, Leaf, MapPin, Music2, Palette, PartyPopper, RefreshCw, Sparkles, UserRound, X } from 'lucide-react';
 import { getDiscoveryItems, getPublicProfileImage, type DiscoveryCategory, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import { requireSupabase } from '@/lib/supabase';
 import './DiscoveryView.css';
@@ -7,14 +7,14 @@ import './DiscoveryView.css';
 const categories: DiscoveryCategory[] = ['All discoveries', 'Places & Travel', 'Art & Design', 'Local Experiences', 'Nature & Wildlife', 'Music', 'Games', 'Business', 'Fun & Entertainment'];
 const categoryIcon = (category: DiscoveryCategory) => category === 'Art & Design' ? Palette : category === 'Nature & Wildlife' ? Leaf : category === 'Local Experiences' ? Sparkles : category === 'Music' ? Music2 : category === 'Games' ? Gamepad2 : category === 'Business' ? BriefcaseBusiness : category === 'Fun & Entertainment' ? PartyPopper : Compass;
 
-type Props = { userId: string | null; onRequireAuth: () => void };
+type Props = { userId: string | null; onRequireAuth: () => void; initialSearch?: string; focusItemId?: string | null; onFocusConsumed?: () => void; backLabel?: string; onBackToMember?: () => void; onOpenMemberProfile?: (memberId: string) => void };
 
-export function DiscoveryView({ userId, onRequireAuth }: Props) {
+export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focusItemId = null, onFocusConsumed, backLabel, onBackToMember, onOpenMemberProfile }: Props) {
   const [category, setCategory] = useState<DiscoveryCategory>('All discoveries');
   const [items, setItems] = useState<DiscoveryItem[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
   const [selectedProfile, setSelectedProfile] = useState<DiscoveryProfile | null>(null);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -42,7 +42,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
   }, [category]);
 
   useEffect(() => { void refresh(); }, [refresh]);
-
+  useEffect(() => { setSearch(initialSearch); }, [initialSearch]);
   const refreshRef = useRef(refresh);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refreshDirtyRef = useRef(false);
@@ -95,6 +95,22 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
     ].join(' ').toLowerCase().includes(term));
   }, [items, search]);
 
+  useEffect(() => {
+    if (focusItemId && visibleItems.length > visibleLimit) setVisibleLimit(visibleItems.length);
+  }, [focusItemId, visibleItems.length, visibleLimit]);
+
+  useEffect(() => {
+    if (!focusItemId || !items.length) return;
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById('discover-item-' + focusItemId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        onFocusConsumed?.();
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [focusItemId, items, visibleItems, visibleLimit, onFocusConsumed]);
+
   const memberCount = useMemo(() => new Set(visibleItems.map((item) => item.profile.id)).size, [visibleItems]);
   const displayedItems = useMemo(() => visibleItems.slice(0, visibleLimit), [visibleItems, visibleLimit]);
 
@@ -103,6 +119,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
 
   return (
     <section className="discover-section discover-live" aria-labelledby="discover-heading">
+      {onBackToMember && <button type="button" className="discover-return-member" onClick={onBackToMember}><ArrowLeft size={15} /> Back to {backLabel || 'member profile'}</button>}
       <div className="discover-heading">
         <div><span className="discover-eyebrow">DISCOVER · EXPLORE · EXPERIENCE</span><h2 id="discover-heading">Discover</h2></div>
       </div>
@@ -130,7 +147,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
             const Icon = categoryIcon(item.category);
             const profile = item.profile;
             return (
-              <article className="discover-card" key={item.item_type + '-' + item.id}>
+              <article className="discover-card" id={item.item_type === 'place' ? 'discover-item-' + item.id : undefined} key={item.item_type + '-' + item.id}>
                 <button type="button" className="discover-card-main" onClick={() => setSelectedProfile(profile)} aria-label={'View ' + (profile.display_name || 'member') + ' profile'}>
                   <div className="discover-card-art">
                     <span className="discover-card-category"><Icon size={14} />{item.category}</span>
@@ -190,6 +207,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
                   </div>
                 )) : <p>No public discoveries shared yet.</p>}
               </div>
+              {onOpenMemberProfile && <button type="button" className="button button-primary" onClick={() => { const memberId = selectedProfile.id; setSelectedProfile(null); onOpenMemberProfile(memberId); }}>Open full member profile <ArrowUpRight size={15} /></button>}
               <button type="button" className="button button-outline" onClick={() => setSelectedProfile(null)}>Close profile</button>
             </div>
           </section>
