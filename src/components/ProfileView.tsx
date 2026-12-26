@@ -152,7 +152,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
       });
       const [postsResult, connectionsResult, interestsResult, socialResult] = await Promise.allSettled([
         getProfilePosts(userId, 50), getMyConnections(userId), getMyProfileInterests(userId),
-        (requireSupabase() as any).rpc('get_profile_social_summary', { _profile_id: userId }),
+        requireSupabase().rpc('get_profile_social_summary', { _profile_id: userId }),
       ]);
       const sectionErrors: string[] = [];
       let nextPosts = profileViewCache.get(userId)?.posts ?? [];
@@ -172,7 +172,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
         nextInterests = interestsResult.value; setInterests(nextInterests); setInterestDraft(nextInterests.join(', '));
       } else sectionErrors.push('interests');
       if (socialResult.status === 'fulfilled' && !socialResult.value.error) {
-        const summary = Array.isArray(socialResult.value.data) ? socialResult.value.data[0] : socialResult.value.data;
+        const summary = socialResult.value.data?.[0];
         setProfileImpressions(Number(summary?.impression_count ?? 0));
       } else sectionErrors.push('impressions');
       const current = profileViewCache.get(userId);
