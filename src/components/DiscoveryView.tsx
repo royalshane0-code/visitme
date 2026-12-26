@@ -152,7 +152,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
         <div className="discover-empty">
           <span><Compass size={28} /></span>
           <h3>{search ? 'No matching discoveries' : 'Your next discovery starts here'}</h3>
-          <p>{search ? 'Try another search or choose a different category.' : 'When members share public places, music, games, business ideas and fun activities, they will appear here automatically.'}</p>
+          <p>{search ? 'Try another search.' : 'Public member discoveries will appear here.'}</p>
           {!userId && <button type="button" className="button button-primary" onClick={onRequireAuth}>Join VISITME</button>}
         </div>
       )}
@@ -166,7 +166,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
               <div className="discover-profile-avatar">{avatars[selectedProfile.id] ? <img src={avatars[selectedProfile.id] ?? ''} alt="" /> : <UserRound size={32} />}</div>
               <h2 id="discover-profile-title">{selectedProfile.display_name || 'VISITME member'}</h2>
               {selectedProfile.username && <span className="discover-profile-handle">@{selectedProfile.username}</span>}
-              <p>{selectedProfile.bio || 'A VISITME member sharing places, interests and experiences.'}</p>
+              {selectedProfile.bio && <p>{selectedProfile.bio}</p>}
               {(selectedProfile.city || selectedProfile.country_code) && <span className="discover-profile-location"><MapPin size={15} />{[selectedProfile.city, selectedProfile.country_code].filter(Boolean).join(', ')}</span>}
               <div className="discover-profile-note">Public profile preview</div>
               <div className="discover-profile-activity">
