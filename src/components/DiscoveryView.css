@@ -67,3 +67,8 @@
 .discover-profile-activity > div { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid #e5eef2; border-radius: 11px; background: #fbfdfe; }
 .discover-profile-activity > div strong { color: #24435c; font-size: 0.6875rem; }
 .discover-profile-activity > div span,.discover-profile-activity > div small,.discover-profile-activity > p { margin: 0; color: #728697; font-size: 0.625rem; }
+
+.discover-return-member{display:inline-flex;align-items:center;gap:7px;min-height:38px;margin:0 0 14px;padding:7px 11px;border:1px solid rgba(146,113,61,.35);border-radius:10px;background:rgba(255,252,245,.8);color:#72572e;font-size:.76rem;font-weight:800;cursor:pointer}
+.discover-return-member:hover{background:#fff7e7;border-color:#b99552}
+.discover-return-member:focus-visible{outline:3px solid #bd9857;outline-offset:3px}
+html.visitme-dim-mode .discover-return-member{border-color:#75613e;background:#3a3325;color:#f1dfb8}
