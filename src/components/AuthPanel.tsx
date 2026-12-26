@@ -257,7 +257,7 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', initialMode, on
 
         <h2 id="auth-dialog-title">{variant === 'page' && mode === 'signin' ? 'LOGIN' : title}</h2>
 
-        {variant !== 'page' && <p className="auth-dialog-copy">{mode === 'recovery' ? 'Create a new password to secure your account.' : 'Secure account access, with your session managed by Supabase.'}</p>}
+        {variant !== 'page' && mode === 'recovery' && <p className="auth-dialog-copy">Create a new password.</p>}
 
         {!isSupabaseConfigured && (
           <div className="auth-feedback auth-feedback-error">
