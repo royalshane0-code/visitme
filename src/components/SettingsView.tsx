@@ -108,6 +108,20 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
     document.documentElement.classList.toggle('visitme-reduce-motion', next.appearance.reduceMotion);
   }, [user]);
 
+  useEffect(() => {
+    const handleAccessibilityPreferencesChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        userId: string;
+        accessibility: Preferences['accessibility'];
+      }>).detail;
+      if (detail?.userId === userId) {
+        setPreferences((current) => ({ ...current, accessibility: detail.accessibility }));
+      }
+    };
+    window.addEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
+    return () => window.removeEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
+  }, [userId]);
+
   const savePrivacy = async () => {
     if (!userId || !profile || loading || savingPrivacy) return;
     setSavingPrivacy(true);
