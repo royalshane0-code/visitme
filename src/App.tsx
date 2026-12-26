@@ -136,14 +136,22 @@ function App() {
         ...savedPreferences,
         accessibility: { ...savedAccessibility, ...nextAccessibility },
       };
+      const root = document.documentElement;
       setQuickAccessibilityOverride({ userId: user.id, preferences: nextAccessibility });
+      root.classList.toggle('visitme-easy-mode', nextAccessibility.easyMode);
+      root.dataset.visitmeTextScale = nextAccessibility.textScale;
       const { error } = await requireSupabase().auth.updateUser({
         data: { ...user.user_metadata, visitme_preferences: nextPreferences },
       });
       if (error) throw error;
+      window.dispatchEvent(new CustomEvent('visitme:accessibility-preferences-changed', {
+        detail: { userId: user.id, accessibility: nextAccessibility },
+      }));
       showToast('Accessibility preferences saved.');
     } catch (cause) {
       setQuickAccessibilityOverride(null);
+      document.documentElement.classList.toggle('visitme-easy-mode', accessibilityPreferences.easyMode);
+      document.documentElement.dataset.visitmeTextScale = accessibilityPreferences.textScale;
       showToast(cause instanceof Error ? cause.message : 'Accessibility preferences could not be saved.');
     } finally {
       setSavingQuickAccessibility(false);
