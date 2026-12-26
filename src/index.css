@@ -59,22 +59,16 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(33, 141, 225
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-image: url('/BACKGROUND%20IMAGE.jpg');
-  /* Keep the photo proportional while allowing its focal position to vary
-     independently from the viewport-wide warm overlay. */
-  background-position: center calc(16% + clamp(48px, 8vh, 84px));
-  background-size: cover;
-  background-repeat: no-repeat;
-}
-.app-shell::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  /* Keep the warm overlay pinned to every viewport edge, including the top,
-     even when the photograph is shifted down to protect heads on phones. */
-  background: linear-gradient(110deg, rgba(139,91,52,.60), rgba(177,125,76,.56));
+  /* Paint the warm tint and photograph as one fixed layer. This preserves
+     the existing composition while avoiding a second full-viewport layer. */
+  background-image:
+    linear-gradient(110deg, rgba(139,91,52,.60), rgba(177,125,76,.56)),
+    url('/BACKGROUND%20IMAGE.jpg');
+  background-position:
+    center,
+    center calc(16% + clamp(48px, 8vh, 84px));
+  background-size: 100% 100%, cover;
+  background-repeat: no-repeat, no-repeat;
 }
 .topbar { position: sticky; top: 0; z-index: 20; height: 78px; border-bottom: 1px solid rgba(18, 59, 96, .10); background: rgba(255, 255, 255, .92); backdrop-filter: blur(18px); }
 .topbar-inner { height: 100%; max-width: 1480px; margin: 0 auto; padding: 0 36px; display: flex; align-items: center; gap: 32px; }
@@ -770,10 +764,10 @@ body { overflow-x: clip; }
 
 /* Keep the photo's people visible as the viewport changes shape. */
 @media (min-width: 1600px) {
-  .app-shell::before { background-position: center calc(16% + clamp(64px, 9vh, 100px)); }
+  .app-shell::before { background-position: center, center calc(16% + clamp(64px, 9vh, 100px)); }
 }
 @media (max-width: 800px) {
-  .app-shell::before { background-position: center calc(16% + clamp(48px, 9vh, 76px)); }
+  .app-shell::before { background-position: center, center calc(16% + clamp(48px, 9vh, 76px)); }
 }
 @media (max-width: 510px) {
   .app-shell::before {
@@ -784,10 +778,10 @@ body { overflow-x: clip; }
   }
 }
 @media (max-width: 900px) and (orientation: landscape) {
-  .app-shell::before { background-position: center calc(16% + clamp(42px, 12vh, 64px)); }
+  .app-shell::before { background-position: center, center calc(16% + clamp(42px, 12vh, 64px)); }
 }
 @media (max-width: 900px) and (orientation: landscape) and (max-height: 430px) {
-  .app-shell::before { background-position: center calc(16% + clamp(38px, 10vh, 46px)); }
+  .app-shell::before { background-position: center, center calc(16% + clamp(38px, 10vh, 46px)); }
 }
 .topbar, .page-layout {
   position: relative;
