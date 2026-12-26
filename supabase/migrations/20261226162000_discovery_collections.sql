@@ -38,7 +38,7 @@ from (values
   ('Songwriting', 'Music'),
   ('Friends Across the Globe', 'Local Experiences')
 ) as catalogue(name, category)
-on conflict (slug) do nothing;
+on conflict (slug) do update set category = excluded.category;
 
 create table if not exists public.discovery_collections (
   id uuid primary key default gen_random_uuid(),
