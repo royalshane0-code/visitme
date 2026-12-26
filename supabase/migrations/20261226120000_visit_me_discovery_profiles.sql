@@ -181,15 +181,7 @@ as $$
 declare _viewer uuid := auth.uid();
 begin
   if _viewer is null or _viewer = _profile_id then return; end if;
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = _profile_id and p.is_discoverable = true and p.profile_visibility = 'public'
-  ) then return; end if;
-  if exists (
-    select 1 from public.user_blocks b
-    where (b.blocker_id = _viewer and b.blocked_id = _profile_id)
-       or (b.blocker_id = _profile_id and b.blocked_id = _viewer)
-  ) then return; end if;
+  if not public.can_view_discovery_profile(_profile_id) then return; end if;
   insert into public.profile_impressions (profile_id, viewer_id, viewed_on)
   values (_profile_id, _viewer, current_date)
   on conflict (profile_id, viewer_id, viewed_on) do nothing;
@@ -211,20 +203,7 @@ set search_path = public
 as $$
 declare _viewer uuid := auth.uid();
 begin
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = _profile_id
-      and (p.id = _viewer or (p.is_discoverable = true and p.profile_visibility = 'public'))
-  ) then
-    return;
-  end if;
-  if _viewer is not null and exists (
-    select 1 from public.user_blocks b
-    where (b.blocker_id = _viewer and b.blocked_id = _profile_id)
-       or (b.blocker_id = _profile_id and b.blocked_id = _viewer)
-  ) then
-    return;
-  end if;
+  if not public.can_view_discovery_profile(_profile_id) then return; end if;
   return query select
     (select count(*) from public.profile_likes l where l.profile_id = _profile_id),
     (select count(*) from public.profile_follows f where f.profile_id = _profile_id),
