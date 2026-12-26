@@ -318,7 +318,7 @@ jobs:
             printf '%s\n' "${migrations[@]}"
             exit 1
           fi
-          if ! printf '%s\\n' "${migrations[@]}" | grep -Fxq "20261225031500_normalize_remaining_service_role_guards.sql"; then
+          if ! printf '%s\n' "${migrations[@]}" | grep -Fxq "20261225031500_normalize_remaining_service_role_guards.sql"; then
             echo "Required service-role safety hardening migration is missing."
             exit 1
           fi
