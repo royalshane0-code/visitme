@@ -390,7 +390,7 @@ jobs:
             echo "Expected 24 passing member discovery assertions, found $assertion_count."
             exit 1
           fi
-          if ! grep -Fxq '1..24 <<< "$output"; then
+          if ! grep -Fxq '1..24' <<< "$output"; then
             echo "pgTAP member discovery plan 1..24 was not emitted."
             exit 1
           fi
