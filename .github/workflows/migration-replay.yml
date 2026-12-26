@@ -126,7 +126,7 @@ jobs:
         shell: bash
         run: |
           output="$(sudo -u postgres psql -X -A -t -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/discovery_collections.sql)"
-          printf '%s\\n' "$output"
+          printf '%s\n' "$output"
           if grep -q '^not ok ' <<< "$output"; then
             echo "pgTAP reported failed discovery collection assertions."
             exit 1
