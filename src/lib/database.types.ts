@@ -1297,6 +1297,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_view_featured_discovery_media: {
+        Args: { _object_path: string }
+        Returns: boolean
+      }
       can_view_discovery_profile: {
         Args: { _profile_id: string }
         Returns: boolean
