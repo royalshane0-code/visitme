@@ -68,9 +68,18 @@ function App() {
   }, [toast]);
 
   useEffect(() => {
-    const preferences = user?.user_metadata?.visitme_preferences as { appearance?: { reduceMotion?: boolean } } | undefined;
-    document.documentElement.classList.toggle('visitme-reduce-motion', preferences?.appearance?.reduceMotion === true);
-    return () => { document.documentElement.classList.remove('visitme-reduce-motion'); };
+    const preferences = user?.user_metadata?.visitme_preferences as {
+      appearance?: { reduceMotion?: boolean };
+      accessibility?: { easyMode?: boolean; textScale?: 'standard' | 'large' | 'largest' };
+    } | undefined;
+    const root = document.documentElement;
+    root.classList.toggle('visitme-reduce-motion', preferences?.appearance?.reduceMotion === true);
+    root.classList.toggle('visitme-easy-mode', preferences?.accessibility?.easyMode === true);
+    root.dataset.visitmeTextScale = preferences?.accessibility?.textScale ?? 'standard';
+    return () => {
+      root.classList.remove('visitme-reduce-motion', 'visitme-easy-mode');
+      root.dataset.visitmeTextScale = 'standard';
+    };
   }, [user?.id, user?.user_metadata]);
 
 
