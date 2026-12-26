@@ -2,14 +2,14 @@
 .notification-button{position:relative;display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--neutral-200);border-radius:50%;color:var(--primary-800);background:rgba(255,255,255,.94);cursor:pointer;transition:background .2s,border-color .2s}
 .notification-button:hover{background:#effbfc;border-color:#b9e5ec}
 .notification-button.is-vibrating svg{transform-origin:50% 8%;animation:visitme-bell-vibrate 1.8s ease-in-out infinite}
-.notification-count{position:absolute;top:-4px;right:-5px;display:grid;min-width:19px;height:19px;place-items:center;padding:0 5px;border:2px solid #fff;border-radius:999px;color:#fff;background:#d84a48;font-size:9px;font-weight:800;line-height:1}
+.notification-count{position:absolute;top:-4px;right:-5px;display:grid;min-width:19px;height:19px;place-items:center;padding:0 5px;border:2px solid #fff;border-radius:999px;color:#fff;background:#d84a48;font-size:0.5625rem;font-weight:800;line-height:1}
 .notification-panel{position:absolute;z-index:40;top:calc(100% + 12px);right:0;width:min(360px,calc(100vw - 24px));max-height:min(520px,calc(100vh - 110px));overflow:auto;border:1px solid #dce6eb;border-radius:17px;background:#fff;box-shadow:0 18px 48px rgba(18,59,96,.18);color:#18334a}
 .notification-panel-header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 15px;border-bottom:1px solid #edf1f4;background:#fff}
 .notification-panel-header>div:first-child{display:grid;gap:3px}
-.notification-panel-header strong{font-size:14px}
-.notification-panel-header span{color:#728091;font-size:10px}
+.notification-panel-header strong{font-size:0.875rem}
+.notification-panel-header span{color:#728091;font-size:0.625rem}
 .notification-panel-actions{display:flex;align-items:center;gap:7px}
-.notification-panel-actions button{display:inline-flex;align-items:center;gap:5px;padding:7px 8px;border:1px solid #e2e9ee;border-radius:8px;color:#36556b;background:#fff;font-size:10px;font-weight:700;cursor:pointer}
+.notification-panel-actions button{display:inline-flex;align-items:center;gap:5px;padding:7px 8px;border:1px solid #e2e9ee;border-radius:8px;color:#36556b;background:#fff;font-size:0.625rem;font-weight:700;cursor:pointer}
 .notification-panel-actions button:disabled{opacity:.5;cursor:not-allowed}
 .notification-panel-actions .notification-close{width:30px;height:30px;justify-content:center;padding:0}
 .notification-list{display:grid}
@@ -19,10 +19,10 @@
 .notification-item-dot{width:8px;height:8px;flex:0 0 8px;margin-top:5px;border-radius:50%;background:transparent}
 .notification-item.unread .notification-item-dot{background:#00a9bd;box-shadow:0 0 0 3px rgba(0,169,189,.12)}
 .notification-item-copy{display:grid;gap:5px;min-width:0}
-.notification-item-copy strong{font-size:12px;font-weight:650;line-height:1.45}
-.notification-item-copy small{color:#7a8794;font-size:10px}
-.notification-empty{margin:0;padding:24px 18px;color:#758292;font-size:12px;line-height:1.5;text-align:center}
-.notification-error{margin:10px 14px 0;color:#a33d3d;font-size:11px;line-height:1.45}
+.notification-item-copy strong{font-size:0.75rem;font-weight:650;line-height:1.45}
+.notification-item-copy small{color:#7a8794;font-size:0.625rem}
+.notification-empty{margin:0;padding:24px 18px;color:#758292;font-size:0.75rem;line-height:1.5;text-align:center}
+.notification-error{margin:10px 14px 0;color:#a33d3d;font-size:0.6875rem;line-height:1.45}
 @keyframes visitme-bell-vibrate{0%,78%,100%{transform:rotate(0)}80%{transform:rotate(12deg)}82%{transform:rotate(-11deg)}84%{transform:rotate(9deg)}86%{transform:rotate(-7deg)}88%{transform:rotate(4deg)}90%{transform:rotate(0)}}
 @media(prefers-reduced-motion:reduce){.notification-button.is-vibrating svg{animation:none}}
 @media(max-width:600px){.notification-button{width:38px;height:38px}.notification-panel{right:-84px;width:min(350px,calc(100vw - 24px))}}

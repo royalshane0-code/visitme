@@ -14,8 +14,8 @@
 .royalty-music-section::after { right: -14%; bottom: -82%; border-color: rgba(245,181,46,.12); }
 .royalty-music-inner { position: relative; width: min(1040px,100%); margin: 0 auto; display: flex; flex-direction: column; align-items: stretch; gap: 27px; }
 .royalty-music-heading { text-align: center; }
-.royalty-music-kicker { display: inline-block; margin-bottom: 10px; color: #65e1e9; font-size: 11px; font-weight: 900; letter-spacing: .24em; }
-.royalty-music-heading h2 { margin: 0; color: #f4fbff; font-size: clamp(27px,3.5vw,40px); font-weight: 800; letter-spacing: -.045em; }
+.royalty-music-kicker { display: inline-block; margin-bottom: 10px; color: #65e1e9; font-size: 0.6875rem; font-weight: 900; letter-spacing: .24em; }
+.royalty-music-heading h2 { margin: 0; color: #f4fbff; font-size: clamp(1.6875rem,3.5vw,2.5rem); font-weight: 800; letter-spacing: -.045em; }
 .royalty-music-widget {
   position: relative; width: 100%; min-height: 170px; padding: clamp(12px,2vw,20px);
   overflow: visible; border: 1px solid rgba(126,219,231,.28); border-radius: 23px;
@@ -28,7 +28,7 @@
 @media (max-width: 600px) {
   .royalty-music-section { padding: 38px 14px calc(42px + env(safe-area-inset-bottom)); }
   .royalty-music-inner { gap: 20px; }
-  .royalty-music-heading h2 { font-size: clamp(25px,7vw,32px); }
+  .royalty-music-heading h2 { font-size: clamp(1.5625rem,7vw,2rem); }
   .royalty-music-widget { min-height: 145px; padding: 9px; border-radius: 17px; }
 }
 
@@ -102,7 +102,7 @@
 .royalty-music-inner { width:100%; max-width:1080px; gap:16px; }
 .royalty-music-heading { text-align:left; }
 .royalty-music-kicker { margin-bottom:6px; }
-.royalty-music-heading h2 { font-size:clamp(24px,2.6vw,32px); }
+.royalty-music-heading h2 { font-size:clamp(1.5rem,2.6vw,2rem); }
 .royalty-music-widget {
   min-height:0;
   padding:0;
@@ -117,7 +117,7 @@
 @media (max-width:600px) {
   .royalty-music-section { padding-top:4px; }
   .royalty-music-inner { gap:12px; }
-  .royalty-music-heading h2 { font-size:clamp(23px,6vw,28px); }
+  .royalty-music-heading h2 { font-size:clamp(1.4375rem,6vw,1.75rem); }
   .royalty-music-widget { padding:0; }
   .royalty-music-widget iframe { border-radius:14px; }
 }

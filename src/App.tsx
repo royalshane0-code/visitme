@@ -30,6 +30,8 @@ import {
   Copy,
   Users,
   UserRound,
+  Eye,
+  Type,
   X,
 } from 'lucide-react';
 
@@ -52,6 +54,29 @@ function App() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [savingQuickAccessibility, setSavingQuickAccessibility] = useState(false);
+  const [quickAccessibilityOverride, setQuickAccessibilityOverride] = useState<{
+    userId: string;
+    preferences: { easyMode: boolean; textScale: 'standard' | 'large' | 'largest' };
+  } | null>(null);
+
+  useEffect(() => {
+    setQuickAccessibilityOverride(null);
+  }, [user?.id]);
+
+  useEffect(() => {
+    const handleAccessibilityPreferencesChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        userId: string;
+        accessibility: { easyMode: boolean; textScale: 'standard' | 'large' | 'largest' };
+      }>).detail;
+      if (detail?.userId === user?.id) {
+        setQuickAccessibilityOverride({ userId: detail.userId, preferences: detail.accessibility });
+      }
+    };
+    window.addEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
+    return () => window.removeEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
+  }, [user?.id]);
 
   useEffect(() => {
     if (!passwordRecovery) return;
@@ -68,14 +93,70 @@ function App() {
   }, [toast]);
 
   useEffect(() => {
-    const preferences = user?.user_metadata?.visitme_preferences as { appearance?: { reduceMotion?: boolean } } | undefined;
-    document.documentElement.classList.toggle('visitme-reduce-motion', preferences?.appearance?.reduceMotion === true);
-    return () => { document.documentElement.classList.remove('visitme-reduce-motion'); };
+    const preferences = user?.user_metadata?.visitme_preferences as {
+      appearance?: { reduceMotion?: boolean };
+      accessibility?: { easyMode?: boolean; textScale?: 'standard' | 'large' | 'largest' };
+    } | undefined;
+    const root = document.documentElement;
+    root.classList.toggle('visitme-reduce-motion', preferences?.appearance?.reduceMotion === true);
+    root.classList.toggle('visitme-easy-mode', preferences?.accessibility?.easyMode === true);
+    root.dataset.visitmeTextScale = preferences?.accessibility?.textScale ?? 'standard';
+    return () => {
+      root.classList.remove('visitme-reduce-motion', 'visitme-easy-mode');
+      root.dataset.visitmeTextScale = 'standard';
+    };
   }, [user?.id, user?.user_metadata]);
 
 
 
   const showToast = useCallback((message: string) => setToast(message), []);
+
+  const savedAccessibilityPreferences = (user?.user_metadata?.visitme_preferences as {
+    accessibility?: { easyMode?: boolean; textScale?: 'standard' | 'large' | 'largest' };
+  } | undefined)?.accessibility;
+  const accessibilityPreferences = quickAccessibilityOverride && quickAccessibilityOverride.userId === user?.id
+    ? quickAccessibilityOverride.preferences
+    : {
+        easyMode: savedAccessibilityPreferences?.easyMode ?? false,
+        textScale: savedAccessibilityPreferences?.textScale ?? 'standard' as const,
+      };
+
+  const saveQuickAccessibility = async (patch: Partial<{ easyMode: boolean; textScale: 'standard' | 'large' | 'largest' }>) => {
+    if (!user || savingQuickAccessibility) return;
+    setSavingQuickAccessibility(true);
+    try {
+      const savedPreferences = (user.user_metadata?.visitme_preferences ?? {}) as Record<string, unknown>;
+      const savedAccessibility = (savedPreferences.accessibility ?? {}) as Record<string, unknown>;
+      const nextAccessibility = {
+        easyMode: accessibilityPreferences.easyMode,
+        textScale: accessibilityPreferences.textScale,
+        ...patch,
+      };
+      const nextPreferences = {
+        ...savedPreferences,
+        accessibility: { ...savedAccessibility, ...nextAccessibility },
+      };
+      const root = document.documentElement;
+      setQuickAccessibilityOverride({ userId: user.id, preferences: nextAccessibility });
+      root.classList.toggle('visitme-easy-mode', nextAccessibility.easyMode);
+      root.dataset.visitmeTextScale = nextAccessibility.textScale;
+      const { error } = await requireSupabase().auth.updateUser({
+        data: { ...user.user_metadata, visitme_preferences: nextPreferences },
+      });
+      if (error) throw error;
+      window.dispatchEvent(new CustomEvent('visitme:accessibility-preferences-changed', {
+        detail: { userId: user.id, accessibility: nextAccessibility },
+      }));
+      showToast('Accessibility preferences saved.');
+    } catch (cause) {
+      setQuickAccessibilityOverride(null);
+      document.documentElement.classList.toggle('visitme-easy-mode', accessibilityPreferences.easyMode);
+      document.documentElement.dataset.visitmeTextScale = accessibilityPreferences.textScale;
+      showToast(cause instanceof Error ? cause.message : 'Accessibility preferences could not be saved.');
+    } finally {
+      setSavingQuickAccessibility(false);
+    }
+  };
 
   const openView = (view: View, connectionTab: 'connections' | 'received' | 'sent' = 'connections') => {
     const destination = view === 'places' ? 'home' : view;
@@ -158,15 +239,42 @@ function App() {
                 <ChevronDown size={16} />
               </button>
               {accountOpen && (
-                <div className="account-menu" role="menu" aria-label="Account options">
+                <div className="account-menu" aria-label="Account options">
                   {user ? <>
-                    <button type="button" role="menuitem" aria-label="Open My Profile" onClick={() => openView('profile')}><UserRound size={16} /> My Profile</button>
-                    <button type="button" role="menuitem" aria-label="Open Settings" onClick={() => openView('settings')}><Settings size={16} /> Settings</button>
+                    <button type="button" aria-label="Open My Profile" onClick={() => openView('profile')}><UserRound size={16} /> My Profile</button>
+                    <button type="button" aria-label="Open Settings" onClick={() => openView('settings')}><Settings size={16} /> Settings</button>
+                    <div className="menu-divider" />
+                    <div className="account-menu-accessibility" aria-label="Quick accessibility controls">
+                      <p className="account-menu-section-title">Quick accessibility</p>
+                      <button
+                        type="button"
+                        aria-pressed={accessibilityPreferences.easyMode}
+                        disabled={savingQuickAccessibility}
+                        onClick={() => void saveQuickAccessibility({ easyMode: !accessibilityPreferences.easyMode })}
+                      >
+                        <Eye size={16} />
+                        <span>Easy Mode</span>
+                        <span className={`account-menu-check ${accessibilityPreferences.easyMode ? 'is-active' : ''}`} aria-hidden="true">{accessibilityPreferences.easyMode ? 'On' : 'Off'}</span>
+                      </button>
+                      <label className="account-menu-text-size">
+                        <span><Type size={16} /> Text size</span>
+                        <select
+                          aria-label="Text size"
+                          value={accessibilityPreferences.textScale}
+                          disabled={savingQuickAccessibility}
+                          onChange={(event) => void saveQuickAccessibility({ textScale: event.target.value as 'standard' | 'large' | 'largest' })}
+                        >
+                          <option value="standard">Standard</option>
+                          <option value="large">Large</option>
+                          <option value="largest">Extra large</option>
+                        </select>
+                      </label>
+                    </div>
                     <div className="menu-divider" />
                     <button type="button" onClick={() => { void signOut().then(() => { setAccountOpen(false); showToast('You have signed out.'); }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Sign out failed.')); }}>Sign out</button>
                   </> : <>
                     <button type="button"  onClick={() => openView('profile')}><UserRound size={16} /> Preview profile</button>
-                    <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); setAuthOpen(true); }}>Sign in / Create account</button>
+                    <button type="button" onClick={() => { setAccountOpen(false); setAuthOpen(true); }}>Sign in / Create account</button>
                   </>}
                 </div>
               )}

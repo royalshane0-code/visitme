@@ -14,11 +14,16 @@ type Preferences = {
   appearance: {
     reduceMotion: boolean;
   };
+  accessibility: {
+    easyMode: boolean;
+    textScale: 'standard' | 'large' | 'largest';
+  };
 };
 
 const defaultPreferences: Preferences = {
   notifications: { connectionRequests: true, connectionUpdates: true },
   appearance: { reduceMotion: false },
+  accessibility: { easyMode: false, textScale: 'standard' },
 };
 
 function readPreferences(user: User): Preferences {
@@ -30,6 +35,12 @@ function readPreferences(user: User): Preferences {
     },
     appearance: {
       reduceMotion: saved.appearance?.reduceMotion ?? false,
+    },
+    accessibility: {
+      easyMode: saved.accessibility?.easyMode ?? false,
+      textScale: saved.accessibility?.textScale === 'large' || saved.accessibility?.textScale === 'largest'
+        ? saved.accessibility.textScale
+        : 'standard',
     },
   };
 }
@@ -97,6 +108,20 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
     document.documentElement.classList.toggle('visitme-reduce-motion', next.appearance.reduceMotion);
   }, [user]);
 
+  useEffect(() => {
+    const handleAccessibilityPreferencesChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        userId: string;
+        accessibility: Preferences['accessibility'];
+      }>).detail;
+      if (detail?.userId === userId) {
+        setPreferences((current) => ({ ...current, accessibility: detail.accessibility }));
+      }
+    };
+    window.addEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
+    return () => window.removeEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
+  }, [userId]);
+
   const savePrivacy = async () => {
     if (!userId || !profile || loading || savingPrivacy) return;
     setSavingPrivacy(true);
@@ -120,6 +145,18 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
 
   const savePreferences = async (next: Preferences) => {
     if (!user || savingPreferences) return;
+    const previous = preferences;
+    const root = document.documentElement;
+    const applyPreferences = (value: Preferences) => {
+      root.classList.toggle('visitme-reduce-motion', value.appearance.reduceMotion);
+      root.classList.toggle('visitme-easy-mode', value.accessibility.easyMode);
+      root.dataset.visitmeTextScale = value.accessibility.textScale;
+    };
+
+    // Apply immediately so the control responds without waiting for the network.
+    // Roll back if Supabase rejects the account-metadata update.
+    setPreferences(next);
+    applyPreferences(next);
     setSavingPreferences(true);
     setError('');
     try {
@@ -131,11 +168,14 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
       });
       if (saveError) throw saveError;
       if (activeUserId.current !== user.id) return;
-      setPreferences(next);
-      document.documentElement.classList.toggle('visitme-reduce-motion', next.appearance.reduceMotion);
+      window.dispatchEvent(new CustomEvent('visitme:accessibility-preferences-changed', {
+        detail: { userId: user.id, accessibility: next.accessibility },
+      }));
       onShowToast('Preferences saved.');
     } catch (cause) {
       if (activeUserId.current === user.id) {
+        setPreferences(previous);
+        applyPreferences(previous);
         setError(cause instanceof Error ? cause.message : 'Your preferences could not be saved.');
       }
     } finally {
@@ -198,6 +238,7 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
           <a href="#settings-notifications"><Bell size={16} /> Notifications</a>
           <a href="#settings-security"><KeyRound size={16} /> Security</a>
           <a href="#settings-appearance"><Monitor size={16} /> Appearance</a>
+          <a href="#settings-accessibility"><Eye size={16} /> Accessibility</a>
           <a href="#settings-help"><Eye size={16} /> Help & Support</a>
           <a href="#settings-account-deletion">Account deletion</a>
         </nav>
@@ -254,6 +295,22 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
           <section className="settings-card" id="settings-appearance">
             <div className="settings-card-heading"><Monitor size={19} /><div><h2>Appearance</h2></div></div>
             <label className="settings-switch-row"><span><strong>Reduce animation and motion</strong></span><input type="checkbox" checked={preferences.appearance.reduceMotion} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, appearance: { reduceMotion: event.target.checked } })} /></label>
+          </section>
+
+          <section className="settings-card settings-accessibility-card" id="settings-accessibility">
+            <div className="settings-card-heading"><Eye size={19} /><div><h2>Accessibility & Easy Mode</h2></div></div>
+            <label className="settings-switch-row">
+              <span><strong>Easy Mode</strong><small>Use clearer, larger controls, more breathing room and simpler navigation.</small></span>
+              <input type="checkbox" checked={preferences.accessibility.easyMode} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, accessibility: { ...preferences.accessibility, easyMode: event.target.checked } })} />
+            </label>
+            <label className="settings-accessibility-scale">
+              <span><strong>Text size</strong><small>Choose a comfortable reading size throughout the app.</small></span>
+              <select value={preferences.accessibility.textScale} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, accessibility: { ...preferences.accessibility, textScale: event.target.value as Preferences['accessibility']['textScale'] } })}>
+                <option value="standard">Standard</option>
+                <option value="large">Large</option>
+                <option value="largest">Extra large</option>
+              </select>
+            </label>
           </section>
 
           <section className="settings-card" id="settings-help">
