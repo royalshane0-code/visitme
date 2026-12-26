@@ -124,6 +124,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
       {loading ? (
         <div className="discover-state"><span className="discover-loader" /><p>Loading member discoveries…</p></div>
       ) : visibleItems.length ? (
+        <>
         <div className="discover-grid">
           {displayedItems.map((item) => {
             const Icon = categoryIcon(item.category);
@@ -157,6 +158,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
             Show more
           </button>
         )}
+        </>
       ) : (
         <div className="discover-empty">
           <span><Compass size={28} /></span>
