@@ -18,6 +18,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [visibleLimit, setVisibleLimit] = useState(24);
 
   const refresh = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true);
@@ -95,6 +96,9 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
   }, [items, search]);
 
   const memberCount = useMemo(() => new Set(visibleItems.map((item) => item.profile.id)).size, [visibleItems]);
+  const displayedItems = useMemo(() => visibleItems.slice(0, visibleLimit), [visibleItems, visibleLimit]);
+
+  useEffect(() => { setVisibleLimit(24); }, [category, search]);
   const selectedProfileItems = useMemo(() => selectedProfile ? items.filter((item) => item.profile.id === selectedProfile.id) : [], [items, selectedProfile]);
 
   return (
@@ -121,7 +125,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
         <div className="discover-state"><span className="discover-loader" /><p>Loading member discoveries…</p></div>
       ) : visibleItems.length ? (
         <div className="discover-grid">
-          {visibleItems.map((item) => {
+          {displayedItems.map((item) => {
             const Icon = categoryIcon(item.category);
             const profile = item.profile;
             return (
@@ -148,6 +152,11 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
             );
           })}
         </div>
+        {visibleItems.length > visibleLimit && (
+          <button type="button" className="button button-outline button-small" onClick={() => setVisibleLimit((current) => Math.min(current + 24, visibleItems.length))}>
+            Show more
+          </button>
+        )}
       ) : (
         <div className="discover-empty">
           <span><Compass size={28} /></span>
