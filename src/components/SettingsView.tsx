@@ -14,11 +14,16 @@ type Preferences = {
   appearance: {
     reduceMotion: boolean;
   };
+  accessibility: {
+    easyMode: boolean;
+    textScale: 'standard' | 'large' | 'largest';
+  };
 };
 
 const defaultPreferences: Preferences = {
   notifications: { connectionRequests: true, connectionUpdates: true },
   appearance: { reduceMotion: false },
+  accessibility: { easyMode: false, textScale: 'standard' },
 };
 
 function readPreferences(user: User): Preferences {
@@ -30,6 +35,12 @@ function readPreferences(user: User): Preferences {
     },
     appearance: {
       reduceMotion: saved.appearance?.reduceMotion ?? false,
+    },
+    accessibility: {
+      easyMode: saved.accessibility?.easyMode ?? false,
+      textScale: saved.accessibility?.textScale === 'large' || saved.accessibility?.textScale === 'largest'
+        ? saved.accessibility.textScale
+        : 'standard',
     },
   };
 }
@@ -132,7 +143,10 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
       if (saveError) throw saveError;
       if (activeUserId.current !== user.id) return;
       setPreferences(next);
-      document.documentElement.classList.toggle('visitme-reduce-motion', next.appearance.reduceMotion);
+      const root = document.documentElement;
+      root.classList.toggle('visitme-reduce-motion', next.appearance.reduceMotion);
+      root.classList.toggle('visitme-easy-mode', next.accessibility.easyMode);
+      root.dataset.visitmeTextScale = next.accessibility.textScale;
       onShowToast('Preferences saved.');
     } catch (cause) {
       if (activeUserId.current === user.id) {
@@ -254,6 +268,23 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
           <section className="settings-card" id="settings-appearance">
             <div className="settings-card-heading"><Monitor size={19} /><div><h2>Appearance</h2></div></div>
             <label className="settings-switch-row"><span><strong>Reduce animation and motion</strong></span><input type="checkbox" checked={preferences.appearance.reduceMotion} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, appearance: { reduceMotion: event.target.checked } })} /></label>
+          </section>
+
+          <section className="settings-card settings-accessibility-card" id="settings-accessibility">
+            <div className="settings-card-heading"><Eye size={19} /><div><h2>Accessibility & Easy Mode</h2><p>Make VISITME easier to read, understand and use.</p></div></div>
+            <label className="settings-switch-row">
+              <span><strong>Easy Mode</strong><small>Use clearer, larger controls, more breathing room and simpler navigation.</small></span>
+              <input type="checkbox" checked={preferences.accessibility.easyMode} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, accessibility: { ...preferences.accessibility, easyMode: event.target.checked } })} />
+            </label>
+            <label className="settings-accessibility-scale">
+              <span><strong>Text size</strong><small>Choose a comfortable reading size throughout the app.</small></span>
+              <select value={preferences.accessibility.textScale} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, accessibility: { ...preferences.accessibility, textScale: event.target.value as Preferences['accessibility']['textScale'] } })}>
+                <option value="standard">Standard</option>
+                <option value="large">Large</option>
+                <option value="largest">Extra large</option>
+              </select>
+            </label>
+            <p className="settings-muted">Your choices are saved to your account and follow you when you sign in on another device.</p>
           </section>
 
           <section className="settings-card" id="settings-help">
