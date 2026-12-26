@@ -1,7 +1,44 @@
 -- Member-owned collections for saving public discoveries.
+-- Keep every selectable discovery interest backed by a real catalogue row.
 insert into public.interests (name, slug, category)
-values ('Sports', 'sports', 'Sports'), ('Photography', 'photography', 'Photography')
-on conflict (slug) do nothing;
+select name, regexp_replace(lower(name), '[^a-z0-9]+', '-', 'g'), category
+from (values
+  ('Travel', 'Places & Travel'),
+  ('New Places', 'Places & Travel'),
+  ('Food & Dining', 'Local Experiences'),
+  ('Nature & Wildlife', 'Nature & Wildlife'),
+  ('Sports', 'Local Experiences'),
+  ('Culture', 'Local Experiences'),
+  ('Photography', 'Art & Design'),
+  ('Art & Design', 'Art & Design'),
+  ('Music', 'Music'),
+  ('Local Experiences', 'Local Experiences'),
+  ('Outdoor Activities', 'Nature & Wildlife'),
+  ('Events & Festivals', 'Fun & Entertainment'),
+  ('Fashion', 'Fun & Entertainment'),
+  ('Fitness & Wellness', 'Fun & Entertainment'),
+  ('Comedy', 'Fun & Entertainment'),
+  ('Movies & TV', 'Fun & Entertainment'),
+  ('Gaming', 'Games'),
+  ('Board Games', 'Games'),
+  ('Console Gaming', 'Games'),
+  ('Esports', 'Games'),
+  ('Business Networking', 'Business'),
+  ('Business Ventures', 'Business'),
+  ('Entrepreneurship', 'Business'),
+  ('Leadership', 'Business'),
+  ('Marketing', 'Business'),
+  ('Small Business', 'Business'),
+  ('Startups', 'Business'),
+  ('DJing', 'Music'),
+  ('Live Music', 'Music'),
+  ('Music Production', 'Music'),
+  ('Playing Instruments', 'Music'),
+  ('Singing', 'Music'),
+  ('Songwriting', 'Music'),
+  ('Friends Across the Globe', 'Local Experiences')
+) as catalogue(name, category)
+on conflict (slug) do update set category = excluded.category;
 
 create table if not exists public.discovery_collections (
   id uuid primary key default gen_random_uuid(),
