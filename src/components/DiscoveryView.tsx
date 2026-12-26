@@ -7,14 +7,14 @@ import './DiscoveryView.css';
 const categories: DiscoveryCategory[] = ['All discoveries', 'Places & Travel', 'Art & Design', 'Local Experiences', 'Nature & Wildlife', 'Music', 'Games', 'Business', 'Fun & Entertainment'];
 const categoryIcon = (category: DiscoveryCategory) => category === 'Art & Design' ? Palette : category === 'Nature & Wildlife' ? Leaf : category === 'Local Experiences' ? Sparkles : category === 'Music' ? Music2 : category === 'Games' ? Gamepad2 : category === 'Business' ? BriefcaseBusiness : category === 'Fun & Entertainment' ? PartyPopper : Compass;
 
-type Props = { userId: string | null; onRequireAuth: () => void };
+type Props = { userId: string | null; onRequireAuth: () => void; initialSearch?: string; focusItemId?: string | null; onFocusConsumed?: () => void };
 
-export function DiscoveryView({ userId, onRequireAuth }: Props) {
+export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focusItemId = null, onFocusConsumed }: Props) {
   const [category, setCategory] = useState<DiscoveryCategory>('All discoveries');
   const [items, setItems] = useState<DiscoveryItem[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
   const [selectedProfile, setSelectedProfile] = useState<DiscoveryProfile | null>(null);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -42,6 +42,18 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
   }, [category]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { setSearch(initialSearch); }, [initialSearch]);
+  useEffect(() => {
+    if (!focusItemId || !items.length) return;
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById('discover-item-' + focusItemId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        onFocusConsumed?.();
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [focusItemId, items, visibleItems, onFocusConsumed]);
 
   const refreshRef = useRef(refresh);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -130,7 +142,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
             const Icon = categoryIcon(item.category);
             const profile = item.profile;
             return (
-              <article className="discover-card" key={item.item_type + '-' + item.id}>
+              <article className="discover-card" id={item.item_type === 'place' ? 'discover-item-' + item.id : undefined} key={item.item_type + '-' + item.id}>
                 <button type="button" className="discover-card-main" onClick={() => setSelectedProfile(profile)} aria-label={'View ' + (profile.display_name || 'member') + ' profile'}>
                   <div className="discover-card-art">
                     <span className="discover-card-category"><Icon size={14} />{item.category}</span>
