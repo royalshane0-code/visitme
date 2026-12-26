@@ -179,7 +179,6 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
         <div className="settings-signin">
           <ShieldCheck size={28} />
           <h2>Sign in to manage your settings</h2>
-          
           <button className="button button-primary" type="button" onClick={onRequireAuth}>Sign in</button>
         </div>
       </section>
