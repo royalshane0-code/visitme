@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { MemberPlacesManager } from '@/components/MemberPlacesManager';
-import { FeaturedDiscoveriesManager } from '@/components/MemberDiscoveryProfile';
+import { FeaturedDiscoveriesManager } from '@/components/FeaturedDiscoveriesManager';
 
 import {
   Camera, Check, Globe2, Heart, Image, LockKeyhole, MapPin, MessageCircle,
