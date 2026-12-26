@@ -19,7 +19,7 @@ language plpgsql
 stable
 security definer
 set search_path = public
-as $visitme
+as $visitme$
 declare _viewer uuid := auth.uid();
 begin
   if _viewer = _profile_id then return true; end if;
@@ -37,7 +37,7 @@ begin
     where c.owner_id = _profile_id and c.target_id = _viewer and c.control_type = 'restrict'
   );
 end;
-$visitme;
+$visitme$;
 
 revoke all on function public.can_view_discovery_profile(uuid) from public;
 grant execute on function public.can_view_discovery_profile(uuid) to anon, authenticated;
