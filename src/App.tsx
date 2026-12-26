@@ -6,7 +6,7 @@ const RoyaltyMusicSection = lazy(() => import('@/components/RoyaltyMusicSection'
 import { AuthPanel } from '@/components/AuthPanel';
 const FeedView = lazy(() => import('@/components/FeedView').then((module) => ({ default: module.FeedView })));
 import { ProfileView } from '@/components/ProfileView';
-import { MemberDiscoveryProfile } from '@/components/MemberDiscoveryProfile';
+const MemberDiscoveryProfile = lazy(() => import('@/components/MemberDiscoveryProfile').then((module) => ({ default: module.MemberDiscoveryProfile })));
 import '@/components/PeopleDirectory.css';
 import { useAuth } from '@/lib/AuthContext';
 import { requireSupabase } from '@/lib/supabase';
@@ -234,6 +234,7 @@ function App() {
         return <ProfileView key={user?.id ?? 'guest'} userId={user?.id ?? null} email={user?.email ?? null} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'people':
         return selectedMemberId ? (
+          <Suspense fallback={<div className="member-discovery-loading" role="status">Opening member discovery profile…</div>}>
           <MemberDiscoveryProfile
             key={selectedMemberId}
             memberId={selectedMemberId}
@@ -244,6 +245,7 @@ function App() {
             onShowToast={showToast}
             onOpenDiscovery={(id, search) => { setDiscoveryFocus({ id, search }); openView('discovery'); }}
           />
+          </Suspense>
         ) : (
           <PeopleView key={user?.id ?? 'guest'} userId={user?.id ?? null} searchTerm={searchTerm}
             onOpenProfile={() => openView('profile')}
