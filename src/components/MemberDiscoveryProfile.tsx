@@ -182,7 +182,7 @@ export function MemberDiscoveryProfile({
   };
 
   const connectLabel = connection?.status === 'accepted' ? 'Connected'
-    : connection?.status === 'pending' && connection.direction === 'incoming' ? 'Review request'
+    : connection?.status === 'pending' && connection.direction === 'incoming' ? 'Accept request'
     : connection?.status === 'pending' ? 'Request sent' : 'Send connection request';
 
   if (loading) return <div className="member-discovery-loading" role="status">Opening this member's VISITME world…</div>;
