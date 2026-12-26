@@ -131,6 +131,18 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
 
   const savePreferences = async (next: Preferences) => {
     if (!user || savingPreferences) return;
+    const previous = preferences;
+    const root = document.documentElement;
+    const applyPreferences = (value: Preferences) => {
+      root.classList.toggle('visitme-reduce-motion', value.appearance.reduceMotion);
+      root.classList.toggle('visitme-easy-mode', value.accessibility.easyMode);
+      root.dataset.visitmeTextScale = value.accessibility.textScale;
+    };
+
+    // Apply immediately so the control responds without waiting for the network.
+    // Roll back if Supabase rejects the account-metadata update.
+    setPreferences(next);
+    applyPreferences(next);
     setSavingPreferences(true);
     setError('');
     try {
@@ -142,14 +154,11 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
       });
       if (saveError) throw saveError;
       if (activeUserId.current !== user.id) return;
-      setPreferences(next);
-      const root = document.documentElement;
-      root.classList.toggle('visitme-reduce-motion', next.appearance.reduceMotion);
-      root.classList.toggle('visitme-easy-mode', next.accessibility.easyMode);
-      root.dataset.visitmeTextScale = next.accessibility.textScale;
       onShowToast('Preferences saved.');
     } catch (cause) {
       if (activeUserId.current === user.id) {
+        setPreferences(previous);
+        applyPreferences(previous);
         setError(cause instanceof Error ? cause.message : 'Your preferences could not be saved.');
       }
     } finally {
