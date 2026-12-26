@@ -6,6 +6,7 @@ const RoyaltyMusicSection = lazy(() => import('@/components/RoyaltyMusicSection'
 import { AuthPanel } from '@/components/AuthPanel';
 const FeedView = lazy(() => import('@/components/FeedView').then((module) => ({ default: module.FeedView })));
 import { ProfileView } from '@/components/ProfileView';
+import { MemberDiscoveryProfile } from '@/components/MemberDiscoveryProfile';
 import '@/components/PeopleDirectory.css';
 import { useAuth } from '@/lib/AuthContext';
 import { requireSupabase } from '@/lib/supabase';
@@ -50,6 +51,7 @@ function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [entryScreen, setEntryScreen] = useState<'welcome' | 'signup' | 'login' | 'guest'>('welcome');
   const [activeView, setActiveView] = useState<View>('home');
+  const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [connectionsInitialTab, setConnectionsInitialTab] = useState<'connections' | 'received' | 'sent'>('connections');
   const [searchTerm, setSearchTerm] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
@@ -217,6 +219,7 @@ function App() {
 
   const openView = (view: View, connectionTab: 'connections' | 'received' | 'sent' = 'connections') => {
     const destination = view === 'places' ? 'home' : view;
+    if (destination !== 'people') setSelectedMemberId(null);
     if (destination === 'connections') setConnectionsInitialTab(connectionTab);
     setActiveView(destination);
     setAccountOpen(false);
@@ -229,7 +232,22 @@ function App() {
       case 'profile':
         return <ProfileView key={user?.id ?? 'guest'} userId={user?.id ?? null} email={user?.email ?? null} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'people':
-        return <PeopleView key={user?.id ?? 'guest'} userId={user?.id ?? null} searchTerm={searchTerm} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} />;
+        return selectedMemberId ? (
+          <MemberDiscoveryProfile
+            key={selectedMemberId}
+            memberId={selectedMemberId}
+            viewerId={user?.id ?? null}
+            onBack={() => setSelectedMemberId(null)}
+            onRequireAuth={() => setAuthOpen(true)}
+            onOpenConnections={() => openView('connections', 'received')}
+            onShowToast={showToast}
+          />
+        ) : (
+          <PeopleView key={user?.id ?? 'guest'} userId={user?.id ?? null} searchTerm={searchTerm}
+            onOpenProfile={() => openView('profile')}
+            onOpenMember={(memberId) => memberId === user?.id ? openView('profile') : setSelectedMemberId(memberId)}
+            onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} />
+        );
       case 'connections':
         return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} initialTab={connectionsInitialTab} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'settings':
@@ -483,7 +501,7 @@ type PeopleViewCacheEntry = {
 };
 const peopleViewCache = new Map<string, PeopleViewCacheEntry>();
 
-function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRequireAuth }: { userId: string | null; searchTerm: string; onOpenProfile: () => void; onOpenConnections: () => void; onRequireAuth: () => void }) {
+function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenConnections, onRequireAuth }: { userId: string | null; searchTerm: string; onOpenProfile: () => void; onOpenMember: (memberId: string) => void; onOpenConnections: () => void; onRequireAuth: () => void }) {
   const cacheKey = userId ?? 'guest';
   const cached = peopleViewCache.get(cacheKey);
   const [members, setMembers] = useState<DiscoveryProfile[]>(() => cached?.members ?? []);
@@ -644,7 +662,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRe
   return (
     <div className="view-stack people-directory">
       <PageHeader
-        title="People"
+        title="VISIT ME. I VISIT YOU."
         action={<button className="button button-outline" type="button" onClick={() => void refresh(true, true)} disabled={refreshing || loading}><RefreshCw size={15} className={refreshing ? 'people-spin' : ''} /> Refresh</button>}
       />
       {term && <p className="people-search-label">Search results for <strong>“{searchTerm.trim()}”</strong></p>}
@@ -659,11 +677,12 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRe
               <div className="people-member-grid">
                 {visibleMembers.map((member) => (
                   <article className="people-member-card" key={member.id}>
-                    <div className="people-member-avatar">{avatars[member.id] ? <img src={avatars[member.id] ?? ''} alt="" /> : <UserRound size={27} />}</div>
+                    <button className="people-member-avatar people-member-avatar-button" type="button" onClick={() => onOpenMember(member.id)} aria-label={'View ' + (member.display_name || 'member') + ' profile'}>{avatars[member.id] ? <img src={avatars[member.id] ?? ''} alt="" /> : <UserRound size={27} />}</button>
                     <div className="people-member-copy">
-                      <h3>{member.display_name || 'VISITME member'}</h3>
+                      <h3><button className="people-member-name-button" type="button" onClick={() => onOpenMember(member.id)}>{member.display_name || 'VISITME member'}</button></h3>
                       {member.username && <span className="people-member-username">@{member.username}</span>}
                       {member.bio && <p>{member.bio}</p>}
+                      <button className="people-member-profile-link" type="button" onClick={() => onOpenMember(member.id)}>View discovery profile <ArrowRight size={13} /></button>
                       {(member.city || member.country_code) && <small><MapPin size={13} /> {[member.city, member.country_code].filter(Boolean).join(', ')}</small>}
                       {userId && member.id !== userId && (() => {
                         const relation = connectionByMember.get(member.id);
