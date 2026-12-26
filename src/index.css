@@ -1659,3 +1659,33 @@ html.visitme-reduce-motion *,html.visitme-reduce-motion *::before,html.visitme-r
   .visitme-welcome-share-panel { animation: none; }
   .visitme-welcome-share-trigger, .visitme-welcome-share-options a, .visitme-welcome-share-options button { transition: none; }
 }
+
+
+/* VISITME Part 1 accessibility preferences: preserve the existing visual identity. */
+html[data-visitme-text-scale="large"] { font-size: 112.5%; }
+html[data-visitme-text-scale="largest"] { font-size: 125%; }
+html.visitme-easy-mode .button,
+html.visitme-easy-mode .nav-item,
+html.visitme-easy-mode .mobile-menu button,
+html.visitme-easy-mode .bottom-nav button,
+html.visitme-easy-mode .settings-nav a {
+  min-height: 48px;
+}
+html.visitme-easy-mode .nav-item,
+html.visitme-easy-mode .mobile-menu button,
+html.visitme-easy-mode .bottom-nav button,
+html.visitme-easy-mode .settings-nav a {
+  font-size: 14px;
+  font-weight: 700;
+}
+html.visitme-easy-mode button,
+html.visitme-easy-mode a,
+html.visitme-easy-mode input,
+html.visitme-easy-mode select,
+html.visitme-easy-mode textarea {
+  scroll-margin-block: 12px;
+}
+html.visitme-easy-mode :focus-visible {
+  outline-width: 4px;
+  outline-offset: 3px;
+}
