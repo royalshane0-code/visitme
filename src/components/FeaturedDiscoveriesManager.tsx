@@ -6,7 +6,7 @@ import './MemberDiscoveryProfile.css';
 
 type FeaturedSelection = { position: number; post_id: string; member_place_id: string };
 type Place = { id: string; place_name: string; location_label: string | null; kind: string; category: string; description: string; visibility: string };
-const db = () => requireSupabase() as any;
+const db = () => requireSupabase();
 
 export function FeaturedDiscoveriesManager({ userId, onShowToast }: { userId: string; onShowToast: (message: string) => void }) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -26,7 +26,7 @@ export function FeaturedDiscoveriesManager({ userId, onShowToast }: { userId: st
       if (featured.error) throw featured.error;
       setPosts(postRows.filter((post) => post.visibility === 'public' && post.moderation_status === 'approved' && post.media?.some((media) => media.media_type === 'image')));
       setPlaces((placeRows as Place[]).filter((place) => place.visibility === 'public'));
-      setSelections((featured.data ?? []).map((row: FeaturedSelection) => ({ ...row })));
+      setSelections((featured.data ?? []).map((row) => ({ ...row })));
     } catch (error) {
       onShowToast(error instanceof Error ? error.message : 'Featured discoveries could not be loaded.');
     } finally { setLoading(false); }
