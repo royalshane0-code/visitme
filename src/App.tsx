@@ -513,6 +513,7 @@ type PeopleViewCacheEntry = {
   discoveries: DiscoveryItem[];
   myProfile: Awaited<ReturnType<typeof getMyProfile>>;
   avatars: Record<string, string | null>;
+  discoveryPhotos: Record<string, string>;
   updatedAt: number;
 };
 const peopleViewCache = new Map<string, PeopleViewCacheEntry>();
@@ -524,6 +525,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
   const [discoveries, setDiscoveries] = useState<DiscoveryItem[]>(() => cached?.discoveries ?? []);
   const [myProfile, setMyProfile] = useState<Awaited<ReturnType<typeof getMyProfile>>>(() => cached?.myProfile ?? null);
   const [avatars, setAvatars] = useState<Record<string, string | null>>(() => cached?.avatars ?? {});
+  const [discoveryPhotos, setDiscoveryPhotos] = useState<Record<string, string>>(() => cached?.discoveryPhotos ?? {});
   const [loading, setLoading] = useState(() => !cached);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -574,6 +576,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
         discoveries: previous?.discoveries ?? [],
         myProfile: nextProfile,
         avatars: nextAvatars,
+        discoveryPhotos: previous?.discoveryPhotos ?? {},
         updatedAt: Date.now(),
       };
       peopleViewCache.set(key, nextCache);
@@ -581,7 +584,42 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
       try {
         const nextDiscoveries = await getDiscoveryItems('All discoveries', Boolean(previous) || force);
         setDiscoveries(nextDiscoveries);
-        peopleViewCache.set(key, { ...nextCache, discoveries: nextDiscoveries, updatedAt: Date.now() });
+        let nextDiscoveryPhotos: Record<string, string> = {};
+        const placeItems = nextDiscoveries.filter((item) => item.item_type === 'place');
+        if (placeItems.length) {
+          try {
+            const client = requireSupabase();
+            const featuredResult = await client.from('profile_featured_discoveries')
+              .select('profile_id,post_id,member_place_id,post:posts!inner(visibility,moderation_status),place:member_places!inner(visibility)')
+              .in('profile_id', [...new Set(placeItems.map((item) => item.profile.id))])
+              .in('member_place_id', placeItems.map((item) => item.id))
+              .eq('post.visibility', 'public')
+              .eq('post.moderation_status', 'approved')
+              .eq('place.visibility', 'public');
+            if (featuredResult.error) throw featuredResult.error;
+            const featuredLinks = (featuredResult.data ?? []) as unknown as Array<{ profile_id: string; post_id: string; member_place_id: string }>;
+            const postIds = [...new Set(featuredLinks.map((item) => item.post_id))];
+            if (postIds.length) {
+              const mediaResult = await client.from('post_media')
+                .select('post_id,object_path')
+                .in('post_id', postIds)
+                .eq('media_type', 'image');
+              if (mediaResult.error) throw mediaResult.error;
+              const photoEntries = await Promise.all((mediaResult.data ?? []).map(async (media) => {
+                const featured = featuredLinks.find((item) => item.post_id === media.post_id);
+                if (!featured) return null;
+                const { data, error } = await client.storage.from('post-media').createSignedUrl(media.object_path, 3600);
+                if (error || !data?.signedUrl) return null;
+                return [featured.profile_id + ':' + featured.member_place_id, data.signedUrl] as const;
+              }));
+              nextDiscoveryPhotos = Object.fromEntries(photoEntries.filter((entry): entry is readonly [string, string] => entry !== null));
+            }
+          } catch (photoError) {
+            console.warn('VISITME could not load featured discovery photographs:', photoError);
+          }
+        }
+        setDiscoveryPhotos(nextDiscoveryPhotos);
+        peopleViewCache.set(key, { ...nextCache, discoveries: nextDiscoveries, discoveryPhotos: nextDiscoveryPhotos, updatedAt: Date.now() });
       } catch (discoveryError) {
         if (!previous) setDiscoveries([]);
         setError(discoveryError instanceof Error ? discoveryError.message : 'Some discoveries could not be loaded.');
@@ -739,7 +777,8 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
               <div className="people-discovery-list">
                 {visibleDiscoveries.map((item) => (
                   <article className="people-discovery-card" key={item.item_type + '-' + item.id}>
-                    <div><span>{item.category}</span><h3>{item.title}</h3><p>{item.description}</p><small>Shared by {item.profile.display_name || 'a VISITME member'}{item.location_label ? ' · ' + item.location_label : ''}</small></div>
+                    {discoveryPhotos[item.profile.id + ':' + item.id] && <img className="people-discovery-image" src={discoveryPhotos[item.profile.id + ':' + item.id]} alt={'Photograph for ' + item.title} loading="lazy" decoding="async" />}
+                    <div className="people-discovery-copy"><span>{item.category}</span><h3>{item.title}</h3><p>{item.description}</p><small>Shared by {item.profile.display_name || 'a VISITME member'}{item.location_label ? ' · ' + item.location_label : ''}</small></div>
                   </article>
                 ))}
               </div>
