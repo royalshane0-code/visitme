@@ -448,7 +448,7 @@ jobs:
             exit 1
           fi
           if ! grep -Fxq '1..12' <<< "$output"; then
-            echo "pgTAP discovery collection plan 1..10 was not emitted."
+            echo "pgTAP discovery collection plan 1..12 was not emitted."
             exit 1
           fi
 
