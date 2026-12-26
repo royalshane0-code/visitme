@@ -12,10 +12,11 @@ import { requireSupabase } from '@/lib/supabase';
 import { ReportDialog } from '@/components/ReportDialog';
 import './MemberDiscoveryProfile.css';
 
+type FeaturedPlace = { id: string; place_name: string; location_label: string | null; kind: string; category: string; description: string };
 type FeaturedPhoto = {
   id: string; position: number; post_id: string; member_place_id: string;
   signed_url: string; alt_text: string | null; body: string;
-  place: { id: string; place_name: string; location_label: string | null; kind: string; category: string; description: string };
+  place: FeaturedPlace;
 };
 type PublicMember = {
   id: string; display_name: string; username: string | null; bio: string;
@@ -24,7 +25,7 @@ type PublicMember = {
 };
 type SocialSummary = { like_count: number; follower_count: number; impression_count: number; viewer_liked: boolean; viewer_follows: boolean };
 type Place = { id: string; place_name: string; location_label: string | null; kind: string; category: string; description: string; visibility: string };
-type FeaturedJoinedRow = { id: string; position: number; post_id: string; member_place_id: string; post: { body: string } | null; place: Place };
+type FeaturedJoinedRow = { id: string; position: number; post_id: string; member_place_id: string; post: { body: string } | null; place: FeaturedPlace };
 type FeaturedMediaRow = { id: string; post_id: string; object_path: string; alt_text: string | null; media_type: string };
 type SignedFeaturedMedia = FeaturedMediaRow & { signed_url: string };
 
@@ -82,7 +83,7 @@ export function MemberDiscoveryProfile({
         const { data, error } = await client.storage.from('post-media').createSignedUrl(item.object_path, 3600);
         return error || !data?.signedUrl ? null : { ...item, signed_url: data.signedUrl };
       }));
-      const photoRows: FeaturedPhoto[] = featured.map((item) => {
+      const photoRows = featured.map((item) => {
         const photo = media.find((candidate) => candidate?.post_id === item.post_id);
         return photo ? {
           id: photo.id, position: item.position, post_id: item.post_id, member_place_id: item.member_place_id,
