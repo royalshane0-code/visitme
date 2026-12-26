@@ -773,8 +773,8 @@ body { overflow-x: clip; }
   .app-shell::before {
     /* On narrow portrait screens, fit the whole photo to the viewport width
        instead of letting cover zoom deeply into the image. */
-    background-size: 100% auto;
-    background-position: center 82px;
+    background-size: 100% 100%, 100% auto;
+    background-position: center, center 82px;
   }
 }
 @media (max-width: 900px) and (orientation: landscape) {
