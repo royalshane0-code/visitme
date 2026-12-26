@@ -113,12 +113,12 @@ jobs:
             exit 1
           fi
           assertion_count="$(grep -Ec '^ok [0-9]+ -' <<< "$output" || true)"
-          if [ "$assertion_count" -ne 23 ]; then
-            echo "Expected 23 passing member discovery assertions, found $assertion_count."
+          if [ "$assertion_count" -ne 24 ]; then
+            echo "Expected 24 passing member discovery assertions, found $assertion_count."
             exit 1
           fi
-          if ! grep -Fxq '1..23' <<< "$output"; then
-            echo "pgTAP member discovery plan 1..23 was not emitted."
+          if ! grep -Fxq '1..24 <<< "$output"; then
+            echo "pgTAP member discovery plan 1..24 was not emitted."
             exit 1
           fi
 
