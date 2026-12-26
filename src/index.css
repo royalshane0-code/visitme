@@ -1817,3 +1817,24 @@ html[data-visitme-contrast="high"] .app-shell :is(a, button, input, select, text
 html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell :is(input:not([type="checkbox"]), select, textarea) {
   border-color: #c3d3e0;
 }
+
+
+/* Additional real page surfaces used by the feed and Discovery views. */
+html.visitme-dim-mode .app-shell :is(.feed-composer, .feed-post-card, .feed-comment, .feed-edit-form,
+  .feed-comment-form, .feed-image-preview, .feed-empty, .discover-card, .discover-card-copy,
+  .discover-profile-modal, .discover-profile-content, .discover-toolbar, .discover-results-heading,
+  .discover-empty, .discover-search, .people-list-item, .person-card) {
+  color: #e8edf3;
+  background-color: #202d39;
+  border-color: #465665;
+}
+html.visitme-dim-mode .app-shell :is(.feed-post-author small, .feed-post-context, .feed-impression-count,
+  .discover-location, .discover-profile-handle, .discover-profile-location) { color: #c0ccd7; }
+html.visitme-dim-mode .app-shell :is(.feed-post-actions button, .feed-comment-links button, .feed-reply-link,
+  .feed-report-link, .discover-card-main, .discover-profile-close) { color: #e8edf3; }
+html.visitme-dim-mode .app-shell :is(.feed-post-actions button:hover, .feed-comment-links button:hover,
+  .discover-card-main:hover) { background-color: #314555; }
+html.visitme-dim-mode .app-shell .discover-profile-backdrop { background: rgba(5, 12, 19, .78); }
+html.visitme-dim-mode .app-shell .discover-profile-note { color: #f1d89c; background: #51452f; }
+html[data-visitme-contrast="high"] .app-shell :is(.feed-post-card, .feed-composer, .feed-comment,
+  .discover-card, .discover-profile-modal, .settings-card) { border-width: 2px; border-color: currentColor; }
