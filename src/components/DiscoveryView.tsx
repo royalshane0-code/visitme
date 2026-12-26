@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, BriefcaseBusiness, Compass, Gamepad2, Leaf, MapPin, Music2, Palette, PartyPopper, RefreshCw, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, Compass, Gamepad2, Leaf, MapPin, Music2, Palette, PartyPopper, RefreshCw, Sparkles, UserRound, X } from 'lucide-react';
 import { getDiscoveryItems, getPublicProfileImage, type DiscoveryCategory, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import { requireSupabase } from '@/lib/supabase';
 import './DiscoveryView.css';
@@ -7,9 +7,9 @@ import './DiscoveryView.css';
 const categories: DiscoveryCategory[] = ['All discoveries', 'Places & Travel', 'Art & Design', 'Local Experiences', 'Nature & Wildlife', 'Music', 'Games', 'Business', 'Fun & Entertainment'];
 const categoryIcon = (category: DiscoveryCategory) => category === 'Art & Design' ? Palette : category === 'Nature & Wildlife' ? Leaf : category === 'Local Experiences' ? Sparkles : category === 'Music' ? Music2 : category === 'Games' ? Gamepad2 : category === 'Business' ? BriefcaseBusiness : category === 'Fun & Entertainment' ? PartyPopper : Compass;
 
-type Props = { userId: string | null; onRequireAuth: () => void; initialSearch?: string; focusItemId?: string | null; onFocusConsumed?: () => void };
+type Props = { userId: string | null; onRequireAuth: () => void; initialSearch?: string; focusItemId?: string | null; onFocusConsumed?: () => void; backLabel?: string; onBackToMember?: () => void };
 
-export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focusItemId = null, onFocusConsumed }: Props) {
+export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focusItemId = null, onFocusConsumed, backLabel, onBackToMember }: Props) {
   const [category, setCategory] = useState<DiscoveryCategory>('All discoveries');
   const [items, setItems] = useState<DiscoveryItem[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
@@ -119,6 +119,7 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
 
   return (
     <section className="discover-section discover-live" aria-labelledby="discover-heading">
+      {onBackToMember && <button type="button" className="discover-return-member" onClick={onBackToMember}><ArrowLeft size={15} /> Back to {backLabel || 'member profile'}</button>}
       <div className="discover-heading">
         <div><span className="discover-eyebrow">DISCOVER · EXPLORE · EXPERIENCE</span><h2 id="discover-heading">Discover</h2></div>
       </div>
