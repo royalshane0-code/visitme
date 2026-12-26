@@ -177,6 +177,13 @@ async function signInThroughUi(browser, identity) {
   await page.waitForFunction(() => document.documentElement.classList.contains("visitme-easy-mode"));
   await quickTextSize.selectOption("large");
   await page.waitForFunction(() => document.documentElement.dataset.visitmeTextScale === "large");
+  await page.waitForFunction(() => {
+    const control = document.querySelector(".account-menu-text-size select");
+    const toast = document.querySelector(".toast");
+    return control instanceof HTMLSelectElement && !control.disabled &&
+      Boolean(toast?.textContent?.includes("Accessibility preferences saved."));
+  }, null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector("#settings-accessibility .settings-accessibility-scale select")?.value === "large");
   assert("Profile menu text-size change applies across the app", await page.locator("html").getAttribute("data-visitme-text-scale") === "large");
   assert("Settings reflects profile-menu text-size changes", await page.locator("#settings-accessibility .settings-accessibility-scale select").inputValue() === "large");
 
