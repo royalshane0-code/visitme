@@ -100,6 +100,9 @@ select extensions.ok(
   and has_column_privilege('anon', 'public.profiles', 'is_discoverable', 'SELECT')
   and has_column_privilege('anon', 'public.profiles', 'profile_visibility', 'SELECT')
   and not has_column_privilege('anon', 'public.profiles', 'cover_path', 'SELECT')
+  and not has_table_privilege('anon', 'public.profiles', 'INSERT')
+  and not has_table_privilege('anon', 'public.profiles', 'UPDATE')
+  and not has_table_privilege('anon', 'public.profiles', 'DELETE')
   and exists (
     select 1 from pg_policies where schemaname='public' and tablename='profiles'
       and policyname='anon_read_public_discovery_profiles' and cmd='SELECT'
@@ -121,6 +124,9 @@ select extensions.ok(
   and has_column_privilege('anon', 'public.member_places', 'created_at', 'SELECT')
   and not has_column_privilege('anon', 'public.member_places', 'place_id', 'SELECT')
   and not has_column_privilege('anon', 'public.member_places', 'updated_at', 'SELECT')
+  and not has_table_privilege('anon', 'public.member_places', 'INSERT')
+  and not has_table_privilege('anon', 'public.member_places', 'UPDATE')
+  and not has_table_privilege('anon', 'public.member_places', 'DELETE')
   and exists (
     select 1 from pg_policies where schemaname='public' and tablename='member_places'
       and policyname='anon_read_public_discovery_places' and cmd='SELECT'
@@ -136,6 +142,12 @@ select extensions.ok(
   and has_column_privilege('anon', 'public.profile_interests', 'interest_id', 'SELECT')
   and has_column_privilege('anon', 'public.profile_interests', 'created_at', 'SELECT')
   and not has_column_privilege('anon', 'public.profile_interests', 'profile_id', 'INSERT')
+  and not has_table_privilege('anon', 'public.profile_interests', 'UPDATE')
+  and not has_table_privilege('anon', 'public.profile_interests', 'DELETE')
+  and not has_table_privilege('anon', 'public.interests', 'SELECT')
+  and not has_table_privilege('anon', 'public.interests', 'INSERT')
+  and not has_table_privilege('anon', 'public.interests', 'UPDATE')
+  and not has_table_privilege('anon', 'public.interests', 'DELETE')
   and has_column_privilege('anon', 'public.interests', 'id', 'SELECT')
   and has_column_privilege('anon', 'public.interests', 'name', 'SELECT')
   and has_column_privilege('anon', 'public.interests', 'category', 'SELECT')
