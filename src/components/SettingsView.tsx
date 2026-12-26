@@ -284,7 +284,7 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
           </section>
 
           <section className="settings-card settings-accessibility-card" id="settings-accessibility">
-            <div className="settings-card-heading"><Eye size={19} /><div><h2>Accessibility & Easy Mode</h2><p>Make VISITME easier to read, understand and use.</p></div></div>
+            <div className="settings-card-heading"><Eye size={19} /><div><h2>Accessibility & Easy Mode</h2></div></div>
             <label className="settings-switch-row">
               <span><strong>Easy Mode</strong><small>Use clearer, larger controls, more breathing room and simpler navigation.</small></span>
               <input type="checkbox" checked={preferences.accessibility.easyMode} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, accessibility: { ...preferences.accessibility, easyMode: event.target.checked } })} />
@@ -297,7 +297,6 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
                 <option value="largest">Extra large</option>
               </select>
             </label>
-            <p className="settings-muted">Your choices are saved to your account and follow you when you sign in on another device.</p>
           </section>
 
           <section className="settings-card" id="settings-help">
