@@ -262,7 +262,8 @@ function App() {
               initialSearch={discoveryFocus?.search ?? ''} focusItemId={discoveryFocus?.id ?? null}
               onFocusConsumed={() => setDiscoveryFocus((current) => current ? { ...current, id: null, search: '' } : null)}
               backLabel={discoveryFocus?.memberName}
-              onBackToMember={discoveryFocus?.memberId ? () => { const memberId = discoveryFocus.memberId; setSelectedMemberId(memberId); openView('people'); } : undefined} />
+              onBackToMember={discoveryFocus?.memberId ? () => { const memberId = discoveryFocus.memberId; setSelectedMemberId(memberId); openView('people'); } : undefined}
+              onOpenMemberProfile={(memberId) => { setSelectedMemberId(memberId); openView('people'); }} />
           </Suspense>
         );
       case 'settings':
