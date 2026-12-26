@@ -61,7 +61,7 @@ export function ReportHistory() {
 
   return (
     <section className="visitme-report-history" aria-labelledby="visitme-report-history-title">
-      <div><span>COMMUNITY SAFETY</span><h3 id="visitme-report-history-title">Your reports and appeals</h3><p>See the status of reports you submitted or cases involving your account. Other members' identities and private case evidence are never shown here.</p></div>
+      <div><span>COMMUNITY SAFETY</span><h3 id="visitme-report-history-title">Your reports and appeals</h3></div>
       {error && <p className="visitme-workflow-error" role="alert">{error}</p>}
       {notice && <p className="visitme-workflow-notice" role="status">{notice}</p>}
       {cases.length ? <div className="visitme-report-history-list">{cases.map((item) => (
@@ -69,12 +69,12 @@ export function ReportHistory() {
           <div><strong>{statusLabel(item.target_type)} · {item.category.replace(/_/g, " ")}</strong><small>{statusLabel(item.status)}{item.appeal_status ? " · appeal " + statusLabel(item.appeal_status) : ""} · {new Date(item.created_at).toLocaleString()}</small></div>
           {item.can_appeal && <button type="button" disabled={busy} onClick={() => { setAppealFor(item.id); setGrounds(""); }}>Appeal decision</button>}
           {appealFor === item.id && <form onSubmit={(event) => void submitAppeal(event)}>
-            <label htmlFor={"appeal-" + item.id}>Why should this decision be reviewed? (at least 20 characters)</label>
+            <label htmlFor={"appeal-" + item.id}>Reason for appeal</label>
             <textarea id={"appeal-" + item.id} value={grounds} onChange={(event) => setGrounds(event.target.value)} maxLength={4000} rows={3} />
             <div><button type="button" disabled={busy} onClick={() => setAppealFor(null)}>Cancel</button><button type="submit" disabled={busy || grounds.trim().length < 20}>{busy ? "Submitting…" : "Submit appeal"}</button></div>
           </form>}
         </article>
-      ))}</div> : <p className="visitme-workflow-empty">You have not submitted a report, and there are no report decisions to show.</p>}
+      ))}</div> : <p className="visitme-workflow-empty">No reports or decisions yet.</p>}
     </section>
   );
 }
@@ -210,12 +210,12 @@ export function ModeratorCaseConsole({ permissions }: { permissions: string[] })
 
   return (
     <section className="visitme-moderator-console" aria-labelledby="visitme-moderator-title">
-      <div className="visitme-workflow-heading"><div><span>RESTRICTED SAFETY WORKSPACE</span><h3 id="visitme-moderator-title">Report review and case management</h3><p>Access is controlled by assigned moderator permissions. Evidence is limited to the item selected by the reporting member.</p></div><button type="button" disabled={busy} onClick={() => void refresh()}>Refresh queue</button></div>
+      <div className="visitme-workflow-heading"><div><span>RESTRICTED SAFETY WORKSPACE</span><h3 id="visitme-moderator-title">Report review</h3></div><button type="button" disabled={busy} onClick={() => void refresh()}>Refresh</button></div>
       {error && <p className="visitme-workflow-error" role="alert">{error}</p>}
       {notice && <p className="visitme-workflow-notice" role="status">{notice}</p>}
       {can("manage_moderators") && <section className="visitme-case-decision" aria-labelledby="visitme-moderator-roles-title">
         <h4 id="visitme-moderator-roles-title">Moderator roles and permissions</h4>
-        <p>Reviewers can inspect cases and record decisions. Leads can assign cases, decide appeals and hide confirmed violating content. Safety administrators can also suspend accounts and manage moderator roles. Active administrators retain full access.</p>
+        <p>Reviewers handle cases. Leads assign cases and appeals. Safety administrators manage enforcement and moderator access.</p>
         <form onSubmit={(event) => void searchModeratorCandidates(event)}>
           <label htmlFor="visitme-moderator-candidate-search">Find a member to appoint</label>
           <div><input id="visitme-moderator-candidate-search" value={candidateQuery} onChange={(event) => setCandidateQuery(event.target.value)} placeholder="Display name or username" /><button type="submit" disabled={busy || candidateQuery.trim().length < 2}>Search</button></div>
