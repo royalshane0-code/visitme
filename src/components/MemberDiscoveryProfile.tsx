@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
-  ArrowLeft, ArrowRight, Compass, Eye, Heart, Image as ImageIcon, MapPin,
+  ArrowLeft, ArrowRight, Compass, Heart, Image as ImageIcon, MapPin,
   MessageCircle, Send, ShieldCheck, UserPlus, Users,
 } from 'lucide-react';
 import {
   addComment, getMyConnections, getMyMemberPlaces, getPostComments,
-  getPostReactions, getProfilePosts, getPublicProfileImage, requestConnection,
+  getProfilePosts, getPublicProfileImage, requestConnection,
   type FeedComment, type FeedPost,
 } from '@/lib/visitme-api';
 import { requireSupabase } from '@/lib/supabase';
