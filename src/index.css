@@ -1883,3 +1883,275 @@ html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell :is(input:not([ty
   border: 2px solid #c2d0dc;
 }
 html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell :is(a, .text-link) { color: #9be3ff; text-decoration-thickness: 2px; }
+
+
+/* VISITME Dim Mode readability correction.
+   Darken pale utility surfaces, keep their text light, and preserve the
+   intentionally light My Profile content panels with dark text. */
+html.visitme-dim-mode .app-shell :is(
+  .connections-overview > div,
+  .connections-tabs button:not(.active),
+  .connections-search,
+  .connections-card,
+  .connections-empty,
+  .people-directory-section,
+  .people-member-card,
+  .people-discovery-card,
+  .people-empty,
+  .people-privacy-help,
+  .discover-live,
+  .discover-card,
+  .discover-profile-modal,
+  .discover-profile-activity > div,
+  .settings-nav,
+  .settings-account-details > div,
+  .settings-form-grid select,
+  .settings-password-form input
+) {
+  color: #e8edf3;
+  background-color: #202d39;
+  border-color: #526373;
+}
+html.visitme-dim-mode .app-shell :is(
+  .connections-overview > div,
+  .connections-card,
+  .connections-empty,
+  .people-directory-section,
+  .people-member-card,
+  .people-discovery-card,
+  .people-empty,
+  .people-privacy-help,
+  .discover-live,
+  .discover-card,
+  .discover-profile-modal,
+  .discover-profile-activity > div,
+  .settings-nav,
+  .settings-account-details > div
+) :is(h1, h2, h3, h4, p, label, strong, span, small, li, dt, dd) {
+  color: inherit;
+}
+html.visitme-dim-mode .app-shell :is(
+  .connections-tabs button:not(.active),
+  .connections-search,
+  .connections-search input,
+  .people-search-label,
+  .people-search-label strong,
+  .people-member-username,
+  .people-member-copy p,
+  .people-member-copy small,
+  .people-section-heading h2,
+  .people-section-heading span,
+  .people-discovery-card > div > span,
+  .people-discovery-card p,
+  .people-discovery-card small,
+  .discover-heading h2,
+  .discover-heading p,
+  .discover-results-heading strong,
+  .discover-results-heading span,
+  .discover-card-copy h3,
+  .discover-card-copy p,
+  .discover-member strong,
+  .discover-member small,
+  .discover-profile-content h2,
+  .discover-profile-content p,
+  .discover-profile-activity h3,
+  .discover-profile-activity > div strong,
+  .discover-profile-activity > div span,
+  .discover-profile-activity > div small,
+  .settings-nav a,
+  .settings-account-details span,
+  .settings-account-details strong
+) {
+  color: #e8edf3;
+}
+html.visitme-dim-mode .app-shell :is(
+  .connections-overview span,
+  .connections-username,
+  .connections-person small,
+  .people-member-copy small,
+  .people-discovery-card small,
+  .discover-results-heading span,
+  .discover-member small,
+  .settings-account-details span
+) {
+  color: #c0ccd7;
+}
+html.visitme-dim-mode .app-shell :is(
+  .connections-search input,
+  .settings-form-grid select,
+  .settings-password-form input
+) {
+  color: #f1f5f8;
+  background-color: #17222c;
+  border-color: #718394;
+}
+html.visitme-dim-mode .app-shell :is(
+  .connections-search input,
+  .discover-search input,
+  .settings-form-grid select,
+  .settings-password-form input
+)::placeholder {
+  color: #b9c8d4;
+  opacity: 1;
+}
+html.visitme-dim-mode .app-shell :is(.people-error, .connections-error, .settings-error, .discover-error) {
+  color: #ffe8eb;
+  background: #512a33;
+  border-color: #a85c68;
+}
+
+/* My Profile intentionally retains its bright content canvas.
+   Its text must therefore remain dark even when the surrounding shell is dim. */
+html.visitme-dim-mode .app-shell :is(
+  .profile-v2-hero,
+  .profile-v2-editor,
+  .profile-v2-content,
+  .profile-v2-signin,
+  .profile-v2-tabs,
+  .profile-v2-posts,
+  .profile-v2-about,
+  .profile-v2-photo-grid,
+  .profile-v2-connections
+) {
+  color: #172d43;
+}
+html.visitme-dim-mode .app-shell :is(
+  .profile-v2-hero,
+  .profile-v2-editor,
+  .profile-v2-content,
+  .profile-v2-signin,
+  .profile-v2-tabs,
+  .profile-v2-posts,
+  .profile-v2-about,
+  .profile-v2-photo-grid,
+  .profile-v2-connections
+) :is(h1, h2, h3, h4, p, label, strong, span, small, li, dt, dd) {
+  color: inherit;
+}
+html.visitme-dim-mode .app-shell .profile-v2-tabs button {
+  color: #334d63;
+}
+html.visitme-dim-mode .app-shell .profile-v2-tabs button.active {
+  color: #075d7e;
+}
+html.visitme-dim-mode .app-shell .profile-v2-post-actions button,
+html.visitme-dim-mode .app-shell .profile-v2-attach {
+  color: #075d7e;
+}
+html.visitme-dim-mode .app-shell .profile-v2-composer-main textarea {
+  color: #172d43;
+}
+html.visitme-dim-mode .app-shell .profile-v2-composer-main textarea::placeholder {
+  color: #536477;
+  opacity: 1;
+}
+
+/* High contrast is a stronger, measurable choice in both theme modes. */
+html[data-visitme-contrast="high"] .app-shell :is(
+  .connections-overview > div,
+  .connections-tabs button:not(.active),
+  .connections-search,
+  .connections-card,
+  .connections-empty,
+  .people-directory-section,
+  .people-member-card,
+  .people-discovery-card,
+  .people-empty,
+  .people-privacy-help,
+  .discover-live,
+  .discover-card,
+  .discover-profile-modal,
+  .discover-profile-activity > div,
+  .settings-nav,
+  .settings-account-details > div
+) {
+  color: #102a40;
+  background-color: #fff;
+  border: 2px solid #334d62;
+}
+html[data-visitme-contrast="high"] .app-shell :is(
+  .connections-overview > div,
+  .connections-card,
+  .connections-empty,
+  .people-directory-section,
+  .people-member-card,
+  .people-discovery-card,
+  .people-empty,
+  .people-privacy-help,
+  .discover-live,
+  .discover-card,
+  .discover-profile-modal,
+  .discover-profile-activity > div,
+  .settings-nav,
+  .settings-account-details > div
+) :is(h1, h2, h3, h4, p, label, strong, span, small, li, dt, dd) {
+  color: inherit;
+}
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell :is(
+  .connections-overview > div,
+  .connections-tabs button:not(.active),
+  .connections-search,
+  .connections-card,
+  .connections-empty,
+  .people-directory-section,
+  .people-member-card,
+  .people-discovery-card,
+  .people-empty,
+  .people-privacy-help,
+  .discover-live,
+  .discover-card,
+  .discover-profile-modal,
+  .discover-profile-activity > div,
+  .settings-nav,
+  .settings-account-details > div
+) {
+  color: #fff;
+  background-color: #101a24;
+  border: 2px solid #d7e4ee;
+}
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell :is(
+  .connections-overview > div,
+  .connections-card,
+  .connections-empty,
+  .people-directory-section,
+  .people-member-card,
+  .people-discovery-card,
+  .people-empty,
+  .people-privacy-help,
+  .discover-live,
+  .discover-card,
+  .discover-profile-modal,
+  .discover-profile-activity > div,
+  .settings-nav,
+  .settings-account-details > div
+) :is(h1, h2, h3, h4, p, label, strong, span, small, li, dt, dd) {
+  color: inherit;
+}
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell :is(
+  .profile-v2-hero,
+  .profile-v2-editor,
+  .profile-v2-content,
+  .profile-v2-signin,
+  .profile-v2-tabs,
+  .profile-v2-posts,
+  .profile-v2-about,
+  .profile-v2-photo-grid,
+  .profile-v2-connections
+) {
+  color: #071a2a;
+  background-color: #fff;
+  border-color: #071a2a;
+}
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell :is(
+  .profile-v2-hero,
+  .profile-v2-editor,
+  .profile-v2-content,
+  .profile-v2-signin,
+  .profile-v2-tabs,
+  .profile-v2-posts,
+  .profile-v2-about,
+  .profile-v2-photo-grid,
+  .profile-v2-connections
+) :is(h1, h2, h3, h4, p, label, strong, span, small, li, dt, dd) {
+  color: inherit;
+}
