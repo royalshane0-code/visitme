@@ -144,7 +144,7 @@ jobs:
                 await deferred.scrollIntoViewIfNeeded();
                 await deferred.locator(selector).waitFor({ state: 'visible', timeout: 15000 });
               }
-              await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+              await page.evaluate(() => window.scrollTo(0, 0));
               await page.waitForTimeout(100);
               const metrics = await page.evaluate(() => ({
                 viewport: window.innerWidth,
