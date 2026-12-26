@@ -116,11 +116,11 @@ export function MyDiscoveryWorld({ userId, onShowToast }: { userId: string | nul
     } catch (error) { onShowToast(error instanceof Error ? error.message : 'Collection could not be deleted.'); }
   };
 
-  const tabs: { id: Tab; label: string; icon: typeof MapPin; detail: string }[] = [
-    { id: 'places', label: 'Places', icon: MapPin, detail: 'Add and manage your experiences' },
-    { id: 'collections', label: 'Collections', icon: Bookmark, detail: 'Keep the places that matter' },
-    { id: 'photos', label: 'Photos', icon: Camera, detail: 'Choose your four discovery doors' },
-    { id: 'interests', label: 'Interests', icon: Sparkles, detail: 'Shape what you discover' },
+  const tabs: { id: Tab; label: string; icon: typeof MapPin }[] = [
+    { id: 'places', label: 'Places', icon: MapPin },
+    { id: 'collections', label: 'Collections', icon: Bookmark },
+    { id: 'photos', label: 'Photos', icon: Camera },
+    { id: 'interests', label: 'Interests', icon: Sparkles },
   ];
 
   return (
@@ -130,19 +130,19 @@ export function MyDiscoveryWorld({ userId, onShowToast }: { userId: string | nul
         <Compass size={27} aria-hidden="true" />
       </header>
       <nav className="my-discovery-world-tabs" role="tablist" aria-label="My Discovery World sections">
-        {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}><Icon size={17} />{label}</button>)}
+        {tabs.map(({ id, label, icon: Icon }, index) => <button key={id} id={`my-discovery-tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls="my-discovery-world-panel" tabIndex={tab === id ? 0 : -1} className={tab === id ? 'active' : ''} onClick={() => setTab(id)} onKeyDown={(event) => { if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); const offset = event.key === 'ArrowRight' ? 1 : -1; setTab(tabs[(index + offset + tabs.length) % tabs.length].id); } }}><Icon size={17} />{label}</button>)}
       </nav>
-      <div className="my-discovery-world-panel">
+      <div className="my-discovery-world-panel" id="my-discovery-world-panel" role="tabpanel" aria-labelledby={`my-discovery-tab-${tab}`} tabIndex={0}>
         {tab === 'places' && <MemberPlacesManager userId={userId} onShowToast={onShowToast} />}
         {tab === 'photos' && (userId ? <FeaturedDiscoveriesManager userId={userId} onShowToast={onShowToast} /> : <p>Sign in to feature photographs.</p>)}
         {tab === 'interests' && <section className="my-discovery-interests">
           <div className="my-discovery-subheading"><div><span>PERSONALIZED DISCOVERY</span><h3>What are you interested in?</h3><p>Choose up to 12 interests. You can change them whenever you like.</p></div><span className="my-discovery-count">{interests.length}/12 selected</span></div>
           <div className="my-discovery-interest-grid">{interestOptions.map((name) => <button key={name} type="button" className={interests.includes(name) ? 'selected' : ''} aria-pressed={interests.includes(name)} onClick={() => toggleInterest(name)} disabled={!interests.includes(name) && interests.length >= 12}>{interests.includes(name) ? <Check size={14} /> : <Plus size={14} />}{name}</button>)}</div>
-          <div className="my-discovery-footer"><span>Your choices help VISITME make discovery more relevant.</span><button className="button button-primary button-small" type="button" onClick={() => void saveInterests()} disabled={savingInterests}>{savingInterests ? 'Saving…' : 'Save interests'}</button></div>
+          <div className="my-discovery-footer"><span>Your choices help VISITME make discovery more relevant.</span><button className="button button-primary button-small" type="button" onClick={() => void saveInterests()} disabled={!userId || savingInterests}>{savingInterests ? 'Saving…' : 'Save interests'}</button></div>
         </section>}
         {tab === 'collections' && <section className="my-discovery-collections">
           <div className="my-discovery-subheading"><div><span>YOUR SAVED PLACES</span><h3>Collections</h3><p>Keep discoveries you love, places you want to visit and memories you want to revisit.</p></div></div>
-          <div className="my-discovery-create-collection"><label>Collection name<input value={newName} onChange={(event) => setNewName(event.target.value)} maxLength={60} placeholder="e.g. Places I Love" /></label><label>Description<input value={newDescription} onChange={(event) => setNewDescription(event.target.value)} maxLength={240} placeholder="What is this collection for?" /></label><button className="button button-primary button-small" type="button" onClick={() => void createCollection()} disabled={addingCollection || newName.trim().length < 2}>{addingCollection ? 'Creating…' : <><Plus size={14} /> Create collection</>}</button></div>
+          {!userId && <p className="my-discovery-empty">Sign in to create collections and save places.</p>}<div className="my-discovery-create-collection"><label>Collection name<input value={newName} onChange={(event) => setNewName(event.target.value)} maxLength={60} placeholder="e.g. Places I Love" /></label><label>Description<input value={newDescription} onChange={(event) => setNewDescription(event.target.value)} maxLength={240} placeholder="What is this collection for?" /></label><button className="button button-primary button-small" type="button" onClick={() => void createCollection()} disabled={!userId || addingCollection || newName.trim().length < 2}>{addingCollection ? 'Creating…' : <><Plus size={14} /> Create collection</>}</button></div>
           {loadingCollections ? <p className="my-discovery-empty">Loading your collections…</p> : collections.length ? <div className="my-discovery-collection-grid">{collections.map((collection) => {
             const collectionItems = items.filter((item) => item.collection_id === collection.id);
             const collectionPlaceIds = new Set(collectionItems.map((item) => item.member_place_id));
