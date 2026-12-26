@@ -428,7 +428,6 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenConnections, onRe
     <div className="view-stack people-directory">
       <PageHeader
         title="People"
-        description="Meet VISITME members and find shared interests, places and experiences."
         action={<button className="button button-outline" type="button" onClick={() => void refresh(true, true)} disabled={refreshing || loading}><RefreshCw size={15} className={refreshing ? 'people-spin' : ''} /> Refresh</button>}
       />
       {term && <p className="people-search-label">Search results for <strong>“{searchTerm.trim()}”</strong></p>}
