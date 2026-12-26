@@ -55,6 +55,28 @@ function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [savingQuickAccessibility, setSavingQuickAccessibility] = useState(false);
+  const [quickAccessibilityOverride, setQuickAccessibilityOverride] = useState<{
+    userId: string;
+    preferences: { easyMode: boolean; textScale: 'standard' | 'large' | 'largest' };
+  } | null>(null);
+
+  useEffect(() => {
+    setQuickAccessibilityOverride(null);
+  }, [user?.id]);
+
+  useEffect(() => {
+    const handleAccessibilityPreferencesChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        userId: string;
+        accessibility: { easyMode: boolean; textScale: 'standard' | 'large' | 'largest' };
+      }>).detail;
+      if (detail?.userId === user?.id) {
+        setQuickAccessibilityOverride({ userId: detail.userId, preferences: detail.accessibility });
+      }
+    };
+    window.addEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
+    return () => window.removeEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
+  }, [user?.id]);
 
   useEffect(() => {
     if (!passwordRecovery) return;
@@ -89,9 +111,15 @@ function App() {
 
   const showToast = useCallback((message: string) => setToast(message), []);
 
-  const accessibilityPreferences = (user?.user_metadata?.visitme_preferences as {
+  const savedAccessibilityPreferences = (user?.user_metadata?.visitme_preferences as {
     accessibility?: { easyMode?: boolean; textScale?: 'standard' | 'large' | 'largest' };
-  } | undefined)?.accessibility ?? { easyMode: false, textScale: 'standard' as const };
+  } | undefined)?.accessibility;
+  const accessibilityPreferences = quickAccessibilityOverride?.userId === user?.id
+    ? quickAccessibilityOverride.preferences
+    : {
+        easyMode: savedAccessibilityPreferences?.easyMode ?? false,
+        textScale: savedAccessibilityPreferences?.textScale ?? 'standard' as const,
+      };
 
   const saveQuickAccessibility = async (patch: Partial<{ easyMode: boolean; textScale: 'standard' | 'large' | 'largest' }>) => {
     if (!user || savingQuickAccessibility) return;
@@ -99,16 +127,23 @@ function App() {
     try {
       const savedPreferences = (user.user_metadata?.visitme_preferences ?? {}) as Record<string, unknown>;
       const savedAccessibility = (savedPreferences.accessibility ?? {}) as Record<string, unknown>;
+      const nextAccessibility = {
+        easyMode: accessibilityPreferences.easyMode,
+        textScale: accessibilityPreferences.textScale,
+        ...patch,
+      };
       const nextPreferences = {
         ...savedPreferences,
-        accessibility: { ...savedAccessibility, ...patch },
+        accessibility: { ...savedAccessibility, ...nextAccessibility },
       };
+      setQuickAccessibilityOverride({ userId: user.id, preferences: nextAccessibility });
       const { error } = await requireSupabase().auth.updateUser({
         data: { ...user.user_metadata, visitme_preferences: nextPreferences },
       });
       if (error) throw error;
       showToast('Accessibility preferences saved.');
     } catch (cause) {
+      setQuickAccessibilityOverride(null);
       showToast(cause instanceof Error ? cause.message : 'Accessibility preferences could not be saved.');
     } finally {
       setSavingQuickAccessibility(false);
