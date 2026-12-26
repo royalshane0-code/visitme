@@ -75,12 +75,12 @@ jobs:
             exit 1
           fi
           assertion_count="$(grep -Ec '^ok [0-9]+ -' <<< "$output" || true)"
-          if [ "$assertion_count" -ne 11 ]; then
-            echo "Expected 11 passing safety assertions, found $assertion_count."
+          if [ "$assertion_count" -ne 14 ]; then
+            echo "Expected 14 passing safety assertions, found $assertion_count."
             exit 1
           fi
-          if ! grep -Fxq '1..11' <<< "$output"; then
-            echo "pgTAP plan 1..11 was not emitted."
+          if ! grep -Fxq '1..14' <<< "$output"; then
+            echo "pgTAP plan 1..14 was not emitted."
             exit 1
           fi
 
