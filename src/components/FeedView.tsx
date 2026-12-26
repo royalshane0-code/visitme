@@ -410,7 +410,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
           spellCheck={true}
           value={body}
           onChange={(event) => setBody(event.target.value)}
-          placeholder={user ? "What's on your mind? Write a thought or share a moment…" : 'Sign in to share a post…'}
+          placeholder={user ? "What's on your mind?" : 'Sign in to post…'}
           maxLength={5000}
           rows={4}
           disabled={!user || posting || compressingImage}
@@ -526,7 +526,7 @@ export function FeedView({ user, onRequireAuth, onShowToast }: FeedViewProps) {
                       spellCheck={true}
                       value={commentDrafts[post.id] ?? ''}
                       onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))}
-                      placeholder={user ? 'Write a thoughtful comment…' : 'Sign in to comment'}
+                      placeholder={user ? 'Write a comment…' : 'Sign in to comment'}
                       maxLength={5000}
                       disabled={!user || commentingOn === post.id}
                     />
