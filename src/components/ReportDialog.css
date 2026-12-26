@@ -1,19 +1,19 @@
 .visitme-report-backdrop{position:fixed;z-index:10000;inset:0;display:grid;place-items:center;padding:18px;background:rgba(24,20,16,.62);backdrop-filter:blur(5px)}
 .visitme-report-dialog{width:min(100%,500px);max-height:min(88vh,760px);overflow:auto;padding:clamp(18px,4vw,26px);border:1px solid #e7d9bb;border-radius:18px;background:#fffdf8;color:#2d2922;box-shadow:0 24px 70px rgba(0,0,0,.3)}
 .visitme-report-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
-.visitme-report-heading span{font-size:10px;font-weight:800;letter-spacing:.14em;color:#8c7137}
-.visitme-report-heading h2{margin:5px 0 0;font-size:21px}
-.visitme-report-heading>button{width:34px;height:34px;border:1px solid #e5dccb;border-radius:50%;background:#fff;color:#554b3a;font-size:23px;line-height:1;cursor:pointer}
-.visitme-report-dialog>p{margin:13px 0 18px;color:#716858;font-size:12px;line-height:1.6}
+.visitme-report-heading span{font-size:0.625rem;font-weight:800;letter-spacing:.14em;color:#8c7137}
+.visitme-report-heading h2{margin:5px 0 0;font-size:1.3125rem}
+.visitme-report-heading>button{width:34px;height:34px;border:1px solid #e5dccb;border-radius:50%;background:#fff;color:#554b3a;font-size:1.4375rem;line-height:1;cursor:pointer}
+.visitme-report-dialog>p{margin:13px 0 18px;color:#716858;font-size:0.75rem;line-height:1.6}
 .visitme-report-dialog form{display:grid;gap:8px}
-.visitme-report-dialog label{margin-top:5px;font-size:12px;font-weight:750;color:#4d4538}
+.visitme-report-dialog label{margin-top:5px;font-size:0.75rem;font-weight:750;color:#4d4538}
 .visitme-report-dialog label span{font-weight:500;color:#918878}
-.visitme-report-dialog select,.visitme-report-dialog textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #ded4c2;border-radius:10px;background:#fff;color:#29251e;font:inherit;font-size:13px}
+.visitme-report-dialog select,.visitme-report-dialog textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #ded4c2;border-radius:10px;background:#fff;color:#29251e;font:inherit;font-size:0.8125rem}
 .visitme-report-dialog textarea{resize:vertical;line-height:1.5}
 .visitme-report-dialog select:focus,.visitme-report-dialog textarea:focus{outline:2px solid rgba(170,133,62,.25);border-color:#b99552}
-.visitme-report-error{margin:2px 0;color:#a12f2a;font-size:12px}
+.visitme-report-error{margin:2px 0;color:#a12f2a;font-size:0.75rem}
 .visitme-report-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:8px}
-.visitme-report-actions button{min-height:40px;padding:9px 14px;border-radius:9px;font-size:12px;font-weight:750;cursor:pointer}
+.visitme-report-actions button{min-height:40px;padding:9px 14px;border-radius:9px;font-size:0.75rem;font-weight:750;cursor:pointer}
 .visitme-report-cancel{border:1px solid #ded4c2;background:#fff;color:#554b3a}
 .visitme-report-submit{border:1px solid #7a5d2b;background:#8c6a32;color:#fff}
 .visitme-report-actions button:disabled{opacity:.55;cursor:not-allowed}

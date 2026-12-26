@@ -44,7 +44,7 @@
   display: inline-block;
   margin-bottom: 8px;
   color: #ffe1a0;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -52,7 +52,7 @@
 .story-carousel-caption h2 {
   margin: 0;
   color: #fff;
-  font-size: clamp(25px, 4vw, 43px);
+  font-size: clamp(1.5625rem, 4vw, 2.6875rem);
   font-weight: 750;
   letter-spacing: -.035em;
   line-height: 1.05;
@@ -117,7 +117,7 @@
   .story-carousel-stage { min-height: clamp(230px, 58vw, 310px); }
   .story-carousel-image { object-position: center 34%; }
   .story-carousel-caption { left: 18px; bottom: 76px; max-width: calc(100% - 36px); }
-  .story-carousel-caption h2 { font-size: clamp(24px, 7vw, 34px); }
+  .story-carousel-caption h2 { font-size: clamp(1.5rem, 7vw, 2.125rem); }
   .story-carousel-controls { right: 16px; bottom: 14px; gap: 6px; }
   .story-carousel-control { width: 38px; height: 38px; }
   .story-carousel-pagination { top: 16px; left: 18px; gap: 6px; }
