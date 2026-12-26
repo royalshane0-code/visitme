@@ -609,8 +609,8 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
               if (mediaResult.error) throw mediaResult.error;
 
               // A featured discovery points to a photo post, which may contain
-              // several images. Match the Feed's first-position image instead
-              // of allowing later media rows to overwrite the same card key.
+              // several images. Respect the post's explicit media sort order
+              // and use one image per discovery card.
               const firstImageByPost = new Map<string, string>();
               for (const media of mediaResult.data ?? []) {
                 if (!firstImageByPost.has(media.post_id)) firstImageByPost.set(media.post_id, media.object_path);
