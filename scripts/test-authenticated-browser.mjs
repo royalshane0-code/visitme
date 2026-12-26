@@ -124,7 +124,16 @@ async function signInThroughUi(browser, identity) {
     .waitFor({ state: "visible" });
   const easyMode = accessibility.getByRole("checkbox", { name: /Easy Mode/ });
   const textScale = accessibility.locator(".settings-accessibility-scale select");
+  const waitForSettingsPreferenceSave = async (selector) => {
+    await page.waitForFunction((controlSelector) => {
+      const control = document.querySelector(controlSelector);
+      const toast = document.querySelector(".toast");
+      return control instanceof HTMLElement && !("disabled" in control && control.disabled) &&
+        Boolean(toast?.textContent?.includes("Preferences saved."));
+    }, selector, { timeout: 15000 });
+  };
   await easyMode.check();
+  await waitForSettingsPreferenceSave("#settings-accessibility input[type='checkbox']");
   await page.waitForFunction(() => document.documentElement.classList.contains("visitme-easy-mode"));
   assert("Easy Mode applies clearer navigation and larger controls", await page.locator("html").evaluate((root) => root.classList.contains("visitme-easy-mode")));
   const settingsNavTarget = await page.locator(".settings-nav a").first().evaluate((element) => ({
@@ -133,6 +142,7 @@ async function signInThroughUi(browser, identity) {
   assert("Easy Mode settings navigation targets are at least 48px high", settingsNavTarget.minHeight >= 48, settingsNavTarget);
 
   await textScale.selectOption("large");
+  await waitForSettingsPreferenceSave("#settings-accessibility .settings-accessibility-scale select");
   await page.waitForFunction(() => document.documentElement.dataset.visitmeTextScale === "large");
   assert("Large text preference applies to the document", await page.locator("html").getAttribute("data-visitme-text-scale") === "large");
 
@@ -159,7 +169,7 @@ async function signInThroughUi(browser, identity) {
   assert("Profile menu reflects the saved text size", await quickTextSize.inputValue() === "largest");
   await quickEasyMode.click();
   await page.waitForFunction(() => !document.documentElement.classList.contains("visitme-easy-mode"));
-  assert("Profile menu can switch Easy Mode off", await quickEasyMode.getAttribute("aria-checked") === "false");
+  assert("Profile menu can switch Easy Mode off", await quickEasyMode.getAttribute("aria-pressed") === "false");
   await quickEasyMode.click();
   await page.waitForFunction(() => document.documentElement.classList.contains("visitme-easy-mode"));
   await quickTextSize.selectOption("large");
