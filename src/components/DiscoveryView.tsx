@@ -7,9 +7,9 @@ import './DiscoveryView.css';
 const categories: DiscoveryCategory[] = ['All discoveries', 'Places & Travel', 'Art & Design', 'Local Experiences', 'Nature & Wildlife', 'Music', 'Games', 'Business', 'Fun & Entertainment'];
 const categoryIcon = (category: DiscoveryCategory) => category === 'Art & Design' ? Palette : category === 'Nature & Wildlife' ? Leaf : category === 'Local Experiences' ? Sparkles : category === 'Music' ? Music2 : category === 'Games' ? Gamepad2 : category === 'Business' ? BriefcaseBusiness : category === 'Fun & Entertainment' ? PartyPopper : Compass;
 
-type Props = { userId: string | null; onRequireAuth: () => void; initialSearch?: string; focusItemId?: string | null; onFocusConsumed?: () => void; backLabel?: string; onBackToMember?: () => void };
+type Props = { userId: string | null; onRequireAuth: () => void; initialSearch?: string; focusItemId?: string | null; onFocusConsumed?: () => void; backLabel?: string; onBackToMember?: () => void; onOpenMemberProfile?: (memberId: string) => void };
 
-export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focusItemId = null, onFocusConsumed, backLabel, onBackToMember }: Props) {
+export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focusItemId = null, onFocusConsumed, backLabel, onBackToMember, onOpenMemberProfile }: Props) {
   const [category, setCategory] = useState<DiscoveryCategory>('All discoveries');
   const [items, setItems] = useState<DiscoveryItem[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
@@ -207,6 +207,7 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
                   </div>
                 )) : <p>No public discoveries shared yet.</p>}
               </div>
+              {onOpenMemberProfile && <button type="button" className="button button-primary" onClick={() => { const memberId = selectedProfile.id; setSelectedProfile(null); onOpenMemberProfile(memberId); }}>Open full member profile <ArrowUpRight size={15} /></button>}
               <button type="button" className="button button-outline" onClick={() => setSelectedProfile(null)}>Close profile</button>
             </div>
           </section>
