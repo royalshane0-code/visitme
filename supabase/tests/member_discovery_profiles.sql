@@ -2,7 +2,7 @@
 begin;
 set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(23);
+select extensions.plan(24);
 
 select extensions.ok(to_regclass('public.profile_featured_discoveries') is not null, 'featured discovery table exists');
 select extensions.ok(to_regclass('public.profile_likes') is not null, 'profile likes table exists');
@@ -72,6 +72,21 @@ select extensions.ok(
   and has_function_privilege('authenticated','public.record_profile_impression(uuid)','EXECUTE')
   and not has_function_privilege('anon','public.record_profile_impression(uuid)','EXECUTE'),
   'profile impressions can be recorded only by authenticated viewers'
+);
+
+select extensions.ok(
+  (select prosecdef from pg_proc where oid='public.can_view_featured_discovery_media(text)'::regprocedure)
+  and has_function_privilege('anon','public.can_view_featured_discovery_media(text)','EXECUTE')
+  and exists (
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='anon_read_featured_public_post_media' and cmd='SELECT'
+      and roles::text like '%anon%'
+      and coalesce(qual,'') like '%can_view_featured_discovery_media%'
+  )
+  and pg_get_functiondef('public.can_view_featured_discovery_media(text)'::regprocedure) like '%moderation_status%'
+  and pg_get_functiondef('public.can_view_featured_discovery_media(text)'::regprocedure) like '%visibility%',
+  'guests can access only approved public photos deliberately featured on public member profiles'
 );
 
 select extensions.ok(
