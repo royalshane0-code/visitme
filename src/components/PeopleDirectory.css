@@ -130,3 +130,17 @@ html .app-shell .people-directory .people-member-card .people-connect-action:dis
   background: #edf9fb;
   border-color: #8bcbd4;
 }
+
+/* The People refresh action sits in the page header, outside the member cards. */
+html .people-directory > .page-header .button.button-outline:disabled {
+  opacity: 1;
+  color: #06445e;
+  background: #edf4f7;
+  border-color: #9bb4c1;
+}
+html.visitme-dim-mode .people-directory > .page-header .button.button-outline:disabled {
+  opacity: 1;
+  color: #edf5f8;
+  background: #263b46;
+  border-color: #627b87;
+}
