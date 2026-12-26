@@ -57,7 +57,7 @@ select extensions.ok(
 );
 
 select extensions.ok(
-  has_table_privilege('anon', 'public.post_media', 'SELECT')
+  has_column_privilege('anon', 'public.post_media', 'object_path', 'SELECT')
   and exists (
     select 1 from pg_policies
     where schemaname = 'public'
@@ -73,7 +73,8 @@ select extensions.ok(
 );
 
 select extensions.ok(
-  not has_table_privilege('anon', 'public.post_media', 'INSERT')
+  not has_table_privilege('anon', 'public.post_media', 'SELECT')
+  and not has_table_privilege('anon', 'public.post_media', 'INSERT')
   and not has_table_privilege('anon', 'public.post_media', 'UPDATE')
   and not has_table_privilege('anon', 'public.post_media', 'DELETE')
   and has_column_privilege('anon', 'public.post_media', 'post_id', 'SELECT')
