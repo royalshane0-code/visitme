@@ -1689,3 +1689,25 @@ html.visitme-easy-mode :focus-visible {
   outline-width: 4px;
   outline-offset: 3px;
 }
+
+/* Easy Mode: make navigation easier to scan and more comfortable to tap. */
+html.visitme-easy-mode .sidebar-nav { gap: 9px; }
+html.visitme-easy-mode .nav-item { gap: 12px; padding-block: 10px; }
+html.visitme-easy-mode .mobile-menu { gap: 8px; padding: 12px; }
+html.visitme-easy-mode .mobile-menu button,
+html.visitme-easy-mode .bottom-nav button { min-height: 52px; }
+html.visitme-easy-mode .account-button,
+html.visitme-easy-mode .icon-button { min-width: 48px; min-height: 48px; }
+@media (max-width: 760px) {
+  html.visitme-easy-mode .settings-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+    gap: 7px;
+  }
+  html.visitme-easy-mode .settings-nav a {
+    min-height: 48px;
+    padding: 8px 10px;
+    white-space: normal;
+  }
+}
