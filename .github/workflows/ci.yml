@@ -210,6 +210,10 @@ jobs:
                 throw new Error(`VISIT ME heading did not retain strong contrast and weight in Dim Mode / ${viewport.name}: ${JSON.stringify({ lightHeading, dimHeading })}`);
               }
               await page.screenshot({ path: `artifacts/people-dim-${viewport.name}.png`, fullPage: true });
+              const dimHeaderA11y = await new AxeBuilder({ page }).include('.people-directory > .page-header').analyze();
+              if (dimHeaderA11y.violations.some(violation => violation.impact === 'critical' || violation.impact === 'serious')) {
+                throw new Error(`Dim Mode People heading accessibility violations / ${viewport.name}: ${JSON.stringify(dimHeaderA11y.violations)}`);
+              }
               await page.evaluate(() => document.documentElement.classList.remove('visitme-dim-mode'));
               const peopleMetrics = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
               if (peopleMetrics.document > peopleMetrics.viewport || peopleMetrics.body > peopleMetrics.viewport) {
