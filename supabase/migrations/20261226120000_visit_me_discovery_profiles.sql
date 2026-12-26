@@ -13,6 +13,35 @@ create table if not exists public.profile_featured_discoveries (
 create index if not exists profile_featured_discoveries_profile_idx
   on public.profile_featured_discoveries (profile_id, position);
 
+create or replace function public.can_view_discovery_profile(_profile_id uuid)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public
+as $
+declare _viewer uuid := auth.uid();
+begin
+  if _viewer = _profile_id then return true; end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = _profile_id and p.is_discoverable = true and p.profile_visibility = 'public'
+  ) then return false; end if;
+  if _viewer is null then return true; end if;
+  return not exists (
+    select 1 from public.user_blocks b
+    where (b.blocker_id = _viewer and b.blocked_id = _profile_id)
+       or (b.blocker_id = _profile_id and b.blocked_id = _viewer)
+  ) and not exists (
+    select 1 from public.user_account_controls c
+    where c.owner_id = _profile_id and c.target_id = _viewer and c.control_type = 'restrict'
+  );
+end;
+$;
+
+revoke all on function public.can_view_discovery_profile(uuid) from public;
+grant execute on function public.can_view_discovery_profile(uuid) to anon, authenticated;
+
 alter table public.profile_featured_discoveries enable row level security;
 grant select on public.profile_featured_discoveries to anon, authenticated;
 revoke insert, update, delete on public.profile_featured_discoveries from anon, authenticated;
@@ -20,30 +49,7 @@ revoke insert, update, delete on public.profile_featured_discoveries from anon, 
 drop policy if exists profile_featured_discoveries_read_visible_profile on public.profile_featured_discoveries;
 create policy profile_featured_discoveries_read_visible_profile
 on public.profile_featured_discoveries for select to anon, authenticated
-using (
-  profile_id = (select auth.uid())
-  or exists (
-    select 1 from public.profiles p
-    where p.id = profile_featured_discoveries.profile_id
-      and p.is_discoverable = true
-      and p.profile_visibility = 'public'
-      and (
-        (select auth.uid()) is null
-        or (
-          not exists (
-            select 1 from public.user_blocks b
-            where (b.blocker_id = (select auth.uid()) and b.blocked_id = p.id)
-               or (b.blocker_id = p.id and b.blocked_id = (select auth.uid()))
-          )
-          and not exists (
-            select 1 from public.user_account_controls c
-            where c.owner_id = p.id and c.target_id = (select auth.uid())
-              and c.control_type = 'restrict'
-          )
-        )
-      )
-  )
-);
+using (public.can_view_discovery_profile(profile_id));
 
 create table if not exists public.profile_likes (
   actor_id uuid not null references public.profiles(id) on delete cascade,
@@ -65,21 +71,8 @@ create policy profile_likes_insert_visible_member on public.profile_likes
 for insert to authenticated
 with check (
   actor_id = (select auth.uid())
-  and exists (
-    select 1 from public.profiles p
-    where p.id = profile_likes.profile_id
-      and p.is_discoverable = true and p.profile_visibility = 'public'
-  )
-  and not exists (
-    select 1 from public.user_blocks b
-    where (b.blocker_id = (select auth.uid()) and b.blocked_id = profile_likes.profile_id)
-       or (b.blocker_id = profile_likes.profile_id and b.blocked_id = (select auth.uid()))
-  )
-  and not exists (
-    select 1 from public.user_account_controls c
-    where c.owner_id = profile_likes.profile_id and c.target_id = (select auth.uid())
-      and c.control_type = 'restrict'
-  )
+  and profile_id <> (select auth.uid())
+  and public.can_view_discovery_profile(profile_id)
 );
 
 drop policy if exists profile_likes_delete_own on public.profile_likes;
@@ -106,21 +99,8 @@ create policy profile_follows_insert_visible_member on public.profile_follows
 for insert to authenticated
 with check (
   actor_id = (select auth.uid())
-  and exists (
-    select 1 from public.profiles p
-    where p.id = profile_follows.profile_id
-      and p.is_discoverable = true and p.profile_visibility = 'public'
-  )
-  and not exists (
-    select 1 from public.user_blocks b
-    where (b.blocker_id = (select auth.uid()) and b.blocked_id = profile_follows.profile_id)
-       or (b.blocker_id = profile_follows.profile_id and b.blocked_id = (select auth.uid()))
-  )
-  and not exists (
-    select 1 from public.user_account_controls c
-    where c.owner_id = profile_follows.profile_id and c.target_id = (select auth.uid())
-      and c.control_type = 'restrict'
-  )
+  and profile_id <> (select auth.uid())
+  and public.can_view_discovery_profile(profile_id)
 );
 
 drop policy if exists profile_follows_delete_own on public.profile_follows;
