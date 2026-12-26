@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { DiscoveryView } from '@/components/DiscoveryView';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+const DiscoveryView = lazy(() => import('@/components/DiscoveryView').then((module) => ({ default: module.DiscoveryView })));
 import { StoryGallery } from '@/components/StoryGallery';
 import { RoyaltySocialFooter } from '@/components/RoyaltySocialFooter';
-import { RoyaltyMusicSection } from '@/components/RoyaltyMusicSection';
+const RoyaltyMusicSection = lazy(() => import('@/components/RoyaltyMusicSection').then((module) => ({ default: module.RoyaltyMusicSection })));
 import { AuthPanel } from '@/components/AuthPanel';
-import { FeedView } from '@/components/FeedView';
+const FeedView = lazy(() => import('@/components/FeedView').then((module) => ({ default: module.FeedView })));
 import { ProfileView } from '@/components/ProfileView';
 import '@/components/PeopleDirectory.css';
 import { useAuth } from '@/lib/AuthContext';
@@ -235,6 +235,38 @@ function PageHeader({ title, description, action }: { title: string; description
   );
 }
 
+function DeferredSection({ children, minHeight }: { children: ReactNode; minHeight: number }) {
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const element = sectionRef.current;
+    if (!element || typeof IntersectionObserver === 'undefined') {
+      setReady(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      setReady(true);
+      observer.disconnect();
+    }, { rootMargin: '400px 0px' });
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={sectionRef} style={{ minHeight }}>
+      {ready && (
+        <Suspense fallback={<div aria-hidden="true" style={{ minHeight }} />}>
+          {children}
+        </Suspense>
+      )}
+    </div>
+  );
+}
+
 function HomeView({ user, onOpenView, onShowToast, onRequireAuth }: { user: ReturnType<typeof useAuth>['user']; onOpenView: (view: View) => void; onShowToast: (message: string) => void; onRequireAuth: () => void }) {
   return (
     <div className="view-stack home-community-view">
@@ -250,9 +282,15 @@ function HomeView({ user, onOpenView, onShowToast, onRequireAuth }: { user: Retu
       </section>
 
       <StoryGallery />
-      <DiscoveryView userId={user?.id ?? null} onRequireAuth={onRequireAuth} />
-      <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
-      <RoyaltyMusicSection />
+      <DeferredSection minHeight={420}>
+        <DiscoveryView userId={user?.id ?? null} onRequireAuth={onRequireAuth} />
+      </DeferredSection>
+      <DeferredSection minHeight={620}>
+        <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
+      </DeferredSection>
+      <DeferredSection minHeight={240}>
+        <RoyaltyMusicSection />
+      </DeferredSection>
     </div>
   );
 }
