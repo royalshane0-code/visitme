@@ -31,6 +31,7 @@ import {
   Users,
   UserRound,
   Eye,
+  Moon,
   Type,
   X,
 } from 'lucide-react';
@@ -59,9 +60,14 @@ function App() {
     userId: string;
     preferences: { easyMode: boolean; textScale: 'standard' | 'large' | 'largest' };
   } | null>(null);
+  const [quickAppearanceOverride, setQuickAppearanceOverride] = useState<{
+    userId: string;
+    preferences: { dimMode: boolean; contrast: 'standard' | 'high' };
+  } | null>(null);
 
   useEffect(() => {
     setQuickAccessibilityOverride(null);
+    setQuickAppearanceOverride(null);
   }, [user?.id]);
 
   useEffect(() => {
@@ -75,7 +81,15 @@ function App() {
       }
     };
     window.addEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
-    return () => window.removeEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
+    const handleAppearancePreferencesChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId: string; appearance: { dimMode: boolean; contrast: 'standard' | 'high' } }>).detail;
+      if (detail?.userId === user?.id) setQuickAppearanceOverride({ userId: detail.userId, preferences: detail.appearance });
+    };
+    window.addEventListener('visitme:appearance-preferences-changed', handleAppearancePreferencesChanged);
+    return () => {
+      window.removeEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
+      window.removeEventListener('visitme:appearance-preferences-changed', handleAppearancePreferencesChanged);
+    };
   }, [user?.id]);
 
   useEffect(() => {
@@ -94,15 +108,18 @@ function App() {
 
   useEffect(() => {
     const preferences = user?.user_metadata?.visitme_preferences as {
-      appearance?: { reduceMotion?: boolean };
+      appearance?: { reduceMotion?: boolean; dimMode?: boolean; contrast?: 'standard' | 'high' };
       accessibility?: { easyMode?: boolean; textScale?: 'standard' | 'large' | 'largest' };
     } | undefined;
     const root = document.documentElement;
     root.classList.toggle('visitme-reduce-motion', preferences?.appearance?.reduceMotion === true);
+    root.classList.toggle('visitme-dim-mode', preferences?.appearance?.dimMode === true);
+    root.dataset.visitmeContrast = preferences?.appearance?.contrast === 'high' ? 'high' : 'standard';
     root.classList.toggle('visitme-easy-mode', preferences?.accessibility?.easyMode === true);
     root.dataset.visitmeTextScale = preferences?.accessibility?.textScale ?? 'standard';
     return () => {
-      root.classList.remove('visitme-reduce-motion', 'visitme-easy-mode');
+      root.classList.remove('visitme-reduce-motion', 'visitme-easy-mode', 'visitme-dim-mode');
+      root.dataset.visitmeContrast = 'standard';
       root.dataset.visitmeTextScale = 'standard';
     };
   }, [user?.id, user?.user_metadata]);
@@ -119,6 +136,15 @@ function App() {
     : {
         easyMode: savedAccessibilityPreferences?.easyMode ?? false,
         textScale: savedAccessibilityPreferences?.textScale ?? 'standard' as const,
+      };
+  const savedAppearancePreferences = (user?.user_metadata?.visitme_preferences as {
+    appearance?: { dimMode?: boolean; contrast?: 'standard' | 'high' };
+  } | undefined)?.appearance;
+  const appearancePreferences = quickAppearanceOverride && quickAppearanceOverride.userId === user?.id
+    ? quickAppearanceOverride.preferences
+    : {
+        dimMode: savedAppearancePreferences?.dimMode ?? false,
+        contrast: savedAppearancePreferences?.contrast ?? 'standard' as const,
       };
 
   const saveQuickAccessibility = async (patch: Partial<{ easyMode: boolean; textScale: 'standard' | 'large' | 'largest' }>) => {
@@ -153,6 +179,37 @@ function App() {
       document.documentElement.classList.toggle('visitme-easy-mode', accessibilityPreferences.easyMode);
       document.documentElement.dataset.visitmeTextScale = accessibilityPreferences.textScale;
       showToast(cause instanceof Error ? cause.message : 'Accessibility preferences could not be saved.');
+    } finally {
+      setSavingQuickAccessibility(false);
+    }
+  };
+
+  const saveQuickAppearance = async (patch: Partial<{ dimMode: boolean; contrast: 'standard' | 'high' }>) => {
+    if (!user || savingQuickAccessibility) return;
+    setSavingQuickAccessibility(true);
+    const previous = appearancePreferences;
+    const nextAppearance = { ...appearancePreferences, ...patch };
+    const root = document.documentElement;
+    setQuickAppearanceOverride({ userId: user.id, preferences: nextAppearance });
+    root.classList.toggle('visitme-dim-mode', nextAppearance.dimMode);
+    root.dataset.visitmeContrast = nextAppearance.contrast;
+    try {
+      const savedPreferences = (user.user_metadata?.visitme_preferences ?? {}) as Record<string, unknown>;
+      const savedAppearance = (savedPreferences.appearance ?? {}) as Record<string, unknown>;
+      const nextPreferences = { ...savedPreferences, appearance: { ...savedAppearance, ...nextAppearance } };
+      const { error } = await requireSupabase().auth.updateUser({
+        data: { ...user.user_metadata, visitme_preferences: nextPreferences },
+      });
+      if (error) throw error;
+      window.dispatchEvent(new CustomEvent('visitme:appearance-preferences-changed', {
+        detail: { userId: user.id, appearance: nextAppearance },
+      }));
+      showToast('Appearance preferences saved.');
+    } catch (cause) {
+      setQuickAppearanceOverride({ userId: user.id, preferences: previous });
+      root.classList.toggle('visitme-dim-mode', previous.dimMode);
+      root.dataset.visitmeContrast = previous.contrast;
+      showToast(cause instanceof Error ? cause.message : 'Appearance preferences could not be saved.');
     } finally {
       setSavingQuickAccessibility(false);
     }
@@ -245,6 +302,20 @@ function App() {
                     <button type="button" aria-label="Open Settings" onClick={() => openView('settings')}><Settings size={16} /> Settings</button>
                     <div className="menu-divider" />
                     <div className="account-menu-accessibility" aria-label="Quick accessibility controls">
+                      <p className="account-menu-section-title">Quick appearance</p>
+                      <button type="button" aria-pressed={appearancePreferences.dimMode} disabled={savingQuickAccessibility} onClick={() => void saveQuickAppearance({ dimMode: !appearancePreferences.dimMode })}>
+                        <Moon size={16} />
+                        <span>Dim Mode</span>
+                        <span className={`account-menu-check ${appearancePreferences.dimMode ? 'is-active' : ''}`} aria-hidden="true">{appearancePreferences.dimMode ? 'On' : 'Off'}</span>
+                      </button>
+                      <label className="account-menu-text-size">
+                        <span>Contrast</span>
+                        <select aria-label="Interface contrast" value={appearancePreferences.contrast} disabled={savingQuickAccessibility} onChange={(event) => void saveQuickAppearance({ contrast: event.target.value as 'standard' | 'high' })}>
+                          <option value="standard">Standard</option>
+                          <option value="high">High contrast</option>
+                        </select>
+                      </label>
+                      <div className="menu-divider" />
                       <p className="account-menu-section-title">Quick accessibility</p>
                       <button
                         type="button"

@@ -13,6 +13,8 @@ type Preferences = {
   };
   appearance: {
     reduceMotion: boolean;
+    dimMode: boolean;
+    contrast: 'standard' | 'high';
   };
   accessibility: {
     easyMode: boolean;
@@ -22,7 +24,7 @@ type Preferences = {
 
 const defaultPreferences: Preferences = {
   notifications: { connectionRequests: true, connectionUpdates: true },
-  appearance: { reduceMotion: false },
+  appearance: { reduceMotion: false, dimMode: false, contrast: 'standard' },
   accessibility: { easyMode: false, textScale: 'standard' },
 };
 
@@ -35,6 +37,8 @@ function readPreferences(user: User): Preferences {
     },
     appearance: {
       reduceMotion: saved.appearance?.reduceMotion ?? false,
+      dimMode: saved.appearance?.dimMode ?? false,
+      contrast: saved.appearance?.contrast === 'high' ? 'high' : 'standard',
     },
     accessibility: {
       easyMode: saved.accessibility?.easyMode ?? false,
@@ -106,6 +110,8 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
     const next = user ? readPreferences(user) : defaultPreferences;
     setPreferences(next);
     document.documentElement.classList.toggle('visitme-reduce-motion', next.appearance.reduceMotion);
+    document.documentElement.classList.toggle('visitme-dim-mode', next.appearance.dimMode);
+    document.documentElement.dataset.visitmeContrast = next.appearance.contrast;
   }, [user]);
 
   useEffect(() => {
@@ -119,7 +125,15 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
       }
     };
     window.addEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
-    return () => window.removeEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
+    const handleAppearancePreferencesChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId: string; appearance: Preferences['appearance'] }>).detail;
+      if (detail?.userId === userId) setPreferences((current) => ({ ...current, appearance: detail.appearance }));
+    };
+    window.addEventListener('visitme:appearance-preferences-changed', handleAppearancePreferencesChanged);
+    return () => {
+      window.removeEventListener('visitme:accessibility-preferences-changed', handleAccessibilityPreferencesChanged);
+      window.removeEventListener('visitme:appearance-preferences-changed', handleAppearancePreferencesChanged);
+    };
   }, [userId]);
 
   const savePrivacy = async () => {
@@ -149,6 +163,8 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
     const root = document.documentElement;
     const applyPreferences = (value: Preferences) => {
       root.classList.toggle('visitme-reduce-motion', value.appearance.reduceMotion);
+      root.classList.toggle('visitme-dim-mode', value.appearance.dimMode);
+      root.dataset.visitmeContrast = value.appearance.contrast;
       root.classList.toggle('visitme-easy-mode', value.accessibility.easyMode);
       root.dataset.visitmeTextScale = value.accessibility.textScale;
     };
@@ -170,6 +186,9 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
       if (activeUserId.current !== user.id) return;
       window.dispatchEvent(new CustomEvent('visitme:accessibility-preferences-changed', {
         detail: { userId: user.id, accessibility: next.accessibility },
+      }));
+      window.dispatchEvent(new CustomEvent('visitme:appearance-preferences-changed', {
+        detail: { userId: user.id, appearance: next.appearance },
       }));
       onShowToast('Preferences saved.');
     } catch (cause) {
@@ -294,7 +313,18 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
 
           <section className="settings-card" id="settings-appearance">
             <div className="settings-card-heading"><Monitor size={19} /><div><h2>Appearance</h2></div></div>
-            <label className="settings-switch-row"><span><strong>Reduce animation and motion</strong></span><input type="checkbox" checked={preferences.appearance.reduceMotion} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, appearance: { reduceMotion: event.target.checked } })} /></label>
+            <label className="settings-switch-row">
+              <span><strong>Dim Mode</strong><small>Use a softer, darker interface for low-light comfort.</small></span>
+              <input type="checkbox" checked={preferences.appearance.dimMode} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, appearance: { ...preferences.appearance, dimMode: event.target.checked } })} />
+            </label>
+            <label className="settings-accessibility-scale">
+              <span><strong>Contrast</strong><small>Increase separation between text, controls and backgrounds.</small></span>
+              <select aria-label="Interface contrast" value={preferences.appearance.contrast} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, appearance: { ...preferences.appearance, contrast: event.target.value as Preferences['appearance']['contrast'] } })}>
+                <option value="standard">Standard</option>
+                <option value="high">High contrast</option>
+              </select>
+            </label>
+            <label className="settings-switch-row"><span><strong>Reduce animation and motion</strong></span><input type="checkbox" checked={preferences.appearance.reduceMotion} disabled={savingPreferences} onChange={(event) => void savePreferences({ ...preferences, appearance: { ...preferences.appearance, reduceMotion: event.target.checked } })} /></label>
           </section>
 
           <section className="settings-card settings-accessibility-card" id="settings-accessibility">
