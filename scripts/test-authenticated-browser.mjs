@@ -152,9 +152,9 @@ async function signInThroughUi(browser, identity) {
 
   // Verify the profile menu exposes the same account-synced controls.
   await page.locator(".account-button").click();
-  const quickEasyMode = page.getByRole("menuitemcheckbox", { name: /Easy Mode/ });
+  const quickEasyMode = page.getByRole("button", { name: /Easy Mode/ });
   await quickEasyMode.waitFor({ state: "visible" });
-  assert("Profile menu reflects the saved Easy Mode state", await quickEasyMode.getAttribute("aria-checked") === "true");
+  assert("Profile menu reflects the saved Easy Mode state", await quickEasyMode.getAttribute("aria-pressed") === "true");
   const quickTextSize = page.locator(".account-menu-text-size select");
   assert("Profile menu reflects the saved text size", await quickTextSize.inputValue() === "largest");
   await quickEasyMode.click();
