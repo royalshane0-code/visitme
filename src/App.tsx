@@ -235,7 +235,7 @@ function PageHeader({ title, description, action }: { title: string; description
   );
 }
 
-function DeferredSection({ children, minHeight }: { children: ReactNode; minHeight: number }) {
+function DeferredSection({ children, minHeight, name }: { children: ReactNode; minHeight: number; name: string }) {
   const sectionRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
 
@@ -250,14 +250,14 @@ function DeferredSection({ children, minHeight }: { children: ReactNode; minHeig
       if (!entry?.isIntersecting) return;
       setReady(true);
       observer.disconnect();
-    }, { rootMargin: '400px 0px' });
+    }, { rootMargin: '120px 0px' });
 
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
 
   return (
-    <div ref={sectionRef} style={{ minHeight }}>
+    <div ref={sectionRef} data-deferred-section={name} style={{ minHeight }}>
       {ready && (
         <Suspense fallback={<div aria-hidden="true" style={{ minHeight }} />}>
           {children}
@@ -282,13 +282,13 @@ function HomeView({ user, onOpenView, onShowToast, onRequireAuth }: { user: Retu
       </section>
 
       <StoryGallery />
-      <DeferredSection minHeight={420}>
+      <DeferredSection name="discover" minHeight={420}>
         <DiscoveryView userId={user?.id ?? null} onRequireAuth={onRequireAuth} />
       </DeferredSection>
-      <DeferredSection minHeight={620}>
+      <DeferredSection name="feed" minHeight={620}>
         <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
       </DeferredSection>
-      <DeferredSection minHeight={240}>
+      <DeferredSection name="music" minHeight={240}>
         <RoyaltyMusicSection />
       </DeferredSection>
     </div>
