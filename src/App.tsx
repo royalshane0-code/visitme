@@ -52,7 +52,7 @@ function App() {
   const [entryScreen, setEntryScreen] = useState<'welcome' | 'signup' | 'login' | 'guest'>('welcome');
   const [activeView, setActiveView] = useState<View>('home');
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
-  const [discoveryFocus, setDiscoveryFocus] = useState<{ id: string; search: string } | null>(null);
+  const [discoveryFocus, setDiscoveryFocus] = useState<{ id: string | null; search: string; memberId: string; memberName: string } | null>(null);
   const [connectionsInitialTab, setConnectionsInitialTab] = useState<'connections' | 'received' | 'sent'>('connections');
   const [searchTerm, setSearchTerm] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
@@ -221,6 +221,7 @@ function App() {
   const openView = (view: View, connectionTab: 'connections' | 'received' | 'sent' = 'connections') => {
     const destination = view === 'places' ? 'home' : view;
     if (destination !== 'people') setSelectedMemberId(null);
+    if (destination !== 'discovery') setDiscoveryFocus(null);
     if (destination === 'connections') setConnectionsInitialTab(connectionTab);
     setActiveView(destination);
     setAccountOpen(false);
@@ -243,7 +244,7 @@ function App() {
             onRequireAuth={() => setAuthOpen(true)}
             onOpenConnections={() => openView('connections', 'received')}
             onShowToast={showToast}
-            onOpenDiscovery={(id, search) => { setDiscoveryFocus({ id, search }); openView('discovery'); }}
+            onOpenDiscovery={(id, search, memberName) => { setDiscoveryFocus({ id, search, memberId: selectedMemberId ?? '', memberName }); openView('discovery'); }}
           />
           </Suspense>
         ) : (
@@ -257,7 +258,9 @@ function App() {
       case 'discovery':
         return <DiscoveryView userId={user?.id ?? null} onRequireAuth={() => setAuthOpen(true)}
           initialSearch={discoveryFocus?.search ?? ''} focusItemId={discoveryFocus?.id ?? null}
-          onFocusConsumed={() => setDiscoveryFocus(null)} />;
+          onFocusConsumed={() => setDiscoveryFocus((current) => current ? { ...current, id: null, search: '' } : null)}
+          backLabel={discoveryFocus?.memberName}
+          onBackToMember={discoveryFocus?.memberId ? () => { const memberId = discoveryFocus.memberId; setSelectedMemberId(memberId); openView('people'); } : undefined} />;
       case 'settings':
         return <SettingsView key={user?.id ?? 'guest'} user={user} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} onShowToast={showToast} />;
       default:
