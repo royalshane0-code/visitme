@@ -1838,3 +1838,48 @@ html.visitme-dim-mode .app-shell .discover-profile-backdrop { background: rgba(5
 html.visitme-dim-mode .app-shell .discover-profile-note { color: #f1d89c; background: #51452f; }
 html[data-visitme-contrast="high"] .app-shell :is(.feed-post-card, .feed-composer, .feed-comment,
   .discover-card, .discover-profile-modal, .settings-card) { border-width: 2px; border-color: currentColor; }
+
+
+/* Make High contrast a visible, useful choice in both light and dim palettes. */
+html[data-visitme-contrast="high"] .app-shell {
+  color: #102a40;
+  --neutral-950: #071a2a;
+  --neutral-800: #102a40;
+  --neutral-600: #263f53;
+  --neutral-400: #526a7d;
+  --neutral-200: #7e91a1;
+  --neutral-100: #f0f5f8;
+}
+html[data-visitme-contrast="high"] .app-shell :is(.settings-card, .feed-composer, .feed-post-card,
+  .feed-comment, .discover-card, .discover-profile-modal, .people-list-item, .person-card) {
+  color: #102a40;
+  background-color: #fff;
+  border: 2px solid #334d62;
+}
+html[data-visitme-contrast="high"] .app-shell :is(input:not([type="checkbox"]), select, textarea) {
+  color: #102a40;
+  background-color: #fff;
+  border: 2px solid #334d62;
+}
+html[data-visitme-contrast="high"] .app-shell :is(a, .text-link) { color: #005b86; text-decoration-thickness: 2px; }
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell {
+  color: #f4f8fc;
+  --neutral-950: #ffffff;
+  --neutral-800: #f4f8fc;
+  --neutral-600: #e1eaf2;
+  --neutral-400: #c2d0dc;
+  --neutral-200: #9fb2c2;
+  --neutral-100: #263847;
+}
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell :is(.settings-card, .feed-composer, .feed-post-card,
+  .feed-comment, .discover-card, .discover-profile-modal, .people-list-item, .person-card) {
+  color: #f4f8fc;
+  background-color: #14202b;
+  border: 2px solid #c2d0dc;
+}
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell :is(input:not([type="checkbox"]), select, textarea) {
+  color: #f4f8fc;
+  background-color: #101a24;
+  border: 2px solid #c2d0dc;
+}
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell :is(a, .text-link) { color: #9be3ff; text-decoration-thickness: 2px; }
