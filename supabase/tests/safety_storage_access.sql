@@ -3,7 +3,7 @@ begin;
 set local search_path = extensions, public;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(9);
+select extensions.plan(10);
 
 select extensions.ok(
   not has_table_privilege('anon', 'public.user_blocks', 'SELECT'),
