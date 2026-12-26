@@ -43,18 +43,6 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
 
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => { setSearch(initialSearch); }, [initialSearch]);
-  useEffect(() => {
-    if (!focusItemId || !items.length) return;
-    const timer = window.setTimeout(() => {
-      const target = document.getElementById('discover-item-' + focusItemId);
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        onFocusConsumed?.();
-      }
-    }, 120);
-    return () => window.clearTimeout(timer);
-  }, [focusItemId, items, visibleItems, onFocusConsumed]);
-
   const refreshRef = useRef(refresh);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refreshDirtyRef = useRef(false);
@@ -106,6 +94,18 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
       item.profile.display_name, item.profile.username ?? '', item.profile.city ?? '', item.profile.country_code ?? '',
     ].join(' ').toLowerCase().includes(term));
   }, [items, search]);
+
+  useEffect(() => {
+    if (!focusItemId || !items.length) return;
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById('discover-item-' + focusItemId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        onFocusConsumed?.();
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [focusItemId, items, visibleItems, onFocusConsumed]);
 
   const memberCount = useMemo(() => new Set(visibleItems.map((item) => item.profile.id)).size, [visibleItems]);
   const displayedItems = useMemo(() => visibleItems.slice(0, visibleLimit), [visibleItems, visibleLimit]);
