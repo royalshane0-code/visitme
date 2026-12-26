@@ -114,7 +114,7 @@ function App() {
   const savedAccessibilityPreferences = (user?.user_metadata?.visitme_preferences as {
     accessibility?: { easyMode?: boolean; textScale?: 'standard' | 'large' | 'largest' };
   } | undefined)?.accessibility;
-  const accessibilityPreferences = quickAccessibilityOverride?.userId === user?.id
+  const accessibilityPreferences = quickAccessibilityOverride && quickAccessibilityOverride.userId === user?.id
     ? quickAccessibilityOverride.preferences
     : {
         easyMode: savedAccessibilityPreferences?.easyMode ?? false,
