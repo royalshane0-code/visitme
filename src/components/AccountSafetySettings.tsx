@@ -222,7 +222,7 @@ export function AccountSafetySettings({ userId }: { userId: string }) {
       </form>
       {error && <p className="account-safety-error" role="alert">{error}</p>}
       {isAdmin && <section className="account-safety-admin" aria-labelledby="account-safety-admin-title">
-        <div><span>ADMINISTRATOR TOOLS</span><h3 id="account-safety-admin-title">Member moderation</h3><p>Find a member to suspend or delete an account.</p></div>
+        <div><span>ADMINISTRATOR TOOLS</span><h3 id="account-safety-admin-title">Member moderation</h3><p>Find a member to suspend or delete. Every action is audited.</p></div>
         <form className="account-safety-search" onSubmit={(event) => { event.preventDefault(); void searchAdminMembers(); }}>
           <label htmlFor="account-safety-admin-search">Find a member</label>
           <div><Search size={17} /><input id="account-safety-admin-search" value={adminSearch} onChange={(event) => setAdminSearch(event.target.value)} placeholder="Name, username or email" /><button type="submit" disabled={adminBusy === 'search' || adminSearch.trim().length < 2}>{adminBusy === 'search' ? 'Searching…' : 'Search'}</button></div>
