@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bookmark, Camera, Check, Compass, MapPin, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { FeaturedDiscoveriesManager } from '@/components/FeaturedDiscoveriesManager';
 import { MemberPlacesManager } from '@/components/MemberPlacesManager';
@@ -24,6 +24,7 @@ const interestOptions = [
 
 export function MyDiscoveryWorld({ userId, onShowToast }: { userId: string | null; onShowToast: (message: string) => void }) {
   const [tab, setTab] = useState<Tab>('places');
+  const tabButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [interests, setInterests] = useState<string[]>([]);
   const [savingInterests, setSavingInterests] = useState(false);
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -130,7 +131,7 @@ export function MyDiscoveryWorld({ userId, onShowToast }: { userId: string | nul
         <Compass size={27} aria-hidden="true" />
       </header>
       <nav className="my-discovery-world-tabs" role="tablist" aria-label="My Discovery World sections">
-        {tabs.map(({ id, label, icon: Icon }, index) => <button key={id} id={`my-discovery-tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls="my-discovery-world-panel" tabIndex={tab === id ? 0 : -1} className={tab === id ? 'active' : ''} onClick={() => setTab(id)} onKeyDown={(event) => { if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); const offset = event.key === 'ArrowRight' ? 1 : -1; setTab(tabs[(index + offset + tabs.length) % tabs.length].id); } }}><Icon size={17} />{label}</button>)}
+        {tabs.map(({ id, label, icon: Icon }, index) => <button key={id} ref={(element) => { tabButtonRefs.current[index] = element; }} id={`my-discovery-tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls="my-discovery-world-panel" tabIndex={tab === id ? 0 : -1} className={tab === id ? 'active' : ''} onClick={() => setTab(id)} onKeyDown={(event) => { let nextIndex = index; if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length; else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length; else if (event.key === 'Home') nextIndex = 0; else if (event.key === 'End') nextIndex = tabs.length - 1; else return; event.preventDefault(); setTab(tabs[nextIndex].id); tabButtonRefs.current[nextIndex]?.focus(); }}><Icon size={17} />{label}</button>)}
       </nav>
       <div className="my-discovery-world-panel" id="my-discovery-world-panel" role="tabpanel" aria-labelledby={`my-discovery-tab-${tab}`} tabIndex={0}>
         {tab === 'places' && <MemberPlacesManager userId={userId} onShowToast={onShowToast} />}
