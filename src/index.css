@@ -2332,3 +2332,25 @@ html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell .member-places-ma
 html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell .people-member-card {
   border: 2px solid #17364d;
 }
+
+/* Feed composer and empty-feed cards keep their approved warm light surfaces
+   in Dim Mode, so their text must use the matching dark palette. */
+html.visitme-dim-mode .app-shell .feed-composer {
+  color: #17364d;
+}
+html.visitme-dim-mode .app-shell .feed-composer-heading strong,
+html.visitme-dim-mode .app-shell .feed-composer-heading small {
+  color: #123b60;
+}
+html.visitme-dim-mode .app-shell .feed-composer-options label {
+  color: #536b7e;
+}
+html.visitme-dim-mode .app-shell .feed-empty {
+  color: #29475d;
+}
+html.visitme-dim-mode .app-shell .feed-empty h2 {
+  color: #123b60;
+}
+html.visitme-dim-mode .app-shell .feed-empty p {
+  color: #536b7e;
+}
