@@ -212,6 +212,7 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
           <a href="#settings-notifications"><Bell size={16} /> Notifications</a>
           <a href="#settings-security"><KeyRound size={16} /> Security</a>
           <a href="#settings-appearance"><Monitor size={16} /> Appearance</a>
+          <a href="#settings-accessibility"><Eye size={16} /> Accessibility</a>
           <a href="#settings-help"><Eye size={16} /> Help & Support</a>
           <a href="#settings-account-deletion">Account deletion</a>
         </nav>
