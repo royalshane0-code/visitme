@@ -96,6 +96,10 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
   }, [items, search]);
 
   useEffect(() => {
+    if (focusItemId && visibleItems.length > visibleLimit) setVisibleLimit(visibleItems.length);
+  }, [focusItemId, visibleItems.length, visibleLimit]);
+
+  useEffect(() => {
     if (!focusItemId || !items.length) return;
     const timer = window.setTimeout(() => {
       const target = document.getElementById('discover-item-' + focusItemId);
@@ -105,7 +109,7 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
       }
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [focusItemId, items, visibleItems, onFocusConsumed]);
+  }, [focusItemId, items, visibleItems, visibleLimit, onFocusConsumed]);
 
   const memberCount = useMemo(() => new Set(visibleItems.map((item) => item.profile.id)).size, [visibleItems]);
   const displayedItems = useMemo(() => visibleItems.slice(0, visibleLimit), [visibleItems, visibleLimit]);
