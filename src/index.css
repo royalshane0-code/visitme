@@ -2155,3 +2155,180 @@ html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell :is(
 ) :is(h1, h2, h3, h4, p, label, strong, span, small, li, dt, dd) {
   color: inherit;
 }
+
+
+/* VISITME Dim Mode — surgical component readability refinements (Dec 2026). */
+/* Feed composer: keep the existing ocean-glass surface and make every control legible. */
+html.visitme-dim-mode .app-shell .feed-composer {
+  color: #f4f8fb;
+}
+html.visitme-dim-mode .app-shell .feed-composer-heading strong,
+html.visitme-dim-mode .app-shell .feed-composer-heading small {
+  color: #f4f8fb;
+}
+html.visitme-dim-mode .app-shell .feed-image-picker {
+  color: #e8fbff;
+  border-color: #55c7d7;
+  background: #17475a;
+}
+html.visitme-dim-mode .app-shell .feed-composer-options label {
+  color: #e2edf4;
+}
+html.visitme-dim-mode .app-shell .feed-composer-options select,
+html.visitme-dim-mode .app-shell .feed-edit-form select {
+  color: #f7fbff;
+  background-color: #172f40;
+  border-color: #7b9caf;
+}
+html.visitme-dim-mode .app-shell .feed-composer .button {
+  color: #092b40;
+  background: linear-gradient(110deg, #a9f0f3, #f6d58d);
+  border-color: #d4f7f5;
+}
+html.visitme-dim-mode .app-shell .feed-composer .button:disabled {
+  color: #d9e5eb;
+  background: #405665;
+  border-color: #718491;
+  opacity: .85;
+}
+
+/* Empty feed: stronger icon, heading and supporting copy on the existing card. */
+html.visitme-dim-mode .app-shell .feed-empty {
+  color: #e7f1f6;
+}
+html.visitme-dim-mode .app-shell .feed-empty-icon {
+  color: #073b52;
+  border-color: #8bdce4;
+  background: #b9edf0;
+}
+html.visitme-dim-mode .app-shell .feed-empty h2 { color: #ffffff; }
+html.visitme-dim-mode .app-shell .feed-empty p { color: #e0ebf2; }
+
+/* Discovery filter pills: readable in both selected and unselected states. */
+html.visitme-dim-mode .app-shell .discover-live .gallery-filter button {
+  color: #f1f7fb;
+  background: #263b4b;
+  border-color: #718697;
+}
+html.visitme-dim-mode .app-shell .discover-live .gallery-filter button:hover {
+  color: #ffffff;
+  background: #34566a;
+  border-color: #9bc8d8;
+}
+html.visitme-dim-mode .app-shell .discover-live .gallery-filter button.active,
+html.visitme-dim-mode .app-shell .discover-live .gallery-filter button[aria-pressed="true"] {
+  color: #082f45;
+  background: #a8e8ee;
+  border-color: #70d0dc;
+  font-weight: 800;
+}
+html.visitme-dim-mode .app-shell .discover-live .discover-refresh {
+  color: #0a526b;
+  background: #e9f8fa;
+  border-color: #8bcbd4;
+}
+
+/* My Profile discovery form intentionally stays light: restore dark text and controls. */
+html.visitme-dim-mode .app-shell .member-places-manager {
+  color: #17364d;
+  background: rgba(255,255,255,.96);
+  border-color: #c8d9e3;
+}
+html.visitme-dim-mode .app-shell .member-places-manager :is(h2, p, strong, span, small, label, .member-places-visibility-title) {
+  color: #29475d;
+}
+html.visitme-dim-mode .app-shell .member-places-manager .member-places-count,
+html.visitme-dim-mode .app-shell .member-places-manager .member-place-copy > span {
+  color: #075d7e;
+}
+html.visitme-dim-mode .app-shell .member-places-manager .member-places-form {
+  color: #29475d;
+  background: #f7fbfd;
+  border-color: #cbdbe4;
+}
+html.visitme-dim-mode .app-shell .member-places-manager :is(input, select, textarea) {
+  color: #17364d;
+  background: #ffffff;
+  border-color: #aebfcb;
+}
+html.visitme-dim-mode .app-shell .member-places-manager :is(input, textarea)::placeholder {
+  color: #536b7e;
+  opacity: 1;
+}
+html.visitme-dim-mode .app-shell .member-places-manager .member-places-visibility-options button {
+  color: #29475d;
+  background: #ffffff;
+  border-color: #aebfcb;
+}
+html.visitme-dim-mode .app-shell .member-places-manager .member-places-visibility-options button.selected {
+  color: #075d7e;
+  background: #e8fafd;
+  border-color: #078da3;
+}
+html.visitme-dim-mode .app-shell .member-places-manager .member-places-visibility-options button strong {
+  color: #123b60;
+}
+html.visitme-dim-mode .app-shell .member-places-manager .member-places-visibility-options button small,
+html.visitme-dim-mode .app-shell .member-places-manager .member-places-form-actions > span,
+html.visitme-dim-mode .app-shell .member-places-manager .member-place-copy small {
+  color: #536b7e;
+}
+html.visitme-dim-mode .app-shell .member-places-manager .member-place-row {
+  color: #29475d;
+  background: #ffffff;
+  border-color: #d2dfe6;
+}
+html.visitme-dim-mode .app-shell .member-places-manager .member-place-copy strong { color: #17364d; }
+html.visitme-dim-mode .app-shell .member-places-manager .member-place-actions button {
+  color: #31536b;
+  background: #ffffff;
+  border-color: #bdcdd7;
+}
+
+/* People cards remain light in the member grid; text must match that surface. */
+html.visitme-dim-mode .app-shell .people-member-card {
+  color: #17364d;
+  background: #ffffff;
+  border-color: #c5d5df;
+}
+html.visitme-dim-mode .app-shell .people-member-card :is(h3, p, strong, span, small) {
+  color: #29475d;
+}
+html.visitme-dim-mode .app-shell .people-member-card h3,
+html.visitme-dim-mode .app-shell .people-member-card .people-member-username {
+  color: #123b60;
+}
+html.visitme-dim-mode .app-shell .people-member-card .people-connect-action {
+  color: #075d7e;
+  background: #edf9fb;
+  border-color: #8bcbd4;
+}
+html.visitme-dim-mode .app-shell .people-member-card .people-report-action {
+  color: #075d7e;
+}
+
+/* Account avatar fallback: preserve the control and make its glyph visible. */
+html.visitme-dim-mode .app-shell .account-avatar-placeholder {
+  display: grid;
+  place-items: center;
+  color: #0b526d;
+  background: #e5f7fa;
+  border: 1px solid #9ad8e0;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.9), 0 0 0 2px rgba(127,205,218,.18);
+}
+html.visitme-dim-mode .app-shell .account-avatar-placeholder svg {
+  color: #0b526d;
+  stroke: currentColor;
+}
+
+/* High-contrast mode keeps these same component boundaries unmistakable. */
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell :is(.feed-composer, .feed-empty) {
+  border: 2px solid #c5dce8;
+}
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell .discover-live .gallery-filter button {
+  border-width: 2px;
+}
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell .member-places-manager,
+html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell .people-member-card {
+  border: 2px solid #17364d;
+}
