@@ -46,7 +46,7 @@ jobs:
             exit 1
           fi
           if [ "${migrations[-1]}" != "20261226172000_anon_featured_discovery_media.sql" ]; then
-            echo "Discovery collections migration is not the final migration."
+            echo "Latest source migration is not the final migration."
             exit 1
           fi
           printf 'Replaying %s ordered migrations.\n' "${#migrations[@]}"
@@ -80,7 +80,7 @@ jobs:
             exit 1
           fi
           if ! grep -Fxq '1..11' <<< "$output"; then
-            echo "pgTAP plan 1..9 was not emitted."
+            echo "pgTAP plan 1..11 was not emitted."
             exit 1
           fi
 
