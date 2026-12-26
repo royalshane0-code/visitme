@@ -122,3 +122,11 @@ html.visitme-dim-mode .app-shell .people-member-card .people-connect-action:disa
   background: #edf9fb;
   border-color: #8bcbd4;
 }
+
+/* Disabled connection actions remain readable in Light and Dim modes. */
+html .app-shell .people-directory .people-member-card .people-connect-action:disabled {
+  opacity: 1;
+  color: #06445e;
+  background: #edf9fb;
+  border-color: #8bcbd4;
+}
