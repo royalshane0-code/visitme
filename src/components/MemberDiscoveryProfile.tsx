@@ -37,7 +37,7 @@ export function MemberDiscoveryProfile({
 }: {
   memberId: string; viewerId: string | null; onBack: () => void; onRequireAuth: () => void;
   onOpenConnections: () => void; onShowToast: (message: string) => void;
-  onOpenDiscovery: (placeId: string, search: string) => void;
+  onOpenDiscovery: (placeId: string, search: string, memberName: string) => void;
 }) {
   const [member, setMember] = useState<PublicMember | null>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
@@ -235,7 +235,7 @@ export function MemberDiscoveryProfile({
           <div className="member-discovery-photo-grid">
             {photos.map((photo) => (
               <article className="member-discovery-photo-card" key={photo.id}>
-                <button className="member-discovery-photo-link" type="button" onClick={() => onOpenDiscovery(photo.member_place_id, photo.place.place_name)} aria-label={'Explore ' + photo.place.place_name + ' in Discovery'}>
+                <button className="member-discovery-photo-link" type="button" onClick={() => onOpenDiscovery(photo.member_place_id, photo.place.place_name, member.display_name)} aria-label={'Explore ' + photo.place.place_name + ' in Discovery'}>
                   <img src={photo.signed_url} alt={photo.alt_text || photo.place.place_name} loading="lazy" decoding="async" />
                   <span><Compass size={15} /> Explore this discovery <ArrowRight size={15} /></span>
                 </button>
