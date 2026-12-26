@@ -110,6 +110,7 @@ export function MemberDiscoveryProfile({
           direction: relation.recipient_id === viewerId ? 'incoming' : 'outgoing',
         } : null);
       } else {
+        setConnection(null);
         const { data, error } = await client.rpc('get_profile_social_summary', { _profile_id: memberId });
         if (error) throw error;
         setSocial(data?.[0] ?? null);
