@@ -30,6 +30,8 @@ import {
   Copy,
   Users,
   UserRound,
+  Eye,
+  Type,
   X,
 } from 'lucide-react';
 
@@ -52,6 +54,7 @@ function App() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [savingQuickAccessibility, setSavingQuickAccessibility] = useState(false);
 
   useEffect(() => {
     if (!passwordRecovery) return;
@@ -85,6 +88,32 @@ function App() {
 
 
   const showToast = useCallback((message: string) => setToast(message), []);
+
+  const accessibilityPreferences = (user?.user_metadata?.visitme_preferences as {
+    accessibility?: { easyMode?: boolean; textScale?: 'standard' | 'large' | 'largest' };
+  } | undefined)?.accessibility ?? { easyMode: false, textScale: 'standard' as const };
+
+  const saveQuickAccessibility = async (patch: Partial<{ easyMode: boolean; textScale: 'standard' | 'large' | 'largest' }>) => {
+    if (!user || savingQuickAccessibility) return;
+    setSavingQuickAccessibility(true);
+    try {
+      const savedPreferences = (user.user_metadata?.visitme_preferences ?? {}) as Record<string, unknown>;
+      const savedAccessibility = (savedPreferences.accessibility ?? {}) as Record<string, unknown>;
+      const nextPreferences = {
+        ...savedPreferences,
+        accessibility: { ...savedAccessibility, ...patch },
+      };
+      const { error } = await requireSupabase().auth.updateUser({
+        data: { ...user.user_metadata, visitme_preferences: nextPreferences },
+      });
+      if (error) throw error;
+      showToast('Accessibility preferences saved.');
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : 'Accessibility preferences could not be saved.');
+    } finally {
+      setSavingQuickAccessibility(false);
+    }
+  };
 
   const openView = (view: View, connectionTab: 'connections' | 'received' | 'sent' = 'connections') => {
     const destination = view === 'places' ? 'home' : view;
@@ -171,6 +200,34 @@ function App() {
                   {user ? <>
                     <button type="button" role="menuitem" aria-label="Open My Profile" onClick={() => openView('profile')}><UserRound size={16} /> My Profile</button>
                     <button type="button" role="menuitem" aria-label="Open Settings" onClick={() => openView('settings')}><Settings size={16} /> Settings</button>
+                    <div className="menu-divider" />
+                    <div className="account-menu-accessibility" aria-label="Quick accessibility controls">
+                      <p className="account-menu-section-title">Quick accessibility</p>
+                      <button
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={accessibilityPreferences.easyMode}
+                        disabled={savingQuickAccessibility}
+                        onClick={() => void saveQuickAccessibility({ easyMode: !accessibilityPreferences.easyMode })}
+                      >
+                        <Eye size={16} />
+                        <span>Easy Mode</span>
+                        <span className={`account-menu-check ${accessibilityPreferences.easyMode ? 'is-active' : ''}`} aria-hidden="true">{accessibilityPreferences.easyMode ? 'On' : 'Off'}</span>
+                      </button>
+                      <label className="account-menu-text-size">
+                        <span><Type size={16} /> Text size</span>
+                        <select
+                          aria-label="Text size"
+                          value={accessibilityPreferences.textScale}
+                          disabled={savingQuickAccessibility}
+                          onChange={(event) => void saveQuickAccessibility({ textScale: event.target.value as 'standard' | 'large' | 'largest' })}
+                        >
+                          <option value="standard">Standard</option>
+                          <option value="large">Large</option>
+                          <option value="largest">Extra large</option>
+                        </select>
+                      </label>
+                    </div>
                     <div className="menu-divider" />
                     <button type="button" onClick={() => { void signOut().then(() => { setAccountOpen(false); showToast('You have signed out.'); }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Sign out failed.')); }}>Sign out</button>
                   </> : <>
