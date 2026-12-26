@@ -2,7 +2,7 @@
 begin;
 set local search_path = extensions, public;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(22);
+select extensions.plan(23);
 
 select extensions.ok(to_regclass('public.profile_featured_discoveries') is not null, 'featured discovery table exists');
 select extensions.ok(to_regclass('public.profile_likes') is not null, 'profile likes table exists');
