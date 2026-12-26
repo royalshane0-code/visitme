@@ -39,7 +39,7 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
       setLoading(false);
       setRefreshing(false);
     }
-  }, [category]);
+  }, [category, userId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => { setSearch(initialSearch); }, [initialSearch]);
