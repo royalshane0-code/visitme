@@ -24,8 +24,11 @@ type PublicMember = {
 };
 type SocialSummary = { like_count: number; follower_count: number; impression_count: number; viewer_liked: boolean; viewer_follows: boolean };
 type Place = { id: string; place_name: string; location_label: string | null; kind: string; category: string; description: string; visibility: string };
+type FeaturedJoinedRow = { id: string; position: number; post_id: string; member_place_id: string; post: { body: string } | null; place: Place };
+type FeaturedMediaRow = { id: string; post_id: string; object_path: string; alt_text: string | null; media_type: string };
+type SignedFeaturedMedia = FeaturedMediaRow & { signed_url: string };
 
-const db = () => requireSupabase() as any;
+const db = () => requireSupabase();
 
 
 export function MemberDiscoveryProfile({
@@ -70,26 +73,26 @@ export function MemberDiscoveryProfile({
       if (interestRows.error) throw interestRows.error;
       if (placeRows.error) throw placeRows.error;
       if (featuredRows.error) throw featuredRows.error;
-      const featured = featuredRows.data ?? [];
+      const featured = (featuredRows.data ?? []) as unknown as FeaturedJoinedRow[];
       const mediaResult = featured.length
-        ? await client.from('post_media').select('id,post_id,object_path,alt_text,media_type').in('post_id', featured.map((item: any) => item.post_id)).eq('media_type', 'image')
-        : { data: [], error: null };
+        ? await client.from('post_media').select('id,post_id,object_path,alt_text,media_type').in('post_id', featured.map((item) => item.post_id)).eq('media_type', 'image')
+        : { data: [] as FeaturedMediaRow[], error: null };
       if (mediaResult.error) throw mediaResult.error;
-      const media = await Promise.all((mediaResult.data ?? []).map(async (item: any) => {
+      const media: Array<SignedFeaturedMedia | null> = await Promise.all((mediaResult.data ?? []).map(async (item) => {
         const { data, error } = await client.storage.from('post-media').createSignedUrl(item.object_path, 3600);
         return error || !data?.signedUrl ? null : { ...item, signed_url: data.signedUrl };
       }));
-      const photoRows: FeaturedPhoto[] = featured.map((item: any) => {
-        const photo = media.find((candidate: any) => candidate?.post_id === item.post_id);
+      const photoRows: FeaturedPhoto[] = featured.map((item) => {
+        const photo = media.find((candidate) => candidate?.post_id === item.post_id);
         return photo ? {
           id: photo.id, position: item.position, post_id: item.post_id, member_place_id: item.member_place_id,
           signed_url: photo.signed_url, alt_text: photo.alt_text,
           body: item.post?.body ?? '', place: item.place,
         } : null;
-      }).filter(Boolean) as FeaturedPhoto[];
+      }).filter((photo): photo is FeaturedPhoto => photo !== null);
       setMember(profile as PublicMember);
       setAvatar(avatarUrl);
-      setInterests((interestRows.data ?? []).map((row: any) => row.interest?.name).filter(Boolean));
+      setInterests((interestRows.data ?? []).map((row) => row.interest?.name).filter((name): name is string => Boolean(name)));
       setPlaces((placeRows.data ?? []) as Place[]);
       setPhotos(photoRows);
       if (viewerId && viewerId !== memberId) {
@@ -99,8 +102,7 @@ export function MemberDiscoveryProfile({
           getMyConnections(viewerId),
         ]);
         if (summaryResult.error) throw summaryResult.error;
-        const summary = Array.isArray(summaryResult.data) ? summaryResult.data[0] : summaryResult.data;
-        setSocial(summary ?? null);
+        setSocial(summaryResult.data?.[0] ?? null);
         const relation = connections.find((item) => item.requester_id === memberId || item.recipient_id === memberId);
         setConnection(relation ? {
           status: relation.status,
@@ -109,7 +111,7 @@ export function MemberDiscoveryProfile({
       } else {
         const { data, error } = await client.rpc('get_profile_social_summary', { _profile_id: memberId });
         if (error) throw error;
-        setSocial((Array.isArray(data) ? data[0] : data) ?? null);
+        setSocial(data?.[0] ?? null);
       }
     } catch (error) {
       onShowToast(error instanceof Error ? error.message : 'This member profile could not be loaded.');
