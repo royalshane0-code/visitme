@@ -620,6 +620,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
               const mediaResult = await client.from('post_media')
                 .select('post_id,object_path,sort_order,created_at')
                 .in('post_id', postIds)
+                .eq('bucket_id', 'post-media')
                 .eq('media_type', 'image')
                 .order('sort_order', { ascending: true })
                 .order('created_at', { ascending: true });
