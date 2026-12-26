@@ -151,3 +151,18 @@ html.visitme-dim-mode .people-directory > .page-header .button.button-outline:di
   background: #263b46;
   border-color: #627b87;
 }
+
+
+/* Keep disabled outline actions readable at every People-page breakpoint. */
+html .people-directory button.button.button-outline:disabled {
+  color: #06445e !important;
+  background: #edf4f7 !important;
+  border-color: #9bb4c1 !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+html.visitme-dim-mode .people-directory button.button.button-outline:disabled {
+  color: #edf5f8 !important;
+  background: #263b46 !important;
+  border-color: #718597 !important;
+}
