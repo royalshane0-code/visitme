@@ -102,11 +102,11 @@
 .people-report-action:focus-visible{outline:2px solid #b99552;outline-offset:2px}
 
 /* VISIT ME. I VISIT YOU. — identity heading and clear member-profile entry points. */
-.people-directory > .page-header h1{max-width:100%;font-size:clamp(1.45rem,3.6vw,2.25rem);font-weight:900;line-height:1.12;letter-spacing:-.035em;color:var(--primary-900);overflow-wrap:anywhere}
+.people-directory > .page-header h1{max-width:100%;font-size:clamp(1.45rem,3.6vw,2.25rem);font-weight:900;line-height:1.12;letter-spacing:-.035em;color:var(--primary-900);text-shadow:0 1px 3px rgba(255,255,255,.82);overflow-wrap:anywhere}
 .people-member-avatar-button{padding:0;border:0;cursor:pointer}
 .people-member-avatar-button:focus-visible,.people-member-name-button:focus-visible,.people-member-profile-link:focus-visible{outline:3px solid #bd9857;outline-offset:3px}
 .people-member-name-button{padding:0;border:0;background:transparent;color:var(--primary-900);font:inherit;font-weight:850;text-align:left;cursor:pointer;overflow-wrap:anywhere}
 .people-member-profile-link{display:inline-flex;align-items:center;gap:5px;margin:5px 0 7px;padding:5px 0;border:0;background:transparent;color:var(--secondary-700);font-size:.72rem;font-weight:800;cursor:pointer}
-html.visitme-dim-mode .people-directory > .page-header h1{color:#f2f6f8}
+html.visitme-dim-mode .people-directory > .page-header h1{color:#f2f6f8;text-shadow:0 2px 6px rgba(0,0,0,.88)}
 html.visitme-dim-mode .people-member-name-button{color:#17384b}
 @media(max-width:600px){.people-directory > .page-header h1{font-size:clamp(1.3rem,6vw,1.75rem)}}
