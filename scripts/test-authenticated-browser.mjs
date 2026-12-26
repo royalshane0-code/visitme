@@ -118,6 +118,38 @@ async function signInThroughUi(browser, identity) {
     .getByText("You have not muted, restricted or blocked anyone.", { exact: true })
     .waitFor({ state: "visible", timeout: 15000 });
 
+  // Exercise Part 1 accessibility controls against a real authenticated account.
+  const accessibility = page.locator("#settings-accessibility");
+  await accessibility.getByRole("heading", { name: "Accessibility & Easy Mode", exact: true })
+    .waitFor({ state: "visible" });
+  const easyMode = accessibility.getByRole("checkbox", { name: /Easy Mode/ });
+  const textScale = accessibility.locator(".settings-accessibility-scale select");
+  await easyMode.check();
+  await page.waitForFunction(() => document.documentElement.classList.contains("visitme-easy-mode"));
+  assert("Easy Mode applies clearer navigation and larger controls", await page.locator("html").evaluate((root) => root.classList.contains("visitme-easy-mode")));
+  const settingsNavTarget = await page.locator(".settings-nav a").first().evaluate((element) => ({
+    minHeight: Number.parseFloat(getComputedStyle(element).minHeight),
+  }));
+  assert("Easy Mode settings navigation targets are at least 48px high", settingsNavTarget.minHeight >= 48, settingsNavTarget);
+
+  await textScale.selectOption("large");
+  await page.waitForFunction(() => document.documentElement.dataset.visitmeTextScale === "large");
+  assert("Large text preference applies to the document", await page.locator("html").getAttribute("data-visitme-text-scale") === "large");
+
+  // Confirm the account-synced preferences survive a fresh authenticated page load.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator(".app-shell").waitFor({ state: "visible", timeout: 20000 });
+  await page.locator(".sidebar-nav").getByRole("button", { name: "Settings", exact: true }).click();
+  await page.locator("#settings-accessibility").waitFor({ state: "visible" });
+  await page.waitForFunction(() => document.documentElement.classList.contains("visitme-easy-mode") &&
+    document.documentElement.dataset.visitmeTextScale === "large");
+  assert("Easy Mode preference persists after reload", await page.locator("#settings-accessibility").getByRole("checkbox", { name: /Easy Mode/ }).isChecked());
+  assert("Large text preference persists after reload", await page.locator("#settings-accessibility .settings-accessibility-scale select").inputValue() === "large");
+
+  await page.locator("#settings-accessibility .settings-accessibility-scale select").selectOption("largest");
+  await page.waitForFunction(() => document.documentElement.dataset.visitmeTextScale === "largest");
+  assert("Extra large text preference applies successfully", await page.locator("html").getAttribute("data-visitme-text-scale") === "largest");
+
   return { context, page, pageErrors };
 }
 
