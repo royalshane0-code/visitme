@@ -150,6 +150,23 @@ async function signInThroughUi(browser, identity) {
   await page.waitForFunction(() => document.documentElement.dataset.visitmeTextScale === "largest");
   assert("Extra large text preference applies successfully", await page.locator("html").getAttribute("data-visitme-text-scale") === "largest");
 
+  // Verify the profile menu exposes the same account-synced controls.
+  await page.locator(".account-button").click();
+  const quickEasyMode = page.getByRole("menuitemcheckbox", { name: /Easy Mode/ });
+  await quickEasyMode.waitFor({ state: "visible" });
+  assert("Profile menu reflects the saved Easy Mode state", await quickEasyMode.getAttribute("aria-checked") === "true");
+  const quickTextSize = page.locator(".account-menu-text-size select");
+  assert("Profile menu reflects the saved text size", await quickTextSize.inputValue() === "largest");
+  await quickEasyMode.click();
+  await page.waitForFunction(() => !document.documentElement.classList.contains("visitme-easy-mode"));
+  assert("Profile menu can switch Easy Mode off", await quickEasyMode.getAttribute("aria-checked") === "false");
+  await quickEasyMode.click();
+  await page.waitForFunction(() => document.documentElement.classList.contains("visitme-easy-mode"));
+  await quickTextSize.selectOption("large");
+  await page.waitForFunction(() => document.documentElement.dataset.visitmeTextScale === "large");
+  assert("Profile menu text-size change applies across the app", await page.locator("html").getAttribute("data-visitme-text-scale") === "large");
+  assert("Settings reflects profile-menu text-size changes", await page.locator("#settings-accessibility .settings-accessibility-scale select").inputValue() === "large");
+
   return { context, page, pageErrors };
 }
 
