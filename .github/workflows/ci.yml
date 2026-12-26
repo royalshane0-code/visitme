@@ -356,7 +356,7 @@ jobs:
             echo "Required service-role safety hardening migration is missing."
             exit 1
           fi
-          if [ "${migrations[-1]}" != "20261226120000_visit_me_discovery_profiles.sql" ]; then
+          if [ "${migrations[-1]}" != "20261226111741_visit_me_discovery_profiles.sql" ]; then
             echo "VISITME discovery migration is not the final migration."
             exit 1
           fi
