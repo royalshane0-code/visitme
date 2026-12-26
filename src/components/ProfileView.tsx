@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { MemberPlacesManager } from '@/components/MemberPlacesManager';
-import { FeaturedDiscoveriesManager } from '@/components/FeaturedDiscoveriesManager';
+import { MyDiscoveryWorld } from '@/components/MyDiscoveryWorld';
 
 import {
   Camera, Check, Globe2, Heart, Image, LockKeyhole, MapPin, MessageCircle,
@@ -483,8 +482,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
             </form>
           )}
 
-          <MemberPlacesManager userId={userId} onShowToast={onShowToast} />
-          {userId && <FeaturedDiscoveriesManager userId={userId} onShowToast={onShowToast} />}
+          <MyDiscoveryWorld userId={userId} onShowToast={onShowToast} />
 
           <section className="profile-v2-content">
             <nav className="profile-v2-tabs" role="tablist" aria-label="Profile sections">

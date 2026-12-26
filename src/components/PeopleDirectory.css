@@ -114,3 +114,33 @@ html.visitme-dim-mode .people-member-name-button{color:#17384b}
 /* Keep the refresh control legible when guest data is still loading or unavailable. */
 html .app-shell .people-directory .button.button-outline:disabled{opacity:1;color:#06445e;background:#edf4f7;border-color:#9bb4c1}
 html.visitme-dim-mode .app-shell .people-directory .button.button-outline:disabled{opacity:1;color:#edf5f8;background:#263b46;border-color:#627b87}
+
+/* Disabled connection controls stay visibly legible while relationship data loads. */
+html.visitme-dim-mode .app-shell .people-member-card .people-connect-action:disabled {
+  opacity: 1;
+  color: #06445e;
+  background: #edf9fb;
+  border-color: #8bcbd4;
+}
+
+/* Disabled connection actions remain readable in Light and Dim modes. */
+html .app-shell .people-directory .people-member-card .people-connect-action:disabled {
+  opacity: 1;
+  color: #06445e;
+  background: #edf9fb;
+  border-color: #8bcbd4;
+}
+
+/* The People refresh action sits in the page header, outside the member cards. */
+html .people-directory > .page-header .button.button-outline:disabled {
+  opacity: 1;
+  color: #06445e;
+  background: #edf4f7;
+  border-color: #9bb4c1;
+}
+html.visitme-dim-mode .people-directory > .page-header .button.button-outline:disabled {
+  opacity: 1;
+  color: #edf5f8;
+  background: #263b46;
+  border-color: #627b87;
+}
