@@ -36,3 +36,11 @@
 .settings-signin p{max-width:430px;margin:0 0 5px;color:var(--neutral-600);font-size:12px;line-height:1.55}
 @media(max-width:760px){.settings-layout{grid-template-columns:1fr}.settings-nav{position:static;display:flex;overflow-x:auto;gap:4px}.settings-nav a{flex:0 0 auto;white-space:nowrap}.settings-content{gap:12px}}
 @media(max-width:520px){.settings-card{padding:15px}.settings-account-details,.settings-password-form{grid-template-columns:1fr}.settings-password-form button{grid-column:auto}.settings-nav{margin:0 -2px}.settings-nav a{padding:0 8px;font-size:11px}}
+
+.settings-accessibility-card .settings-card-heading p{margin:0;color:var(--neutral-600);font-size:12px;line-height:1.5}
+.settings-accessibility-scale{display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,220px);align-items:center;gap:14px;padding:11px 0;border-top:1px solid #edf1f4}
+.settings-accessibility-scale>span{display:grid;gap:4px}
+.settings-accessibility-scale strong{color:var(--neutral-900);font-size:12px}
+.settings-accessibility-scale small{color:var(--neutral-600);font-size:11px;line-height:1.45}
+.settings-accessibility-scale select{width:100%;min-height:44px;padding:9px 11px;border:1px solid #dbe4e9;border-radius:9px;background:#fff;color:var(--neutral-900);font:inherit;font-size:13px}
+@media(max-width:520px){.settings-accessibility-scale{grid-template-columns:1fr}}
