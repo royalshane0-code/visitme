@@ -31,7 +31,6 @@ export function MyDiscoveryWorld({ userId, onShowToast }: { userId: string | nul
   const [places, setPlaces] = useState<Place[]>([]);
   const [newName, setNewName] = useState('');
   const [newDescription, setNewDescription] = useState('');
-  const [newVisibility, setNewVisibility] = useState<'private' | 'public'>('private');
   const [addingCollection, setAddingCollection] = useState(false);
   const [placeChoices, setPlaceChoices] = useState<Record<string, string>>({});
   const [loadingCollections, setLoadingCollections] = useState(true);
@@ -80,10 +79,10 @@ export function MyDiscoveryWorld({ userId, onShowToast }: { userId: string | nul
     setAddingCollection(true);
     try {
       const { error } = await requireSupabase().from('discovery_collections').insert({
-        user_id: userId, name: newName.trim(), description: newDescription.trim(), visibility: newVisibility,
+        user_id: userId, name: newName.trim(), description: newDescription.trim(),
       });
       if (error) throw error;
-      setNewName(''); setNewDescription(''); setNewVisibility('private');
+      setNewName(''); setNewDescription('');
       await loadCollections(); onShowToast('Your collection has been created.');
     } catch (error) { onShowToast(error instanceof Error ? error.message : 'Your collection could not be created.'); }
     finally { setAddingCollection(false); }
@@ -143,12 +142,12 @@ export function MyDiscoveryWorld({ userId, onShowToast }: { userId: string | nul
         </section>}
         {tab === 'collections' && <section className="my-discovery-collections">
           <div className="my-discovery-subheading"><div><span>YOUR SAVED PLACES</span><h3>Collections</h3><p>Keep discoveries you love, places you want to visit and memories you want to revisit.</p></div></div>
-          <div className="my-discovery-create-collection"><label>Collection name<input value={newName} onChange={(event) => setNewName(event.target.value)} maxLength={60} placeholder="e.g. Places I Love" /></label><label>Description<input value={newDescription} onChange={(event) => setNewDescription(event.target.value)} maxLength={240} placeholder="What is this collection for?" /></label><label>Who can see it?<select value={newVisibility} onChange={(event) => setNewVisibility(event.target.value as 'private' | 'public')}><option value="private">Only me</option><option value="public">Public</option></select></label><button className="button button-primary button-small" type="button" onClick={() => void createCollection()} disabled={addingCollection || newName.trim().length < 2}>{addingCollection ? 'Creating…' : <><Plus size={14} /> Create collection</>}</button></div>
+          <div className="my-discovery-create-collection"><label>Collection name<input value={newName} onChange={(event) => setNewName(event.target.value)} maxLength={60} placeholder="e.g. Places I Love" /></label><label>Description<input value={newDescription} onChange={(event) => setNewDescription(event.target.value)} maxLength={240} placeholder="What is this collection for?" /></label><button className="button button-primary button-small" type="button" onClick={() => void createCollection()} disabled={addingCollection || newName.trim().length < 2}>{addingCollection ? 'Creating…' : <><Plus size={14} /> Create collection</>}</button></div>
           {loadingCollections ? <p className="my-discovery-empty">Loading your collections…</p> : collections.length ? <div className="my-discovery-collection-grid">{collections.map((collection) => {
             const collectionItems = items.filter((item) => item.collection_id === collection.id);
             const collectionPlaceIds = new Set(collectionItems.map((item) => item.member_place_id));
             const savedPlaces = collectionItems.map((item) => ({ item, place: places.find((place) => place.id === item.member_place_id) })).filter((entry) => entry.place);
-            return <article className="my-discovery-collection" key={collection.id}><header><div><h4>{collection.name}</h4><span>{collection.visibility === 'public' ? 'Public collection' : 'Private collection'} · {collectionItems.length} saved</span></div><button type="button" aria-label={'Delete ' + collection.name} onClick={() => void deleteCollection(collection.id)}><Trash2 size={15} /></button></header>{collection.description && <p>{collection.description}</p>}<div className="my-discovery-saved-places">{savedPlaces.map(({ item, place }) => <div key={item.id}><span><MapPin size={13} />{place!.place_name}{place!.location_label ? ' · ' + place!.location_label : ''}</span><button type="button" aria-label={'Remove ' + place!.place_name} onClick={() => void removePlace(item)}><Trash2 size={13} /></button></div>)}{!savedPlaces.length && <small>No places saved here yet.</small>}</div><div className="my-discovery-add-place"><select aria-label={'Choose a place for ' + collection.name} value={placeChoices[collection.id] ?? ''} onChange={(event) => setPlaceChoices((current) => ({ ...current, [collection.id]: event.target.value }))}><option value="">Choose a public discovery</option>{places.filter((place) => !collectionPlaceIds.has(place.id)).map((place) => <option key={place.id} value={place.id}>{place.place_name}{place.location_label ? ' · ' + place.location_label : ''}</option>)}</select><button type="button" onClick={() => void addPlace(collection.id)} disabled={!placeChoices[collection.id]}><Plus size={14} /> Add</button></div></article>;
+            return <article className="my-discovery-collection" key={collection.id}><header><div><h4>{collection.name}</h4><span>Private collection · {collectionItems.length} saved</span></div><button type="button" aria-label={'Delete ' + collection.name} onClick={() => void deleteCollection(collection.id)}><Trash2 size={15} /></button></header>{collection.description && <p>{collection.description}</p>}<div className="my-discovery-saved-places">{savedPlaces.map(({ item, place }) => <div key={item.id}><span><MapPin size={13} />{place!.place_name}{place!.location_label ? ' · ' + place!.location_label : ''}</span><button type="button" aria-label={'Remove ' + place!.place_name} onClick={() => void removePlace(item)}><Trash2 size={13} /></button></div>)}{!savedPlaces.length && <small>No places saved here yet.</small>}</div><div className="my-discovery-add-place"><select aria-label={'Choose a place for ' + collection.name} value={placeChoices[collection.id] ?? ''} onChange={(event) => setPlaceChoices((current) => ({ ...current, [collection.id]: event.target.value }))}><option value="">Choose a public discovery</option>{places.filter((place) => !collectionPlaceIds.has(place.id)).map((place) => <option key={place.id} value={place.id}>{place.place_name}{place.location_label ? ' · ' + place.location_label : ''}</option>)}</select><button type="button" onClick={() => void addPlace(collection.id)} disabled={!placeChoices[collection.id]}><Plus size={14} /> Add</button></div></article>;
           })}</div> : <p className="my-discovery-empty">Create your first collection. Try Places I Love, Places to Visit or My Memories.</p>}
         </section>}
       </div>
