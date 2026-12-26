@@ -154,6 +154,9 @@ export function SettingsView({ user, onOpenProfile, onOpenConnections, onRequire
       });
       if (saveError) throw saveError;
       if (activeUserId.current !== user.id) return;
+      window.dispatchEvent(new CustomEvent('visitme:accessibility-preferences-changed', {
+        detail: { userId: user.id, accessibility: next.accessibility },
+      }));
       onShowToast('Preferences saved.');
     } catch (cause) {
       if (activeUserId.current === user.id) {
