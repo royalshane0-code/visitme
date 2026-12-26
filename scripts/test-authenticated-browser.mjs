@@ -118,6 +118,15 @@ async function signInThroughUi(browser, identity) {
     .getByText("You have not muted, restricted or blocked anyone.", { exact: true })
     .waitFor({ state: "visible", timeout: 15000 });
 
+  const waitForSettingsPreferenceSave = async (selector) => {
+    await page.waitForFunction((controlSelector) => {
+      const control = document.querySelector(controlSelector);
+      const toast = document.querySelector(".toast");
+      return control instanceof HTMLElement && !("disabled" in control && control.disabled) &&
+        Boolean(toast?.textContent?.includes("Preferences saved."));
+    }, selector, { timeout: 15000 });
+  };
+
   // Exercise Dim Mode and adjustable contrast with a real authenticated account.
   const appearance = page.locator("#settings-appearance");
   const dimMode = appearance.getByRole("checkbox", { name: /Dim Mode/ });
@@ -137,14 +146,6 @@ async function signInThroughUi(browser, identity) {
     .waitFor({ state: "visible" });
   const easyMode = accessibility.getByRole("checkbox", { name: /Easy Mode/ });
   const textScale = accessibility.locator(".settings-accessibility-scale select");
-  const waitForSettingsPreferenceSave = async (selector) => {
-    await page.waitForFunction((controlSelector) => {
-      const control = document.querySelector(controlSelector);
-      const toast = document.querySelector(".toast");
-      return control instanceof HTMLElement && !("disabled" in control && control.disabled) &&
-        Boolean(toast?.textContent?.includes("Preferences saved."));
-    }, selector, { timeout: 15000 });
-  };
   await easyMode.check();
   await waitForSettingsPreferenceSave("#settings-accessibility input[type='checkbox']");
   await page.waitForFunction(() => document.documentElement.classList.contains("visitme-easy-mode"));
