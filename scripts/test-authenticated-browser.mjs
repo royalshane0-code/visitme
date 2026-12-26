@@ -141,10 +141,12 @@ async function signInThroughUi(browser, identity) {
   }));
   assert("Easy Mode settings navigation targets are at least 48px high", settingsNavTarget.minHeight >= 48, settingsNavTarget);
 
+  const standardHeadingSize = await accessibility.locator(".settings-card-heading h2").evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
   await textScale.selectOption("large");
   await waitForSettingsPreferenceSave("#settings-accessibility .settings-accessibility-scale select");
   await page.waitForFunction(() => document.documentElement.dataset.visitmeTextScale === "large");
-  assert("Large text preference applies to the document", await page.locator("html").getAttribute("data-visitme-text-scale") === "large");
+  const largeHeadingSize = await accessibility.locator(".settings-card-heading h2").evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  assert("Large text preference increases actual interface text", largeHeadingSize > standardHeadingSize, { standardHeadingSize, largeHeadingSize });
 
   // Confirm the account-synced preferences survive a fresh authenticated page load.
   await page.reload({ waitUntil: "domcontentloaded" });
