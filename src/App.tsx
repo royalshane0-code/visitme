@@ -550,7 +550,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
     try {
       // Load the member directory first; discoveries are secondary content.
       const [membersResult, ownProfileResult] = await Promise.allSettled([
-        discoverPublicProfiles(50, Boolean(previous) || force),
+        discoverPublicProfiles(50, Boolean(previous) || force, userId),
         userId ? getMyProfile(userId) : Promise.resolve(null),
       ]);
       if (membersResult.status === 'rejected') throw membersResult.reason;
@@ -582,7 +582,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
       peopleViewCache.set(key, nextCache);
 
       try {
-        const nextDiscoveries = await getDiscoveryItems('All discoveries', Boolean(previous) || force);
+        const nextDiscoveries = await getDiscoveryItems('All discoveries', Boolean(previous) || force, userId);
         setDiscoveries(nextDiscoveries);
         let nextDiscoveryPhotos: Record<string, string> = {};
         const placeItems = nextDiscoveries.filter((item) => item.item_type === 'place');
