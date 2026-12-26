@@ -43,8 +43,8 @@ revoke all on function public.can_view_discovery_profile(uuid) from public;
 grant execute on function public.can_view_discovery_profile(uuid) to anon, authenticated;
 
 alter table public.profile_featured_discoveries enable row level security;
+revoke all on public.profile_featured_discoveries from public, anon, authenticated;
 grant select on public.profile_featured_discoveries to anon, authenticated;
-revoke insert, update, delete on public.profile_featured_discoveries from anon, authenticated;
 
 drop policy if exists profile_featured_discoveries_read_visible_profile on public.profile_featured_discoveries;
 create policy profile_featured_discoveries_read_visible_profile
@@ -60,6 +60,7 @@ create table if not exists public.profile_likes (
 );
 create index if not exists profile_likes_profile_idx on public.profile_likes (profile_id, created_at desc);
 alter table public.profile_likes enable row level security;
+revoke all on public.profile_likes from public, anon, authenticated;
 grant select, insert, delete on public.profile_likes to authenticated;
 
 drop policy if exists profile_likes_read_own on public.profile_likes;
@@ -88,6 +89,7 @@ create table if not exists public.profile_follows (
 );
 create index if not exists profile_follows_profile_idx on public.profile_follows (profile_id, created_at desc);
 alter table public.profile_follows enable row level security;
+revoke all on public.profile_follows from public, anon, authenticated;
 grant select, insert, delete on public.profile_follows to authenticated;
 
 drop policy if exists profile_follows_read_own on public.profile_follows;
@@ -118,7 +120,7 @@ create table if not exists public.profile_impressions (
 create index if not exists profile_impressions_profile_idx
   on public.profile_impressions (profile_id, viewed_on desc);
 alter table public.profile_impressions enable row level security;
-revoke all on public.profile_impressions from anon, authenticated;
+revoke all on public.profile_impressions from public, anon, authenticated;
 
 create or replace function public.save_profile_featured_discoveries(_items jsonb)
 returns void
