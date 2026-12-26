@@ -2332,3 +2332,41 @@ html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell .member-places-ma
 html.visitme-dim-mode[data-visitme-contrast="high"] .app-shell .people-member-card {
   border: 2px solid #17364d;
 }
+
+
+/* Final Dim Mode correction: the feed keeps its approved champagne-light cards.
+   Use dark ink on those light surfaces; leave the dark composer textarea intact. */
+html.visitme-dim-mode .app-shell .feed-composer {
+  color: #17364d;
+}
+html.visitme-dim-mode .app-shell .feed-composer .feed-composer-heading strong {
+  color: #123b60;
+}
+html.visitme-dim-mode .app-shell .feed-composer .feed-composer-options label {
+  color: #29475d;
+}
+html.visitme-dim-mode .app-shell .feed-composer .feed-image-picker {
+  color: #17364d;
+  background: #f8e7b8;
+  border-color: #b88725;
+}
+html.visitme-dim-mode .app-shell .feed-composer .button:disabled {
+  color: #263b4b;
+  background: #eadfca;
+  border-color: #9b8a6d;
+  opacity: 1;
+}
+html.visitme-dim-mode .app-shell .feed-empty {
+  color: #17364d;
+}
+html.visitme-dim-mode .app-shell .feed-empty h2 {
+  color: #123b60;
+}
+html.visitme-dim-mode .app-shell .feed-empty p {
+  color: #425b6d;
+}
+html.visitme-dim-mode .app-shell .feed-empty-icon {
+  color: #073b52;
+  background: #b9edf0;
+  border-color: #4babb8;
+}
