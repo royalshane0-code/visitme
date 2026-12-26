@@ -256,11 +256,15 @@ function App() {
       case 'connections':
         return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} initialTab={connectionsInitialTab} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'discovery':
-        return <DiscoveryView userId={user?.id ?? null} onRequireAuth={() => setAuthOpen(true)}
-          initialSearch={discoveryFocus?.search ?? ''} focusItemId={discoveryFocus?.id ?? null}
-          onFocusConsumed={() => setDiscoveryFocus((current) => current ? { ...current, id: null, search: '' } : null)}
-          backLabel={discoveryFocus?.memberName}
-          onBackToMember={discoveryFocus?.memberId ? () => { const memberId = discoveryFocus.memberId; setSelectedMemberId(memberId); openView('people'); } : undefined} />;
+        return (
+          <Suspense fallback={<div className="member-discovery-loading" role="status">Opening Discovery…</div>}>
+            <DiscoveryView userId={user?.id ?? null} onRequireAuth={() => setAuthOpen(true)}
+              initialSearch={discoveryFocus?.search ?? ''} focusItemId={discoveryFocus?.id ?? null}
+              onFocusConsumed={() => setDiscoveryFocus((current) => current ? { ...current, id: null, search: '' } : null)}
+              backLabel={discoveryFocus?.memberName}
+              onBackToMember={discoveryFocus?.memberId ? () => { const memberId = discoveryFocus.memberId; setSelectedMemberId(memberId); openView('people'); } : undefined} />
+          </Suspense>
+        );
       case 'settings':
         return <SettingsView key={user?.id ?? 'guest'} user={user} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} onShowToast={showToast} />;
       default:
