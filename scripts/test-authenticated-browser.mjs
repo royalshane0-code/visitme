@@ -157,6 +157,7 @@ async function signInThroughUi(browser, identity) {
   assert("Large text preference persists after reload", await page.locator("#settings-accessibility .settings-accessibility-scale select").inputValue() === "large");
 
   await page.locator("#settings-accessibility .settings-accessibility-scale select").selectOption("largest");
+  await waitForSettingsPreferenceSave("#settings-accessibility .settings-accessibility-scale select");
   await page.waitForFunction(() => document.documentElement.dataset.visitmeTextScale === "largest");
   assert("Extra large text preference applies successfully", await page.locator("html").getAttribute("data-visitme-text-scale") === "largest");
 
