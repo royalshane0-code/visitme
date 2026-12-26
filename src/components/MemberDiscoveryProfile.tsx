@@ -202,7 +202,7 @@ export function MemberDiscoveryProfile({
           {member.username && <p className="member-discovery-username">@{member.username}</p>}
           <p className="member-discovery-bio">{member.bio || 'Discover the places and experiences this member has chosen to share.'}</p>
           {(member.city || member.country_code) && <p className="member-discovery-location"><MapPin size={15} /> {[member.city, member.country_code].filter(Boolean).join(', ')}</p>}
-          {viewerId && viewerId !== memberId && (
+          {viewerId !== memberId && (
             <div className="member-discovery-actions">
               <button className="button button-primary" type="button" onClick={() => void connect()} disabled={busy !== null || connection?.status === 'accepted' || (connection?.status === 'pending' && connection.direction === 'outgoing')}>
                 <UserPlus size={16} /> {busy === 'connect' ? 'Sending…' : connectLabel}
