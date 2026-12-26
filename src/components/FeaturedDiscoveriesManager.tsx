@@ -121,4 +121,3 @@ export function FeaturedDiscoveriesManager({ userId, onShowToast }: { userId: st
     </section>
   );
 }
-
