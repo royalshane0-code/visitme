@@ -1662,8 +1662,8 @@ html.visitme-reduce-motion *,html.visitme-reduce-motion *::before,html.visitme-r
 
 
 /* VISITME Part 1 accessibility preferences: preserve the existing visual identity. */
-html[data-visitme-text-scale="large"] { font-size: 112.5%; }
-html[data-visitme-text-scale="largest"] { font-size: 125%; }
+html[data-visitme-text-scale="large"] { font-size: 112.5%; -webkit-text-size-adjust: 112.5%; text-size-adjust: 112.5%; }
+html[data-visitme-text-scale="largest"] { font-size: 125%; -webkit-text-size-adjust: 125%; text-size-adjust: 125%; }
 html.visitme-easy-mode .button,
 html.visitme-easy-mode .nav-item,
 html.visitme-easy-mode .mobile-menu button,
