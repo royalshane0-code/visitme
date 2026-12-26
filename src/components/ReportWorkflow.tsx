@@ -61,7 +61,7 @@ export function ReportHistory() {
 
   return (
     <section className="visitme-report-history" aria-labelledby="visitme-report-history-title">
-      <div><span>COMMUNITY SAFETY</span><h3 id="visitme-report-history-title">Your reports and appeals</h3></div>
+      <div><span>COMMUNITY SAFETY</span><h3 id="visitme-report-history-title">Your reports and appeals</h3><p>Only your reports and decisions appear here.</p></div>
       {error && <p className="visitme-workflow-error" role="alert">{error}</p>}
       {notice && <p className="visitme-workflow-notice" role="status">{notice}</p>}
       {cases.length ? <div className="visitme-report-history-list">{cases.map((item) => (
