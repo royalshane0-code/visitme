@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { MemberPlacesManager } from '@/components/MemberPlacesManager';
+import { FeaturedDiscoveriesManager } from '@/components/FeaturedDiscoveriesManager';
 
 import {
   Camera, Check, Globe2, Heart, Image, LockKeyhole, MapPin, MessageCircle,
@@ -48,6 +49,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
   const [connections, setConnections] = useState<Awaited<ReturnType<typeof getMyConnections>>>(() => profileViewCache.get(userId ?? '')?.connections ?? []);
   const [reactions, setReactions] = useState<Reaction[]>(() => profileViewCache.get(userId ?? '')?.reactions ?? []);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(() => profileViewCache.get(userId ?? '')?.avatarUrl ?? null);
+  const [profileImpressions, setProfileImpressions] = useState(0);
   const [avatarImageFailed, setAvatarImageFailed] = useState(false);
   const [coverUrl, setCoverUrl] = useState<string | null>(() => profileViewCache.get(userId ?? '')?.coverUrl ?? null);
   const [tab, setTab] = useState<ProfileTab>('Posts');
@@ -148,8 +150,9 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
         reactions: existing?.reactions ?? [], avatarUrl: nextAvatarUrl, coverUrl: nextCoverUrl,
         interests: existing?.interests ?? [],
       });
-      const [postsResult, connectionsResult, interestsResult] = await Promise.allSettled([
+      const [postsResult, connectionsResult, interestsResult, socialResult] = await Promise.allSettled([
         getProfilePosts(userId, 50), getMyConnections(userId), getMyProfileInterests(userId),
+        requireSupabase().rpc('get_profile_social_summary', { _profile_id: userId }),
       ]);
       const sectionErrors: string[] = [];
       let nextPosts = profileViewCache.get(userId)?.posts ?? [];
@@ -168,6 +171,10 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
       if (interestsResult.status === 'fulfilled') {
         nextInterests = interestsResult.value; setInterests(nextInterests); setInterestDraft(nextInterests.join(', '));
       } else sectionErrors.push('interests');
+      if (socialResult.status === 'fulfilled' && !socialResult.value.error) {
+        const summary = socialResult.value.data?.[0];
+        setProfileImpressions(Number(summary?.impression_count ?? 0));
+      } else sectionErrors.push('impressions');
       const current = profileViewCache.get(userId);
       profileViewCache.set(userId, {
         profile: nextProfile, posts: nextPosts, connections: nextConnections,
@@ -448,6 +455,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
                 <div><strong>{posts.length}</strong><span>Posts</span></div>
                 <div><strong>{acceptedConnections}</strong><span>Connections</span></div>
                 <div><strong>{photoPosts.length}</strong><span>Photo moments</span></div>
+                <div><strong>{profileImpressions}</strong><span>Impressions</span></div>
               </div>
             </div>
           </section>
@@ -476,6 +484,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
           )}
 
           <MemberPlacesManager userId={userId} onShowToast={onShowToast} />
+          {userId && <FeaturedDiscoveriesManager userId={userId} onShowToast={onShowToast} />}
 
           <section className="profile-v2-content">
             <nav className="profile-v2-tabs" role="tablist" aria-label="Profile sections">
