@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bookmark, Camera, Check, Compass, Heart, MapPin, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Bookmark, Camera, Check, Compass, MapPin, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { FeaturedDiscoveriesManager } from '@/components/FeaturedDiscoveriesManager';
 import { MemberPlacesManager } from '@/components/MemberPlacesManager';
 import { getMyProfileInterests, saveMyProfileInterests } from '@/lib/visitme-api';
