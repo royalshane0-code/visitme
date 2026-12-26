@@ -183,6 +183,40 @@ jobs:
                 })))}`);
               }
               await page.screenshot({ path: `artifacts/home-${viewport.name}.png`, fullPage: true });
+
+              // Verify the People entry point and the new identity heading in both appearance modes.
+              await page.getByRole('button', { name: 'People', exact: true }).first().click();
+              const peopleHeading = page.getByRole('heading', { name: 'VISIT ME. I VISIT YOU.', exact: true });
+              await peopleHeading.waitFor({ state: 'visible', timeout: 15000 });
+              const peopleHeadingBox = await peopleHeading.boundingBox();
+              const lightHeading = await peopleHeading.evaluate(element => ({
+                color: getComputedStyle(element).color,
+                fontSize: parseFloat(getComputedStyle(element).fontSize),
+                fontWeight: parseInt(getComputedStyle(element).fontWeight, 10),
+              }));
+              if (!peopleHeadingBox || peopleHeadingBox.x < 0 ||
+                  peopleHeadingBox.x + peopleHeadingBox.width > viewport.width ||
+                  lightHeading.fontSize < 20 || lightHeading.fontWeight < 700) {
+                throw new Error(`VISIT ME heading is not prominent or within the viewport / ${viewport.name}: ${JSON.stringify({ peopleHeadingBox, lightHeading })}`);
+              }
+              await page.screenshot({ path: `artifacts/people-light-${viewport.name}.png`, fullPage: true });
+              await page.evaluate(() => document.documentElement.classList.add('visitme-dim-mode'));
+              const dimHeading = await peopleHeading.evaluate(element => ({
+                color: getComputedStyle(element).color,
+                fontSize: parseFloat(getComputedStyle(element).fontSize),
+                fontWeight: parseInt(getComputedStyle(element).fontWeight, 10),
+              }));
+              if (dimHeading.color === lightHeading.color || dimHeading.fontSize < 20 || dimHeading.fontWeight < 700) {
+                throw new Error(`VISIT ME heading did not retain strong contrast and weight in Dim Mode / ${viewport.name}: ${JSON.stringify({ lightHeading, dimHeading })}`);
+              }
+              await page.screenshot({ path: `artifacts/people-dim-${viewport.name}.png`, fullPage: true });
+              await page.evaluate(() => document.documentElement.classList.remove('visitme-dim-mode'));
+              const peopleMetrics = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
+              if (peopleMetrics.document > peopleMetrics.viewport || peopleMetrics.body > peopleMetrics.viewport) {
+                throw new Error(`Horizontal overflow on People / ${viewport.name}: ${JSON.stringify(peopleMetrics)}`);
+              }
+              console.log(`People heading / ${viewport.name}: ${JSON.stringify({ peopleHeadingBox, lightHeading, dimHeading, peopleMetrics })}`);
+              if (pageErrors.length) throw new Error(`Browser errors on People / ${viewport.name}: ${JSON.stringify(pageErrors)}`);
               if (metrics.welcome || !metrics.home || !metrics.hero || !metrics.feed || !metrics.discover || !metrics.music || !metrics.footer) {
                 throw new Error(`Guest Home did not render completely at ${viewport.name}: ${JSON.stringify({ ...metrics, pageErrors })}`);
               }
