@@ -37,7 +37,7 @@ import {
   X,
 } from 'lucide-react';
 
-type View = 'home' | 'people' | 'places' | 'connections' | 'profile' | 'settings';
+type View = 'home' | 'people' | 'places' | 'connections' | 'profile' | 'settings' | 'discovery';
 const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'profile', label: 'My Profile', icon: UserRound },
@@ -52,6 +52,7 @@ function App() {
   const [entryScreen, setEntryScreen] = useState<'welcome' | 'signup' | 'login' | 'guest'>('welcome');
   const [activeView, setActiveView] = useState<View>('home');
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+  const [discoveryFocus, setDiscoveryFocus] = useState<{ id: string; search: string } | null>(null);
   const [connectionsInitialTab, setConnectionsInitialTab] = useState<'connections' | 'received' | 'sent'>('connections');
   const [searchTerm, setSearchTerm] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
@@ -241,6 +242,7 @@ function App() {
             onRequireAuth={() => setAuthOpen(true)}
             onOpenConnections={() => openView('connections', 'received')}
             onShowToast={showToast}
+            onOpenDiscovery={(id, search) => { setDiscoveryFocus({ id, search }); openView('discovery'); }}
           />
         ) : (
           <PeopleView key={user?.id ?? 'guest'} userId={user?.id ?? null} searchTerm={searchTerm}
@@ -250,6 +252,10 @@ function App() {
         );
       case 'connections':
         return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} initialTab={connectionsInitialTab} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
+      case 'discovery':
+        return <DiscoveryView userId={user?.id ?? null} onRequireAuth={() => setAuthOpen(true)}
+          initialSearch={discoveryFocus?.search ?? ''} focusItemId={discoveryFocus?.id ?? null}
+          onFocusConsumed={() => setDiscoveryFocus(null)} />;
       case 'settings':
         return <SettingsView key={user?.id ?? 'guest'} user={user} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} onShowToast={showToast} />;
       default:
