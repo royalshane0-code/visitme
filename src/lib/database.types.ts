@@ -317,6 +317,21 @@ export type Database = {
         }
         Relationships: []
       }
+      discovery_collections: {
+        Row: { created_at: string; description: string; id: string; name: string; updated_at: string; user_id: string; visibility: string }
+        Insert: { created_at?: string; description?: string; id?: string; name: string; updated_at?: string; user_id: string; visibility?: string }
+        Update: { created_at?: string; description?: string; id?: string; name?: string; updated_at?: string; user_id?: string; visibility?: string }
+        Relationships: [{ foreignKeyName: "discovery_collections_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }]
+      }
+      discovery_collection_items: {
+        Row: { collection_id: string; created_at: string; id: string; member_place_id: string }
+        Insert: { collection_id: string; created_at?: string; id?: string; member_place_id: string }
+        Update: { collection_id?: string; created_at?: string; id?: string; member_place_id?: string }
+        Relationships: [
+          { foreignKeyName: "discovery_collection_items_collection_id_fkey"; columns: ["collection_id"]; isOneToOne: false; referencedRelation: "discovery_collections"; referencedColumns: ["id"] },
+          { foreignKeyName: "discovery_collection_items_member_place_id_fkey"; columns: ["member_place_id"]; isOneToOne: false; referencedRelation: "member_places"; referencedColumns: ["id"] }
+        ]
+      }
       member_places: {
         Row: {
           category: string
