@@ -138,7 +138,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
                     {item.location_label && <span className="discover-location"><MapPin size={13} />{item.location_label}</span>}
                     {item.description && <p>{item.description}</p>}
                     <div className="discover-member">
-                      {avatars[profile.id] ? <img src={avatars[profile.id] ?? ''} alt="" /> : <span className="discover-avatar-fallback"><UserRound size={17} /></span>}
+                      {avatars[profile.id] ? <img src={avatars[profile.id] ?? ''} alt="" loading="lazy" decoding="async" /> : <span className="discover-avatar-fallback"><UserRound size={17} /></span>}
                       <span><strong>{profile.display_name || 'VISITME member'}</strong><small>{[profile.city, profile.country_code].filter(Boolean).join(', ') || 'Member profile'}</small></span>
                       <span className="discover-profile-link">View profile</span>
                     </div>
@@ -163,7 +163,7 @@ export function DiscoveryView({ userId, onRequireAuth }: Props) {
             <button type="button" className="discover-profile-close" onClick={() => setSelectedProfile(null)} aria-label="Close profile"><X size={19} /></button>
             <div className="discover-profile-cover" />
             <div className="discover-profile-content">
-              <div className="discover-profile-avatar">{avatars[selectedProfile.id] ? <img src={avatars[selectedProfile.id] ?? ''} alt="" /> : <UserRound size={32} />}</div>
+              <div className="discover-profile-avatar">{avatars[selectedProfile.id] ? <img src={avatars[selectedProfile.id] ?? ''} alt="" loading="lazy" decoding="async" /> : <UserRound size={32} />}</div>
               <h2 id="discover-profile-title">{selectedProfile.display_name || 'VISITME member'}</h2>
               {selectedProfile.username && <span className="discover-profile-handle">@{selectedProfile.username}</span>}
               {selectedProfile.bio && <p>{selectedProfile.bio}</p>}
