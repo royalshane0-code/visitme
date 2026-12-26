@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(11);
+SELECT plan(12);
 
 SELECT has_table('public', 'discovery_collections', 'member discovery collections table exists');
 SELECT has_table('public', 'discovery_collection_items', 'member discovery collection items table exists');
@@ -36,6 +36,22 @@ SELECT ok(
     'Singing','Songwriting','Friends Across the Globe'
   )) = 34,
   'every selectable discovery interest exists in the database catalogue'
+);
+SELECT ok(
+  NOT EXISTS (
+    SELECT 1 FROM public.interests
+    WHERE name IN (
+      'Travel','New Places','Food & Dining','Nature & Wildlife','Sports','Culture',
+      'Photography','Art & Design','Music','Local Experiences','Outdoor Activities',
+      'Events & Festivals','Fashion','Fitness & Wellness','Comedy','Movies & TV',
+      'Gaming','Board Games','Console Gaming','Esports','Business Networking',
+      'Business Ventures','Entrepreneurship','Leadership','Marketing','Small Business',
+      'Startups','DJing','Live Music','Music Production','Playing Instruments',
+      'Singing','Songwriting','Friends Across the Globe'
+    )
+    AND category NOT IN ('Places & Travel','Art & Design','Local Experiences','Nature & Wildlife','Music','Games','Business','Fun & Entertainment')
+  ),
+  'all selectable interests feed supported discovery categories'
 );
 SELECT ok(EXISTS (
   SELECT 1 FROM pg_policies
