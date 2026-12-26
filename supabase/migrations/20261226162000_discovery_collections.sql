@@ -8,7 +8,7 @@ create table if not exists public.discovery_collections (
   user_id uuid not null references public.profiles(id) on delete cascade,
   name text not null check (char_length(btrim(name)) between 2 and 60),
   description text not null default '' check (char_length(description) <= 240),
-  visibility text not null default 'private' check (visibility in ('private','public')),
+  visibility text not null default 'private' check (visibility = 'private'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint discovery_collections_user_name_key unique (user_id, name)
@@ -33,10 +33,7 @@ grant select, insert, update, delete on public.discovery_collections, public.dis
 
 create policy discovery_collections_read_owner_or_public
 on public.discovery_collections for select to authenticated
-using (
-  user_id = (select auth.uid())
-  or (visibility = 'public' and public.can_view_discovery_profile(user_id))
-);
+using (user_id = (select auth.uid()));
 create policy discovery_collections_insert_owner
 on public.discovery_collections for insert to authenticated
 with check (user_id = (select auth.uid()));
@@ -53,7 +50,7 @@ on public.discovery_collection_items for select to authenticated
 using (exists (
   select 1 from public.discovery_collections c
   where c.id = collection_id
-    and (c.user_id = (select auth.uid()) or (c.visibility = 'public' and public.can_view_discovery_profile(c.user_id)))
+    and c.user_id = (select auth.uid())
 ));
 create policy discovery_collection_items_insert_owner_public_place
 on public.discovery_collection_items for insert to authenticated
