@@ -433,6 +433,25 @@ jobs:
             exit 1
           fi
 
+      - name: Run discovery collections pgTAP regression
+        shell: bash
+        run: |
+          output="$(sudo -u postgres psql -X -A -t -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/discovery_collections.sql)"
+          printf '%s\\n' "$output"
+          if grep -q '^not ok ' <<< "$output"; then
+            echo "pgTAP reported failed discovery collection assertions."
+            exit 1
+          fi
+          assertion_count="$(grep -Ec '^ok [0-9]+ -' <<< "$output" || true)"
+          if [ "$assertion_count" -ne 10 ]; then
+            echo "Expected 10 passing discovery collection assertions, found $assertion_count."
+            exit 1
+          fi
+          if ! grep -Fxq '1..10' <<< "$output"; then
+            echo "pgTAP discovery collection plan 1..10 was not emitted."
+            exit 1
+          fi
+
       - name: Compare replayed schema with production fingerprints
         run: |
           sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d visitme_replay -f supabase/tests/harness/production_schema_parity.sql
