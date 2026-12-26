@@ -589,15 +589,32 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
         if (placeItems.length) {
           try {
             const client = requireSupabase();
-            const featuredResult = await client.from('profile_featured_discoveries')
-              .select('profile_id,post_id,member_place_id,post:posts!inner(visibility,moderation_status),place:member_places!inner(visibility)')
-              .in('profile_id', [...new Set(placeItems.map((item) => item.profile.id))])
-              .in('member_place_id', placeItems.map((item) => item.id))
-              .eq('post.visibility', 'public')
-              .eq('post.moderation_status', 'approved')
-              .eq('place.visibility', 'public');
-            if (featuredResult.error) throw featuredResult.error;
-            const featuredLinks = (featuredResult.data ?? []) as unknown as Array<{ profile_id: string; post_id: string; member_place_id: string }>;
+            const profileIds = [...new Set(placeItems.map((item) => item.profile.id))];
+            const placeIds = placeItems.map((item) => item.id);
+            let featuredLinks: Array<{ profile_id: string; post_id: string; member_place_id: string }> = [];
+            if (userId) {
+              // Authenticated readers can use the existing RLS-filtered joins
+              // to confirm the post and place are still public and approved.
+              const featuredResult = await client.from('profile_featured_discoveries')
+                .select('profile_id,post_id,member_place_id,post:posts!inner(visibility,moderation_status),place:member_places!inner(visibility)')
+                .in('profile_id', profileIds)
+                .in('member_place_id', placeIds)
+                .eq('post.visibility', 'public')
+                .eq('post.moderation_status', 'approved')
+                .eq('place.visibility', 'public');
+              if (featuredResult.error) throw featuredResult.error;
+              featuredLinks = (featuredResult.data ?? []) as unknown as typeof featuredLinks;
+            } else {
+              // Guest RLS intentionally hides raw posts and member_places.
+              // The public featured-link policy plus the post_media policy's
+              // shared security-definer guard validates the photo itself.
+              const featuredResult = await client.from('profile_featured_discoveries')
+                .select('profile_id,post_id,member_place_id')
+                .in('profile_id', profileIds)
+                .in('member_place_id', placeIds);
+              if (featuredResult.error) throw featuredResult.error;
+              featuredLinks = (featuredResult.data ?? []) as typeof featuredLinks;
+            }
             const postIds = [...new Set(featuredLinks.map((item) => item.post_id))];
             if (postIds.length) {
               const mediaResult = await client.from('post_media')
