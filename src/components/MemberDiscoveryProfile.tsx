@@ -247,7 +247,7 @@ export function MemberDiscoveryProfile({
                   <div className="member-discovery-comments">
                     {(comments[photo.post_id] ?? []).map((comment) => <div className="member-discovery-comment" key={comment.id}><strong>{comment.author?.display_name || 'VISITME member'}</strong><p>{comment.body}</p>{comment.moderation_status === 'review' && <small>Submitted for review</small>}</div>)}
                     <form onSubmit={(event) => void submitComment(event, photo.post_id)}>
-                      <input value={commentDraft[photo.post_id] ?? ''} onChange={(event) => setCommentDraft((current) => ({ ...current, [photo.post_id]: event.target.value }))} placeholder="Write a comment…" maxLength={5000} disabled={commentingOn === photo.post_id} />
+                      <input value={commentDraft[photo.post_id] ?? ''} onChange={(event) => setCommentDraft((current) => ({ ...current, [photo.post_id]: event.target.value }))} placeholder="Write a comment…" aria-label="Write a comment" maxLength={5000} disabled={commentingOn === photo.post_id} />
                       <button type="submit" disabled={commentingOn === photo.post_id || !(commentDraft[photo.post_id] ?? '').trim()} aria-label="Send comment"><Send size={15} /></button>
                     </form>
                   </div>
