@@ -601,18 +601,36 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
             const postIds = [...new Set(featuredLinks.map((item) => item.post_id))];
             if (postIds.length) {
               const mediaResult = await client.from('post_media')
-                .select('post_id,object_path')
+                .select('post_id,object_path,sort_order,created_at')
                 .in('post_id', postIds)
-                .eq('media_type', 'image');
+                .eq('media_type', 'image')
+                .order('sort_order', { ascending: true })
+                .order('created_at', { ascending: true });
               if (mediaResult.error) throw mediaResult.error;
-              const photoEntries = await Promise.all((mediaResult.data ?? []).map(async (media) => {
-                const featured = featuredLinks.find((item) => item.post_id === media.post_id);
-                if (!featured) return null;
-                const { data, error } = await client.storage.from('post-media').createSignedUrl(media.object_path, 3600);
-                if (error || !data?.signedUrl) return null;
-                return [featured.profile_id + ':' + featured.member_place_id, data.signedUrl] as const;
-              }));
-              nextDiscoveryPhotos = Object.fromEntries(photoEntries.filter((entry): entry is readonly [string, string] => entry !== null));
+
+              // A featured discovery points to a photo post, which may contain
+              // several images. Match the Feed's first-position image instead
+              // of allowing later media rows to overwrite the same card key.
+              const firstImageByPost = new Map<string, string>();
+              for (const media of mediaResult.data ?? []) {
+                if (!firstImageByPost.has(media.post_id)) firstImageByPost.set(media.post_id, media.object_path);
+              }
+
+              const featuredPhotos = featuredLinks.flatMap((featured) => {
+                const objectPath = firstImageByPost.get(featured.post_id);
+                return objectPath
+                  ? [{ key: featured.profile_id + ':' + featured.member_place_id, objectPath }]
+                  : [];
+              });
+              if (featuredPhotos.length) {
+                const signedResult = await client.storage.from('post-media')
+                  .createSignedUrls(featuredPhotos.map((photo) => photo.objectPath), 3600);
+                if (signedResult.error) throw signedResult.error;
+                nextDiscoveryPhotos = Object.fromEntries(featuredPhotos.flatMap((photo, index) => {
+                  const signedUrl = signedResult.data?.[index]?.signedUrl;
+                  return signedUrl ? [[photo.key, signedUrl] as const] : [];
+                }));
+              }
             }
           } catch (photoError) {
             console.warn('VISITME could not load featured discovery photographs:', photoError);
