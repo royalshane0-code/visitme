@@ -51,6 +51,40 @@ create policy profile_featured_discoveries_read_visible_profile
 on public.profile_featured_discoveries for select to anon, authenticated
 using (public.can_view_discovery_profile(profile_id));
 
+create or replace function public.can_view_featured_discovery_media(_object_path text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $media$
+  select exists (
+    select 1
+    from public.post_media pm
+    join public.posts p on p.id = pm.post_id
+    join public.profile_featured_discoveries fd on fd.post_id = p.id
+    join public.member_places mp on mp.id = fd.member_place_id
+    where pm.bucket_id = 'post-media'
+      and pm.object_path = _object_path
+      and pm.media_type = 'image'
+      and p.visibility = 'public'
+      and p.moderation_status = 'approved'
+      and mp.visibility = 'public'
+      and public.can_view_discovery_profile(fd.profile_id)
+  );
+$media$;
+
+revoke all on function public.can_view_featured_discovery_media(text) from public;
+grant execute on function public.can_view_featured_discovery_media(text) to anon, authenticated;
+
+drop policy if exists anon_read_featured_public_post_media on storage.objects;
+create policy anon_read_featured_public_post_media
+on storage.objects for select to anon
+using (
+  bucket_id = 'post-media'
+  and public.can_view_featured_discovery_media(name)
+);
+
 create table if not exists public.profile_likes (
   actor_id uuid not null references public.profiles(id) on delete cascade,
   profile_id uuid not null references public.profiles(id) on delete cascade,
