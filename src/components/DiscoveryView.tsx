@@ -15,7 +15,6 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
   const [discoveryPhotos, setDiscoveryPhotos] = useState<Record<string, string>>({});
   const [selectedProfile, setSelectedProfile] = useState<DiscoveryProfile | null>(null);
-  const [showMemberLanding, setShowMemberLanding] = useState(false);
   const [search, setSearch] = useState(initialSearch);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -186,13 +185,7 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
   const selectedProfileItems = useMemo(() => selectedProfile ? items.filter((item) => item.profile.id === selectedProfile.id) : [], [items, selectedProfile]);
 
   return (
-    <section className="discover-section discover-live" aria-labelledby={showMemberLanding ? "discover-member-heading" : "discover-heading"}>
-      {showMemberLanding ? (
-        <div className="discover-member-landing">
-          <button type="button" className="discover-return-member" onClick={() => setShowMemberLanding(false)}><ArrowLeft size={15} /> Back to Discover</button>
-          <h2 id="discover-member-heading">A VISITME MEMBER</h2>
-        </div>
-      ) : (
+    <section className="discover-section discover-live" aria-labelledby="discover-heading">
       <>
       {onBackToMember && <button type="button" className="discover-return-member" onClick={onBackToMember}><ArrowLeft size={15} /> Back to {backLabel || 'member profile'}</button>}
       <div className="discover-heading">
@@ -241,7 +234,7 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
                     </div>
                   </div>
                 </div>
-                <button type="button" className="discover-card-open" onClick={(event) => { event.stopPropagation(); setSelectedProfile(null); setShowMemberLanding(true); }} aria-label="Open A VISITME MEMBER page"><ArrowUpRight size={17} /></button>
+                <button type="button" className="discover-card-open" onClick={(event) => { event.stopPropagation(); onOpenMemberProfile?.(profile.id); }} aria-label="Open A VISITME MEMBER page"><ArrowUpRight size={17} /></button>
               </article>
             );
           })}
@@ -290,7 +283,6 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
         </div>
       )}
       </>
-      )}
     </section>
   );
 }
