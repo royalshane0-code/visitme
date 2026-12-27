@@ -12,7 +12,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { requireSupabase } from '@/lib/supabase';
 import { discoverPublicProfiles, getDiscoveryItems, getMyConnections, getMyProfile, getPublicProfileImage, requestConnection, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import { ConnectionsView } from '@/components/ConnectionsView';
-import { NotificationBell } from '@/components/NotificationBell';
+import { NotificationBell } from '@/components/NotificationBell';\nimport { VisitInvitationsView } from '@/components/VisitInvitationsView';
 import { SettingsView } from '@/components/SettingsView';
 import { ReportDialog } from '@/components/ReportDialog';
 import {
@@ -37,12 +37,12 @@ import {
   X,
 } from 'lucide-react';
 
-type View = 'home' | 'people' | 'places' | 'connections' | 'profile' | 'settings' | 'discovery';
+type View = 'home' | 'people' | 'places' | 'connections' | 'profile' | 'settings' | 'discovery' | 'visit-invitations';
 const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'profile', label: 'My Profile', icon: UserRound },
   { id: 'people', label: 'People', icon: Users },
-  { id: 'connections', label: 'Connections', icon: Heart },
+  { id: 'connections', label: 'Connections', icon: Heart },\n  { id: 'visit-invitations', label: 'Visit Invitations', icon: Footprints },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -322,7 +322,7 @@ function App() {
             )}
           </form>
           <div className="topbar-actions">
-            <NotificationBell key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenConnections={(tab) => openView('connections', tab)} />
+            <NotificationBell key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenConnections={(tab) => openView('connections', tab)} onOpenVisitInvitations={() => openView('visit-invitations')} />
             <div className="account-wrap">
               <button className="account-button" type="button" onClick={() => setAccountOpen((current) => !current)} aria-label={`Account: ${authLoading ? "Checking account" : user?.email ?? "Sign in or register"}`} aria-expanded={accountOpen}>
                 <span className="account-avatar-placeholder"><UserRound size={18} /></span>
