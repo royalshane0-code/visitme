@@ -27,7 +27,7 @@
 .discover-card-category,.discover-kind { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; border: 1px solid rgba(255,255,255,.34); border-radius: 99px; color: white; background: rgba(7,42,70,.22); backdrop-filter: blur(8px); font-size: 0.5625rem; font-weight: 700; }
 .discover-kind { position: absolute; top: 48px; left: 13px; }
 .discover-card-art-icon { position: absolute; right: 28px; bottom: 17px; display: grid; place-items: center; width: 76px; height: 76px; border: 1px solid rgba(255,255,255,.42); border-radius: 25px; color: white; background: rgba(255,255,255,.18); box-shadow: 0 10px 25px rgba(4,39,75,.13); transform: rotate(-8deg); }
-.discover-card-open { position: absolute; z-index: 3; right: 13px; top: 114px; display: grid; place-items: center; width: 29px; height: 29px; padding: 0; border: 0; border-radius: 50%; color: #123b60; background: white; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.16); }
+.discover-card-open { position: absolute; z-index: 3; right: 13px; bottom: 13px; display: grid; place-items: center; width: 29px; height: 29px; padding: 0; border: 0; border-radius: 50%; color: #123b60; background: white; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.16); }
 .discover-card-open:focus-visible { outline: 3px solid #00bbd0; outline-offset: 3px; }
 .discover-member-landing { min-height: 260px; }
 .discover-member-landing h2 { margin: 12px 0 0; color: #123b60; font-size: clamp(1.25rem,2vw,1.75rem); letter-spacing: .04em; }
