@@ -788,8 +788,8 @@ function PeopleView({ userId, searchTerm, initialTab, onOpenProfile, onOpenMembe
                           : relation?.status === 'cancelled' ? 'Cancelled'
                           : relation ? 'Request closed' : 'Connect';
                         return <button className="button button-outline button-small people-connect-action" type="button"
-                          disabled={!connectionsLoaded || Boolean(connectingTo) || label === 'Connected' || label === 'Requested' || label === 'Request closed'}
-                          onClick={() => relation?.status === 'pending' && relation.direction === 'incoming' ? onOpenConnections() : void connectToMember(member.id)}>
+                          disabled={!connectionsLoaded || Boolean(connectingTo) || label === 'Requested' || label === 'Request closed'}
+                          onClick={() => relation?.status === 'accepted' ? onOpenMember(member.id) : relation?.status === 'pending' && relation.direction === 'incoming' ? onOpenConnections() : void connectToMember(member.id)}>
                           {connectingTo === member.id ? 'Sending…' : label}
                         </button>;
                       })()}
