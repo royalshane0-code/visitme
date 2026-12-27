@@ -13,7 +13,6 @@ import { requireSupabase } from '@/lib/supabase';
 import { discoverPublicProfiles, getDiscoveryItems, getMyConnections, getMyProfile, getPublicProfileImage, requestConnection, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import { ConnectionsView } from '@/components/ConnectionsView';
 import { NotificationBell } from '@/components/NotificationBell';
-import { VisitInvitationsView } from '@/components/VisitInvitationsView';
 import { SettingsView } from '@/components/SettingsView';
 import { ReportDialog } from '@/components/ReportDialog';
 import {
@@ -32,20 +31,18 @@ import {
   Copy,
   Users,
   UserRound,
-  Footprints,
   Eye,
   Moon,
   Type,
   X,
 } from 'lucide-react';
 
-type View = 'home' | 'people' | 'places' | 'connections' | 'profile' | 'settings' | 'discovery' | 'visit-invitations';
+type View = 'home' | 'people' | 'places' | 'connections' | 'profile' | 'settings' | 'discovery';
 const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'profile', label: 'My Profile', icon: UserRound },
   { id: 'people', label: 'People', icon: Users },
   { id: 'connections', label: 'Connections', icon: Heart },
-  { id: 'visit-invitations', label: 'Visit Invitations', icon: Footprints },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -256,8 +253,6 @@ function App() {
             onOpenMember={(memberId) => memberId === user?.id ? openView('profile') : setSelectedMemberId(memberId)}
             onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} />
         );
-      case 'visit-invitations':
-        return <VisitInvitationsView key={user?.id ?? 'guest'} userId={user?.id ?? null} onShowToast={showToast} />;
       case 'connections':
         return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} initialTab={connectionsInitialTab} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'discovery':
@@ -327,7 +322,7 @@ function App() {
             )}
           </form>
           <div className="topbar-actions">
-            <NotificationBell key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenConnections={(tab) => openView('connections', tab)} onOpenVisitInvitations={() => openView('visit-invitations')} />
+            <NotificationBell key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenConnections={(tab) => openView('connections', tab)} onOpenVisitInvitations={() => openView('profile')} />
             <div className="account-wrap">
               <button className="account-button" type="button" onClick={() => setAccountOpen((current) => !current)} aria-label={`Account: ${authLoading ? "Checking account" : user?.email ?? "Sign in or register"}`} aria-expanded={accountOpen}>
                 <span className="account-avatar-placeholder"><UserRound size={18} /></span>
