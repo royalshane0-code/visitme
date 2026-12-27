@@ -1321,7 +1321,7 @@ export type Database = {
         Returns: boolean
       }
       create_visit_invitation: {
-        Args: { _recipient_id: string; _direction: string; _interests: string[]; _custom_interest: string; _sender_note: string }
+        Args: { _recipient_id: string; _direction: string; _custom_direction: string; _interests: string[]; _custom_interest: string; _sender_note: string }
         Returns: string
       }
       respond_to_visit_invitation: {
