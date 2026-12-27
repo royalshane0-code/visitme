@@ -685,10 +685,10 @@ function PeopleView({ userId, searchTerm, initialTab, onOpenProfile, onOpenMembe
     }
   }, [userId]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { if (activeTab === 'discover') void refresh(); }, [refresh, activeTab]);
   useEffect(() => {
     let active = true;
-    if (!userId) { setConnections([]); setConnectionsLoaded(true); return; }
+    if (!userId || activeTab !== 'discover') { setConnections([]); setConnectionsLoaded(true); return; }
     setConnectionsLoaded(false);
     void getMyConnections(userId).then((rows) => {
       if (active) setConnections(rows);
@@ -698,10 +698,10 @@ function PeopleView({ userId, searchTerm, initialTab, onOpenProfile, onOpenMembe
       if (active) setConnectionsLoaded(true);
     });
     return () => { active = false; };
-  }, [userId]);
+  }, [userId, activeTab]);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || activeTab !== 'discover') return;
     const client = requireSupabase();
     const applyConnectionChange = (payload: { new: Record<string, unknown> }) => {
       const row = payload.new as Awaited<ReturnType<typeof getMyConnections>>[number];
@@ -718,7 +718,7 @@ function PeopleView({ userId, searchTerm, initialTab, onOpenProfile, onOpenMembe
       .on('postgres_changes', { event: '*', schema: 'public', table: 'connections', filter: 'recipient_id=eq.' + userId }, applyConnectionChange)
       .subscribe();
     return () => { void client.removeChannel(channel); };
-  }, [userId]);
+  }, [userId, activeTab]);
 
   const connectionByMember = useMemo(() => {
     const result = new Map<string, { status: string; direction: 'incoming' | 'outgoing' }>();
