@@ -201,6 +201,9 @@ export function NotificationBell({ userId, onOpenConnections, onOpenVisitInvitat
                       if (marked && activeUserId.current === userId && item.type.startsWith('connection_')) {
                         setOpen(false);
                         onOpenConnections(item.type === 'connection_request' ? 'received' : 'connections');
+                      } else if (marked && activeUserId.current === userId && (item.type === 'visit_invitation' || item.type === 'visit_response')) {
+                        setOpen(false);
+                        onOpenVisitInvitations();
                       }
                     })();
                   }}
