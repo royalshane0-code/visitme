@@ -335,3 +335,17 @@ html.visitme-dim-mode .people-discovery-placeholder { color: #e4c88f; background
 .people-member-profile-link { min-height: 44px; padding: 8px 0; }
 .people-discovery-owner button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
 .people-discovery-open { min-height: 44px; }
+
+
+/* One combined Discover identity tab, with the refresh action kept separate. */
+.people-workspace-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.people-workspace-tabs button:first-child{min-width:270px}
+.people-workspace-tabs button:first-child span{line-height:1.25;text-align:left}
+.people-workspace-refresh{flex:0 0 auto;min-height:46px}
+@media(max-width:600px){
+  .people-workspace-nav{align-items:stretch;gap:8px}
+  .people-workspace-tabs{grid-template-columns:minmax(0,1.9fr) minmax(0,.72fr) minmax(0,.72fr)}
+  .people-workspace-tabs button:first-child{min-width:0;padding:5px 8px}
+  .people-workspace-tabs button:first-child span{font-size:.66rem;line-height:1.15}
+  .people-workspace-refresh{align-self:flex-end;min-height:42px}
+}
