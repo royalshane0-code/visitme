@@ -24,6 +24,7 @@ const interestOptions = [
 
 export function MyDiscoveryWorld({ userId, onShowToast }: { userId: string | null; onShowToast: (message: string) => void }) {
   const [tab, setTab] = useState<Tab>('places');
+  const [isExpanded, setIsExpanded] = useState(false);
   const tabButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [interests, setInterests] = useState<string[]>([]);
   const [savingInterests, setSavingInterests] = useState(false);
@@ -128,12 +129,12 @@ export function MyDiscoveryWorld({ userId, onShowToast }: { userId: string | nul
     <section className="my-discovery-world" aria-labelledby="my-discovery-world-title">
       <header className="my-discovery-world-heading">
         <div><span>YOUR PERSONAL DISCOVERY SPACE</span><h2 id="my-discovery-world-title">My Discovery World</h2><p>Your places, memories, interests and the experiences you want to share.</p></div>
-        <Compass size={27} aria-hidden="true" />
+        <button className="my-discovery-world-toggle" type="button" aria-label={isExpanded ? 'Collapse My Discovery World content' : 'Expand My Discovery World content'} aria-expanded={isExpanded} aria-controls="my-discovery-world-content" onClick={() => setIsExpanded((expanded) => !expanded)}><Compass size={23} aria-hidden="true" /></button>
       </header>
       <nav className="my-discovery-world-tabs" role="tablist" aria-label="My Discovery World sections">
         {tabs.map(({ id, label, icon: Icon }, index) => <button key={id} ref={(element) => { tabButtonRefs.current[index] = element; }} id={`my-discovery-tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls="my-discovery-world-panel" tabIndex={tab === id ? 0 : -1} className={tab === id ? 'active' : ''} onClick={() => setTab(id)} onKeyDown={(event) => { let nextIndex = index; if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length; else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length; else if (event.key === 'Home') nextIndex = 0; else if (event.key === 'End') nextIndex = tabs.length - 1; else return; event.preventDefault(); setTab(tabs[nextIndex].id); tabButtonRefs.current[nextIndex]?.focus(); }}><Icon size={17} />{label}</button>)}
       </nav>
-      <div className="my-discovery-world-panel" id="my-discovery-world-panel" role="tabpanel" aria-labelledby={`my-discovery-tab-${tab}`} tabIndex={0}>
+      <div className="my-discovery-world-panel" id="my-discovery-world-panel" role="tabpanel" aria-labelledby={`my-discovery-tab-${tab}`} tabIndex={0} hidden={!isExpanded}>
         {tab === 'places' && <MemberPlacesManager userId={userId} onShowToast={onShowToast} />}
         {tab === 'photos' && (userId ? <FeaturedDiscoveriesManager userId={userId} onShowToast={onShowToast} /> : <p>Sign in to feature photographs.</p>)}
         {tab === 'interests' && <section className="my-discovery-interests">
