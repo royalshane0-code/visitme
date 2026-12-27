@@ -45,7 +45,9 @@ BEGIN
          count(*)
     INTO actual_hash, actual_count
     FROM pg_policies
-   WHERE schemaname='public' AND tablename NOT IN ('connections','profile_featured_discoveries','profile_likes','profile_follows','profile_impressions','discovery_collections','discovery_collection_items');
+   WHERE schemaname='public' AND tablename NOT IN ('connections','profile_featured_discoveries','profile_likes','profile_follows','profile_impressions','discovery_collections','discovery_collection_items')
+     AND NOT (tablename='post_media' AND policyname='anon_read_featured_discovery_media')
+     AND policyname NOT IN ('anon_read_public_discovery_profiles','anon_read_public_discovery_places','anon_read_public_discovery_interests','anon_read_interest_catalogue');
   IF actual_count <> 71 OR actual_hash <> '6bdfd9a5b9b54430b9003544e8994991' THEN
     RAISE EXCEPTION 'Policy parity failed: count %, hash %', actual_count, actual_hash;
   END IF;

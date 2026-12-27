@@ -76,9 +76,9 @@ async function readThroughCache<T>(
   }
 }
 
-export async function discoverPublicProfiles(limit = 30, forceRefresh = false) {
+export async function discoverPublicProfiles(limit = 30, forceRefresh = false, viewerId: string | null = null) {
   const safeLimit = Math.min(Math.max(limit, 1), 50);
-  return readThroughCache(`public-profiles:${safeLimit}`, forceRefresh, async () => {
+  return readThroughCache(`public-profiles:${safeLimit}:${viewerId ?? 'guest'}`, forceRefresh, async () => {
     const { data, error } = await requireSupabase()
       .from('profiles')
       .select('id, username, display_name, bio, avatar_path, country_code, city')
@@ -645,8 +645,8 @@ const discoveryCategories: Exclude<DiscoveryCategory, 'All discoveries'>[] = [
   'Music', 'Games', 'Business', 'Fun & Entertainment',
 ];
 
-export async function getDiscoveryItems(category: DiscoveryCategory = 'All discoveries', forceRefresh = false): Promise<DiscoveryItem[]> {
-  return readThroughCache(`discovery-items:${category}`, forceRefresh, async () => {
+export async function getDiscoveryItems(category: DiscoveryCategory = 'All discoveries', forceRefresh = false, viewerId: string | null = null): Promise<DiscoveryItem[]> {
+  return readThroughCache(`discovery-items:${category}:${viewerId ?? 'guest'}`, forceRefresh, async () => {
     const client = requireSupabase();
     const selectedCategories = category === 'All discoveries' ? discoveryCategories : [category];
     const [placesResult, interestsResult] = await Promise.all([

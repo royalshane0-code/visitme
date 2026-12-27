@@ -25,7 +25,7 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
     else setLoading(true);
     setError('');
     try {
-      const result = await getDiscoveryItems(category, quiet);
+      const result = await getDiscoveryItems(category, quiet, userId);
       setItems(result);
       const uniqueProfiles = [...new Map(result.map((item) => [item.profile.id, item.profile])).values()];
       const avatarEntries = await Promise.all(uniqueProfiles.map(async (profile) => [
@@ -39,7 +39,7 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
       setLoading(false);
       setRefreshing(false);
     }
-  }, [category]);
+  }, [category, userId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => { setSearch(initialSearch); }, [initialSearch]);
