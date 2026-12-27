@@ -34,7 +34,6 @@ import {
   Send,
   Users,
   UserRound,
-  Footprints,
   Eye,
   Moon,
   Type,
