@@ -18,6 +18,11 @@
 .people-directory { gap: 22px; }
 .people-search-label { margin: -8px 0 0; color: var(--neutral-600); font-size: 0.8125rem; }
 .people-search-label strong { color: var(--primary-900); }
+.people-directory-subsection {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(211,224,228,.9);
+}
 .people-directory-section {
   padding: clamp(18px, 2.5vw, 26px);
   border: 1px solid rgba(255,255,255,.66);
