@@ -56,3 +56,6 @@ html.visitme-dim-mode .visit-invitations-page.is-embedded .visit-invitations-emp
 .visit-invitation-member-link:hover { color: #94713a; text-decoration: underline; }
 .visit-invitation-member-link:focus-visible { outline: 2px solid #b99552; outline-offset: 2px; }
 html.visitme-dim-mode .visit-invitation-member-link { color: #e5c98f; }
+
+.visit-invitations-page.is-embedded .visit-invitation-actions .button { min-height: 44px; }
+.visit-invitation-member-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
