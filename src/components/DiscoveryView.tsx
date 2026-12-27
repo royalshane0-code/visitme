@@ -216,7 +216,7 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
             const profile = item.profile;
             return (
               <article className="discover-card" id={'discover-item-' + item.id} key={item.item_type + '-' + item.id}>
-                <div className="discover-card-main" role="button" tabIndex={0} onClick={() => setSelectedProfile(profile)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedProfile(profile); } }} aria-label={'View ' + (profile.display_name || 'member') + ' profile'}>
+                <div className="discover-card-main" role="button" tabIndex={0} onClick={() => onOpenMemberProfile?.(profile.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpenMemberProfile?.(profile.id); } }} aria-label={'View ' + (profile.display_name || 'member') + ' profile'}>
                   <div className={'discover-card-art' + (discoveryPhotos[profile.id + ':' + item.id] ? ' has-photo' : '')}>
                     {discoveryPhotos[profile.id + ':' + item.id] && <img className="discover-card-photo" src={discoveryPhotos[profile.id + ':' + item.id]} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
                     <span className="discover-card-category"><Icon size={14} />{item.category}</span>
