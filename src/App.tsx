@@ -762,17 +762,16 @@ function PeopleView({ userId, searchTerm, initialTab, onOpenProfile, onOpenMembe
 
   return (
     <div className="view-stack people-workspace">
-      <nav className="people-workspace-tabs" role="tablist" aria-label="People workspace">
-        <button type="button" role="tab" aria-selected={activeTab === 'discover'} className={activeTab === 'discover' ? 'active' : ''} onClick={() => setActiveTab('discover')}><Compass size={17} /> Discover</button>
-        <button type="button" role="tab" aria-selected={activeTab === 'received'} className={activeTab === 'received' ? 'active' : ''} onClick={() => setActiveTab('received')}><Mail size={17} /> Received</button>
-        <button type="button" role="tab" aria-selected={activeTab === 'sent'} className={activeTab === 'sent' ? 'active' : ''} onClick={() => setActiveTab('sent')}><Send size={17} /> Sent</button>
-      </nav>
+      <div className="people-workspace-nav">
+        <nav className="people-workspace-tabs" role="tablist" aria-label="People workspace">
+          <button type="button" role="tab" aria-selected={activeTab === 'discover'} className={activeTab === 'discover' ? 'active' : ''} onClick={() => setActiveTab('discover')}><Compass size={17} /><span>Discover · VISIT ME. I VISIT YOU.</span></button>
+          <button type="button" role="tab" aria-selected={activeTab === 'received'} className={activeTab === 'received' ? 'active' : ''} onClick={() => setActiveTab('received')}><Mail size={17} /> Received</button>
+          <button type="button" role="tab" aria-selected={activeTab === 'sent'} className={activeTab === 'sent' ? 'active' : ''} onClick={() => setActiveTab('sent')}><Send size={17} /> Sent</button>
+        </nav>
+        {activeTab === 'discover' && <button className="button button-outline people-workspace-refresh" type="button" onClick={() => void refresh(true, true)} disabled={refreshing || loading}><RefreshCw size={15} className={refreshing ? 'people-spin' : ''} /> Refresh</button>}
+      </div>
       {activeTab === 'discover' ? (
       <div className="view-stack people-directory">
-      <PageHeader
-        title="VISIT ME. I VISIT YOU."
-        action={<button className="button button-outline" type="button" onClick={() => void refresh(true, true)} disabled={refreshing || loading}><RefreshCw size={15} className={refreshing ? 'people-spin' : ''} /> Refresh</button>}
-      />
       {term && <p className="people-search-label">Search results for <strong>“{searchTerm.trim()}”</strong></p>}
       {error && <div className="people-error" role="alert">{error}</div>}
       {loading ? (
