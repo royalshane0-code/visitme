@@ -136,7 +136,6 @@ jobs:
               await page.locator('.visitme-welcome-guest').click();
               await page.waitForTimeout(1200);
               for (const [name, selector] of [
-                ['discover', '.discover-section'],
                 ['feed', '.feed-view'],
                 ['music', '.royalty-music-section'],
               ]) {
@@ -200,6 +199,14 @@ jobs:
               await page.getByRole('heading', { name: 'Sent invitations', exact: true }).waitFor({ state: 'visible' });
               await peopleTabs.getByRole('tab', { name: 'Discover' }).click();
               await peopleHeading.waitFor({ state: 'visible' });
+              await page.locator('.people-discovery-filters').waitFor({ state: 'visible' });
+              if (await page.locator('.home-community-view .discover-section').count() !== 0) {
+                throw new Error('A duplicate standalone Discover section is still present on Home.');
+              }
+              const discoveryFilter = page.locator('.people-discovery-filters button').filter({ hasText: 'Music' }).first();
+              await discoveryFilter.click();
+              if (await discoveryFilter.getAttribute('aria-pressed') !== 'true') throw new Error('Unified Discover category filter did not activate.');
+              await page.locator('.people-discovery-filters button').filter({ hasText: 'All discoveries' }).click();
               const peopleHeadingBox = await peopleHeading.boundingBox();
               const lightHeading = await peopleHeading.evaluate(element => ({
                 color: getComputedStyle(element).color,
@@ -233,7 +240,7 @@ jobs:
               }
               console.log(`People heading / ${viewport.name}: ${JSON.stringify({ peopleHeadingBox, lightHeading, dimHeading, peopleMetrics })}`);
               if (pageErrors.length) throw new Error(`Browser errors on People / ${viewport.name}: ${JSON.stringify(pageErrors)}`);
-              if (metrics.welcome || !metrics.home || !metrics.hero || !metrics.feed || !metrics.discover || !metrics.music || !metrics.footer) {
+              if (metrics.welcome || !metrics.home || !metrics.hero || !metrics.feed || metrics.discover || !metrics.music || !metrics.footer) {
                 throw new Error(`Guest Home did not render completely at ${viewport.name}: ${JSON.stringify({ ...metrics, pageErrors })}`);
               }
               if (metrics.document > metrics.viewport || metrics.body > metrics.viewport) {
