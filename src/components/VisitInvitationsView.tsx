@@ -30,6 +30,8 @@ type Props = {
   onShowToast: (message: string) => void;
   initialTab?: InvitationTab;
   embedded?: boolean;
+  onRequireAuth?: () => void;
+  onOpenMember?: (memberId: string) => void;
 };
 
 export function VisitInvitationsView({
@@ -37,6 +39,8 @@ export function VisitInvitationsView({
   onShowToast,
   initialTab = 'received',
   embedded = false,
+  onRequireAuth,
+  onOpenMember,
 }: Props) {
   const [rows, setRows] = useState<Invitation[]>([]);
   const [tab, setTab] = useState<InvitationTab>(initialTab);
@@ -139,7 +143,12 @@ export function VisitInvitationsView({
       </header>
 
       {!userId ? (
-        <div className="visit-invitations-empty">Sign in to view your invitations.</div>
+        <div className="visit-invitations-empty">
+          <Mail size={23} />
+          <strong>Sign in to view your invitations.</strong>
+          <span>Your private visit invitations will be waiting here.</span>
+          {onRequireAuth && <button className="button button-primary button-small" type="button" onClick={onRequireAuth}>Sign in to continue</button>}
+        </div>
       ) : (
         <>
           {!embedded && (
@@ -165,7 +174,7 @@ export function VisitInvitationsView({
                 return (
                   <article className="visit-invitation-row" key={row.id}>
                     <div className="visit-invitation-heading">
-                      <span><Mail size={16} />{incoming ? 'From' : 'To'} {incoming ? row.sender_name : row.recipient_name}</span>
+                      <span><Mail size={16} />{incoming ? 'From' : 'To'} {onOpenMember ? <button className="visit-invitation-member-link" type="button" onClick={() => onOpenMember(incoming ? row.sender_id : row.recipient_id)}>{incoming ? row.sender_name : row.recipient_name}</button> : (incoming ? row.sender_name : row.recipient_name)}</span>
                       <small>{new Date(row.created_at).toLocaleDateString()}</small>
                     </div>
                     <h2>{direction(row)}</h2>
