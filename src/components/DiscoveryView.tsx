@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, Compass, Gamepad2, Leaf, MapPin, Music2, Palette, PartyPopper, RefreshCw, Sparkles, UserRound } from 'lucide-react';
-import { getDiscoveryItems, getPublicProfileImage, type DiscoveryCategory, type DiscoveryItem, type  } from '@/lib/visitme-api';
+import { getDiscoveryItems, getPublicProfileImage, type DiscoveryCategory, type DiscoveryItem } from '@/lib/visitme-api';
 import { requireSupabase } from '@/lib/supabase';
 import './DiscoveryView.css';
 
