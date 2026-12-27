@@ -817,8 +817,24 @@ function PeopleView({ userId, searchTerm, initialTab, onOpenProfile, onOpenMembe
               <div className="people-discovery-list">
                 {visibleDiscoveries.map((item) => (
                   <article className="people-discovery-card" key={item.item_type + '-' + item.id}>
-                    {discoveryPhotos[item.profile.id + ':' + item.id] ? <button className="people-discovery-image-button" type="button" onClick={() => onOpenDiscovery(item)} aria-label={'Open ' + item.title + ' discovery'}><img className="people-discovery-image" src={discoveryPhotos[item.profile.id + ':' + item.id]} alt={'Photograph for ' + item.title} loading="lazy" decoding="async" /></button> : <div className="people-discovery-placeholder" aria-hidden="true"><Compass size={25} /></div>}
-                    <div className="people-discovery-copy"><span>{item.category}</span><h3>{item.title}</h3><p>{item.description}</p><div className="people-discovery-owner">{avatars[item.profile.id] ? <img src={avatars[item.profile.id] ?? ''} alt="" loading="lazy" /> : <UserRound size={15} />}<span>Shared by <button type="button" onClick={() => onOpenMember(item.profile.id)}>{item.profile.display_name || 'VISITME member'}</button>{item.location_label ? ' · ' + item.location_label : ''}</span></div><button className="people-discovery-open" type="button" onClick={() => onOpenDiscovery(item)}>Open this discovery <ArrowRight size={14} /></button></div>
+                    {discoveryPhotos[item.profile.id + ':' + item.id]
+                      ? <button className="people-discovery-image-button" type="button" onClick={() => onOpenMember(item.profile.id)} aria-label={'View ' + (item.profile.display_name || 'member') + ' profile'}><img className="people-discovery-image" src={discoveryPhotos[item.profile.id + ':' + item.id]} alt={'Photograph for ' + item.title} loading="lazy" decoding="async" /></button>
+                      : <button className="people-discovery-image-button people-discovery-placeholder" type="button" onClick={() => onOpenMember(item.profile.id)} aria-label={'View ' + (item.profile.display_name || 'member') + ' profile'}><Compass size={25} aria-hidden="true" /></button>}
+                    <div className="people-discovery-copy">
+                      <div className="people-discovery-tags">
+                        <button className="people-discovery-meta-link" type="button" onClick={() => onOpenMember(item.profile.id)}>{item.category}</button>
+                        <button className="people-discovery-meta-link" type="button" onClick={() => onOpenMember(item.profile.id)}>{item.kind === 'visited' ? 'Visited' : item.kind === 'want_to_visit' ? 'Wants to visit' : item.kind === 'interest' ? 'Interest' : 'Activity'}</button>
+                      </div>
+                      <h3><button className="people-discovery-title-link" type="button" onClick={() => onOpenMember(item.profile.id)}>{item.title}</button></h3>
+                      {item.description && <p><button className="people-discovery-description-link" type="button" onClick={() => onOpenMember(item.profile.id)}>{item.description}</button></p>}
+                      <div className="people-discovery-owner">
+                        <button className="people-discovery-avatar-link" type="button" onClick={() => onOpenMember(item.profile.id)} aria-label={'View ' + (item.profile.display_name || 'member') + ' profile'}>
+                          {avatars[item.profile.id] ? <img src={avatars[item.profile.id] ?? ''} alt="" loading="lazy" /> : <UserRound size={15} />}
+                        </button>
+                        <span>Shared by <button type="button" onClick={() => onOpenMember(item.profile.id)}>{item.profile.display_name || 'VISITME member'}</button>{item.location_label && <> · <button type="button" onClick={() => onOpenMember(item.profile.id)}>{item.location_label}</button></>}</span>
+                      </div>
+                      <button className="people-discovery-open" type="button" onClick={() => onOpenMember(item.profile.id)}>View profile <ArrowRight size={14} /></button>
+                    </div>
                   </article>
                 ))}
               </div>
