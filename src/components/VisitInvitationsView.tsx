@@ -104,7 +104,8 @@ export function VisitInvitationsView({
     }
   };
 
-  const visible = rows.filter((row) => tab === 'received'
+  const activeTab = embedded ? initialTab : tab;
+  const visible = rows.filter((row) => activeTab === 'received'
     ? row.recipient_id === userId
     : row.sender_id === userId);
   const receivedCount = rows.filter((row) => row.recipient_id === userId && row.status === 'pending').length;
@@ -127,7 +128,7 @@ export function VisitInvitationsView({
         : 'Awaiting response';
 
   const title = embedded
-    ? tab === 'received' ? 'Received invitations' : 'Sent invitations'
+    ? activeTab === 'received' ? 'Received invitations' : 'Sent invitations'
     : 'Visit Invitations';
 
   return (
@@ -221,8 +222,8 @@ export function VisitInvitationsView({
           ) : (
             <div className="visit-invitations-empty">
               <Mail size={23} />
-              <strong>No {tab} invitations yet.</strong>
-              <span>{tab === 'received' ? 'New invitations from other members will appear here.' : 'Invitations you send will be collected here.'}</span>
+              <strong>No {activeTab} invitations yet.</strong>
+              <span>{activeTab === 'received' ? 'New invitations from other members will appear here.' : 'Invitations you send will be collected here.'}</span>
             </div>
           )}
         </>
