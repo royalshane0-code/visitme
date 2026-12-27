@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
-  ArrowLeft, ArrowRight, Compass, Heart, Image as ImageIcon, MapPin,
+  ArrowLeft, ArrowRight, Compass, Footprints, Heart, Image as ImageIcon, MapPin,
   MessageCircle, Send, ShieldCheck, UserPlus, Users,
 } from 'lucide-react';
 import {
@@ -52,7 +52,7 @@ export function MemberDiscoveryProfile({
   const [commentingOn, setCommentingOn] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<'like' | 'follow' | 'connect' | null>(null);
-  const [reportOpen, setReportOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);\n  const [visitOpen, setVisitOpen] = useState(false);\n  const [visitDirection, setVisitDirection] = useState<'visit_you' | 'welcome_you' | 'meet_somewhere'>('visit_you');\n  const [visitInterests, setVisitInterests] = useState<string[]>([]);\n  const [visitCustomInterest, setVisitCustomInterest] = useState('');\n\n  const [visitNote, setVisitNote] = useState('');\n  const [visitBusy, setVisitBusy] = useState(false);\n  const [avatarPreviewOpen, setAvatarPreviewOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -157,6 +157,24 @@ export function MemberDiscoveryProfile({
     } finally { setBusy(null); }
   };
 
+  const sendVisitInvitation = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!viewerId) { onRequireAuth(); return; }
+    if (visitBusy) return;
+    setVisitBusy(true);
+    try {
+      const { error } = await db().rpc('create_visit_invitation', {
+        _recipient_id: memberId, _direction: visitDirection, _interests: visitInterests,
+        _custom_interest: visitCustomInterest.trim(), _sender_note: visitNote.trim(),
+      });
+      if (error) throw error;
+      setVisitOpen(false); setVisitInterests([]); setVisitCustomInterest(''); setVisitNote('');
+      onShowToast('Visit invitation sent privately.');
+    } catch (error) {
+      onShowToast(error instanceof Error ? error.message : 'Visit invitation could not be sent.');
+    } finally { setVisitBusy(false); }
+  };
+
   const toggleComments = async (postId: string) => {
     if (openComments.includes(postId)) { setOpenComments((current) => current.filter((id) => id !== postId)); return; }
     setOpenComments((current) => [...current, postId]);
@@ -196,7 +214,7 @@ export function MemberDiscoveryProfile({
         <span><Compass size={16} /> Discover a member</span>
       </div>
       <section className="member-discovery-hero">
-        <div className="member-discovery-avatar">{avatar ? <img src={avatar} alt="" /> : <Users size={34} />}</div>
+        <button className="member-discovery-avatar" type="button" onClick={() => avatar && setAvatarPreviewOpen(true)} aria-label="View profile photograph">{avatar ? <img src={avatar} alt={member.display_name + ' profile photograph'} /> : <Users size={34} />}</button>
         <div className="member-discovery-intro">
           <span className="member-discovery-eyebrow">A VISITME MEMBER</span>
           <h1>{member.display_name}</h1>
@@ -214,13 +232,14 @@ export function MemberDiscoveryProfile({
               <button className="button button-outline" type="button" onClick={() => void toggleSocial('follow')} disabled={busy !== null} aria-pressed={Boolean(social?.viewer_follows)}>
                 <Users size={16} /> {social?.viewer_follows ? 'Following' : 'Follow'}
               </button>
+              <button className="button button-outline member-discovery-visit-action" type="button" onClick={() => setVisitOpen(true)} disabled={connection?.status !== 'accepted'} title={connection?.status === 'accepted' ? 'Send a private Visit invitation' : 'Connect first to send a Visit invitation'}><Footprints size={16} /> VISIT</button>
             </div>
           )}
         </div>
         <div className="member-discovery-stats">
           <div><strong>{social?.like_count ?? 0}</strong><span>Likes</span></div>
           <div><strong>{social?.follower_count ?? 0}</strong><span>Followers</span></div>
-          <div><strong>{social?.impression_count ?? 0}</strong><span>Impressions</span></div>
+          <div><strong>{social?.impression_count ?? 0}</strong><span>Visits</span></div>
         </div>
       </section>
 
@@ -273,6 +292,34 @@ export function MemberDiscoveryProfile({
         <button className="button button-outline button-small" type="button" onClick={onBack}><ArrowLeft size={15} /> Back to members</button>
         {viewerId && viewerId !== memberId && <button className="member-discovery-report" type="button" onClick={() => setReportOpen(true)}><ShieldCheck size={14} /> Report member</button>}
       </div>
+      {visitOpen && (
+        <div className="member-visit-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setVisitOpen(false); }}>
+          <form className="member-visit-dialog" role="dialog" aria-modal="true" aria-labelledby="member-visit-title" onSubmit={(event) => void sendVisitInvitation(event)}>
+            <button className="member-visit-close" type="button" onClick={() => setVisitOpen(false)} aria-label="Close invitation"><X size={18}/></button>
+            <div className="member-visit-mark"><Footprints size={22}/></div>
+            <h2 id="member-visit-title">VISIT ME. I VISIT YOU.</h2>
+            <label>I'd like to…</label>
+            <div className="member-visit-choices">
+              {([['visit_you','Visit you'],['welcome_you','Welcome you'],['meet_somewhere','Meet somewhere']] as const).map(([value,label]) => <button key={value} type="button" className={visitDirection === value ? 'selected' : ''} aria-pressed={visitDirection === value} onClick={() => setVisitDirection(value)}>{label}</button>)}
+            </div>
+            <label>Interests</label>
+            <div className="member-visit-interests">
+              {['Sightseeing','Music','Culture','Food','Sports','Learning','Community'].map((interest) => <button key={interest} type="button" className={visitInterests.includes(interest) ? 'selected' : ''} aria-pressed={visitInterests.includes(interest)} onClick={() => setVisitInterests((current) => current.includes(interest) ? current.filter((item) => item !== interest) : current.length < 8 ? [...current, interest] : current)}>{interest}</button>)}
+            </div>
+            <input aria-label="Other interest" value={visitCustomInterest} onChange={(event) => setVisitCustomInterest(event.target.value)} maxLength={120} placeholder="Other — type here"/>
+<label htmlFor="member-visit-note">Your note</label>
+            <textarea id="member-visit-note" value={visitNote} onChange={(event) => setVisitNote(event.target.value)} maxLength={500} placeholder="Write a few words…"/>
+            <p className="member-visit-safety">Invitations are private. Never share your home address here.</p>
+            <button className="button button-primary member-visit-submit" type="submit" disabled={visitBusy}>{visitBusy ? 'Sending…' : 'Send invitation'}</button>
+          </form>
+        </div>
+      )}
+      {avatarPreviewOpen && avatar && (
+        <div className="member-visit-backdrop member-avatar-preview" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAvatarPreviewOpen(false); }}>
+          <button type="button" onClick={() => setAvatarPreviewOpen(false)} aria-label="Close photograph"><X size={20}/></button>
+          <img src={avatar} alt={member.display_name + ' profile photograph'}/>
+        </div>
+      )}
       {reportOpen && <ReportDialog targetType="member" targetId={memberId} targetLabel="member" onClose={() => setReportOpen(false)} onSubmitted={() => { setReportOpen(false); onShowToast('Thank you. Your confidential report has been sent for review.'); }} />}
     </main>
   );
