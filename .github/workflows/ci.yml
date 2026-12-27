@@ -184,54 +184,66 @@ jobs:
               }
               await page.screenshot({ path: `artifacts/home-${viewport.name}.png`, fullPage: true });
 
-              // Verify the People entry point and the new identity heading in both appearance modes.
+              // Verify the approved combined Discover identity tab and separate invitation tabs.
               await page.getByRole('button', { name: 'People', exact: true }).first().click();
-              const peopleHeading = page.getByRole('heading', { name: 'VISIT ME. I VISIT YOU.', exact: true });
-              await peopleHeading.waitFor({ state: 'visible', timeout: 15000 });
               const peopleTabs = page.getByRole('tablist', { name: 'People workspace' });
               await peopleTabs.waitFor({ state: 'visible' });
+              const discoverTab = peopleTabs.getByRole('tab', { name: 'Discover · VISIT ME. I VISIT YOU.', exact: true });
+              const receivedTab = peopleTabs.getByRole('tab', { name: 'Received', exact: true });
+              const sentTab = peopleTabs.getByRole('tab', { name: 'Sent', exact: true });
+              for (const [label, tab] of [['combined Discover', discoverTab], ['Received', receivedTab], ['Sent', sentTab]]) {
+                await tab.waitFor({ state: 'visible' });
+                if (!(await tab.isVisible())) throw new Error(`${label} tab is not visible / ${viewport.name}`);
+              }
+              if (await peopleTabs.getByRole('tab').count() !== 3) {
+                throw new Error(`People workspace must contain exactly three tabs / ${viewport.name}`);
+              }
+              if (await page.getByRole('heading', { name: 'VISIT ME. I VISIT YOU.', exact: true }).count() !== 0) {
+                throw new Error('The old standalone VISIT ME heading unexpectedly returned.');
+              }
+              if (await discoverTab.getAttribute('aria-selected') !== 'true') {
+                throw new Error('Combined Discover tab is not selected on initial People entry.');
+              }
               if (await page.getByRole('button', { name: 'Visit Invitations', exact: true }).count() !== 0) {
                 throw new Error('The standalone Visit Invitations navigation item is still visible.');
               }
-              await peopleTabs.getByRole('tab', { name: 'Received' }).click();
+              const discoverTabBox = await discoverTab.boundingBox();
+              if (!discoverTabBox || discoverTabBox.x < 0 ||
+                  discoverTabBox.x + discoverTabBox.width > viewport.width ||
+                  discoverTabBox.width < 44 || discoverTabBox.height < 44) {
+                throw new Error(`Combined Discover tab is clipped or too small / ${viewport.name}: ${JSON.stringify(discoverTabBox)}`);
+              }
+              await receivedTab.click();
+              if (await receivedTab.getAttribute('aria-selected') !== 'true' ||
+                  await discoverTab.getAttribute('aria-selected') !== 'false') {
+                throw new Error('Received tab did not become the sole selected tab.');
+              }
               await page.getByRole('heading', { name: 'Received invitations', exact: true }).waitFor({ state: 'visible' });
               await page.getByText('Sign in to view your invitations.', { exact: true }).waitFor({ state: 'visible' });
-              await peopleTabs.getByRole('tab', { name: 'Sent' }).click();
-              await page.getByRole('heading', { name: 'Sent invitations', exact: true }).waitFor({ state: 'visible' });
-              await peopleTabs.getByRole('tab', { name: 'Discover' }).click();
-              await peopleHeading.waitFor({ state: 'visible' });
-              const peopleHeadingBox = await peopleHeading.boundingBox();
-              const lightHeading = await peopleHeading.evaluate(element => ({
-                color: getComputedStyle(element).color,
-                fontSize: parseFloat(getComputedStyle(element).fontSize),
-                fontWeight: parseInt(getComputedStyle(element).fontWeight, 10),
-              }));
-              if (!peopleHeadingBox || peopleHeadingBox.x < 0 ||
-                  peopleHeadingBox.x + peopleHeadingBox.width > viewport.width ||
-                  lightHeading.fontSize < 20 || lightHeading.fontWeight < 700) {
-                throw new Error(`VISIT ME heading is not prominent or within the viewport / ${viewport.name}: ${JSON.stringify({ peopleHeadingBox, lightHeading })}`);
+              await sentTab.click();
+              if (await sentTab.getAttribute('aria-selected') !== 'true' ||
+                  await receivedTab.getAttribute('aria-selected') !== 'false') {
+                throw new Error('Sent tab did not become the sole selected tab.');
               }
+              await page.getByRole('heading', { name: 'Sent invitations', exact: true }).waitFor({ state: 'visible' });
+              await discoverTab.click();
+              if (await discoverTab.getAttribute('aria-selected') !== 'true') {
+                throw new Error('Combined Discover tab did not return to the selected state.');
+              }
+              await page.locator('.people-directory').waitFor({ state: 'visible' });
               await page.screenshot({ path: `artifacts/people-light-${viewport.name}.png`, fullPage: true });
               await page.evaluate(() => document.documentElement.classList.add('visitme-dim-mode'));
-              const dimHeading = await peopleHeading.evaluate(element => ({
-                color: getComputedStyle(element).color,
-                fontSize: parseFloat(getComputedStyle(element).fontSize),
-                fontWeight: parseInt(getComputedStyle(element).fontWeight, 10),
-              }));
-              if (dimHeading.color === lightHeading.color || dimHeading.fontSize < 20 || dimHeading.fontWeight < 700) {
-                throw new Error(`VISIT ME heading did not retain strong contrast and weight in Dim Mode / ${viewport.name}: ${JSON.stringify({ lightHeading, dimHeading })}`);
-              }
               await page.screenshot({ path: `artifacts/people-dim-${viewport.name}.png`, fullPage: true });
-              const dimHeaderA11y = await new AxeBuilder({ page }).include('.people-directory > .page-header').analyze();
-              if (dimHeaderA11y.violations.some(violation => violation.impact === 'critical' || violation.impact === 'serious')) {
-                throw new Error(`Dim Mode People heading accessibility violations / ${viewport.name}: ${JSON.stringify(dimHeaderA11y.violations)}`);
+              const peopleTabsA11y = await new AxeBuilder({ page }).include('.people-workspace-tabs').analyze();
+              if (peopleTabsA11y.violations.some(violation => ['critical', 'serious'].includes(violation.impact))) {
+                throw new Error(`Dim Mode People tab accessibility violations / ${viewport.name}: ${JSON.stringify(peopleTabsA11y.violations)}`);
               }
               await page.evaluate(() => document.documentElement.classList.remove('visitme-dim-mode'));
               const peopleMetrics = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
               if (peopleMetrics.document > peopleMetrics.viewport || peopleMetrics.body > peopleMetrics.viewport) {
                 throw new Error(`Horizontal overflow on People / ${viewport.name}: ${JSON.stringify(peopleMetrics)}`);
               }
-              console.log(`People heading / ${viewport.name}: ${JSON.stringify({ peopleHeadingBox, lightHeading, dimHeading, peopleMetrics })}`);
+              console.log(`People combined tab / ${viewport.name}: ${JSON.stringify({ discoverTabBox, peopleMetrics })}`);
               if (pageErrors.length) throw new Error(`Browser errors on People / ${viewport.name}: ${JSON.stringify(pageErrors)}`);
               if (metrics.welcome || !metrics.home || !metrics.hero || !metrics.feed || !metrics.discover || !metrics.music || !metrics.footer) {
                 throw new Error(`Guest Home did not render completely at ${viewport.name}: ${JSON.stringify({ ...metrics, pageErrors })}`);
