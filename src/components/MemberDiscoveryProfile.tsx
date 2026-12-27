@@ -52,7 +52,15 @@ export function MemberDiscoveryProfile({
   const [commentingOn, setCommentingOn] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<'like' | 'follow' | 'connect' | null>(null);
-  const [reportOpen, setReportOpen] = useState(false);\n  const [visitOpen, setVisitOpen] = useState(false);\n  const [visitDirection, setVisitDirection] = useState<'visit_you' | 'welcome_you' | 'meet_somewhere'>('visit_you');\n  const [visitInterests, setVisitInterests] = useState<string[]>([]);\n  const [visitCustomInterest, setVisitCustomInterest] = useState('');\n\n  const [visitNote, setVisitNote] = useState('');\n  const [visitBusy, setVisitBusy] = useState(false);\n  const [avatarPreviewOpen, setAvatarPreviewOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [visitOpen, setVisitOpen] = useState(false);
+  const [visitDirection, setVisitDirection] = useState<'visit_you' | 'welcome_you' | 'meet_somewhere'>('visit_you');
+  const [visitInterests, setVisitInterests] = useState<string[]>([]);
+  const [visitCustomInterest, setVisitCustomInterest] = useState('');
+
+  const [visitNote, setVisitNote] = useState('');
+  const [visitBusy, setVisitBusy] = useState(false);
+  const [avatarPreviewOpen, setAvatarPreviewOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
