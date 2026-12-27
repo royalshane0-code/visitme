@@ -353,4 +353,5 @@ html.visitme-dim-mode .people-discovery-placeholder { color: #e4c88f; background
 }
 
 /* Preserve readable contrast when the refresh action is temporarily disabled. */
-html .app-shell .people-directory .button.button-outline.people-workspace-refresh:disabled { opacity: 1; color: #06445e; background: #edf4f7; border-color: #9bb4c1; }
+html .app-shell .people-workspace-nav .button.button-outline.people-workspace-refresh:disabled { opacity: 1; color: #06445e; background: #edf4f7; border-color: #9bb4c1; }
+html.visitme-dim-mode .app-shell .people-workspace-nav .button.button-outline.people-workspace-refresh:disabled { opacity: 1; color: #edf5f8; background: #263b46; border-color: #627b87; }
