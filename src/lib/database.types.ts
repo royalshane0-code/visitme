@@ -1331,7 +1331,7 @@ export type Database = {
       get_my_visit_invitations: {
         Args: Record<PropertyKey, never>
         Returns: {
-          id: string; sender_id: string; recipient_id: string; direction: string; interests: string[];
+          id: string; sender_id: string; recipient_id: string; direction: string; custom_direction: string; interests: string[];
           custom_interest: string; reciprocal_answer: string | null; sender_note: string; status: string;
           response_note: string; responded_at: string | null; created_at: string; sender_name: string;
           recipient_name: string; sender_username: string | null; recipient_username: string | null
