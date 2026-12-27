@@ -245,8 +245,8 @@ export function MemberDiscoveryProfile({
           )}
         </div>
         <div className="member-discovery-stats">
-          <div><strong>{social?.like_count ?? 0}</strong><span>Likes</span></div>
           <div><strong>{social?.follower_count ?? 0}</strong><span>Followers</span></div>
+          <div><strong>{social?.like_count ?? 0}</strong><span>Likes</span></div>
           <div><strong>{social?.impression_count ?? 0}</strong><span>Visits</span></div>
         </div>
       </section>
@@ -317,7 +317,7 @@ export function MemberDiscoveryProfile({
             <input aria-label="Other interest" value={visitCustomInterest} onChange={(event) => setVisitCustomInterest(event.target.value)} maxLength={120} placeholder="Other — type here"/>
 <label htmlFor="member-visit-note">Your note</label>
             <textarea id="member-visit-note" value={visitNote} onChange={(event) => setVisitNote(event.target.value)} maxLength={500} placeholder="Write a few words…"/>
-            <p className="member-visit-safety">Invitations are private. Never share your home address here.</p>
+            <p className="member-visit-safety">Private invitation. Never share addresses. Involve a trusted adult or guardian when arranging visits.</p>
             <button className="button button-primary member-visit-submit" type="submit" disabled={visitBusy}>{visitBusy ? 'Sending…' : 'Send invitation'}</button>
           </form>
         </div>
