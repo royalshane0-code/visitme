@@ -331,7 +331,7 @@ function App() {
             )}
           </form>
           <div className="topbar-actions">
-            <NotificationBell key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenConnections={(tab) => openView('connections', tab)} onOpenVisitInvitations={() => openView('people', 'connections', 'received')} />
+            <NotificationBell key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenConnections={(tab) => openView('connections', tab)} onOpenVisitInvitations={(tab) => openView('people', 'connections', tab)} />
             <div className="account-wrap">
               <button className="account-button" type="button" onClick={() => setAccountOpen((current) => !current)} aria-label={`Account: ${authLoading ? "Checking account" : user?.email ?? "Sign in or register"}`} aria-expanded={accountOpen}>
                 <span className="account-avatar-placeholder"><UserRound size={18} /></span>
