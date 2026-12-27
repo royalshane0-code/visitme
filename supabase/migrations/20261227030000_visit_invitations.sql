@@ -3,7 +3,8 @@ create table if not exists public.visit_invitations (
   id uuid primary key default gen_random_uuid(),
   sender_id uuid not null references public.profiles(id) on delete cascade,
   recipient_id uuid not null references public.profiles(id) on delete cascade,
-  direction text not null check (direction in ('visit_you','welcome_you','meet_somewhere','other')),\n  custom_direction text not null default '',
+  direction text not null check (direction in ('visit_you','welcome_you','meet_somewhere','other')),
+  custom_direction text not null default '',
   interests text[] not null default '{}',
   custom_interest text not null default '',
   reciprocal_answer text check (reciprocal_answer in ('yes','maybe','not_now')),
@@ -17,7 +18,8 @@ create table if not exists public.visit_invitations (
   constraint visit_invitations_interests_limit check (cardinality(interests) <= 8),
   constraint visit_invitations_sender_note_length check (char_length(sender_note) <= 500),
   constraint visit_invitations_response_note_length check (char_length(response_note) <= 500),
-  constraint visit_invitations_custom_interest_length check (char_length(custom_interest) <= 120),\n  constraint visit_invitations_custom_direction_length check (char_length(custom_direction) <= 120)
+  constraint visit_invitations_custom_interest_length check (char_length(custom_interest) <= 120),
+  constraint visit_invitations_custom_direction_length check (char_length(custom_direction) <= 120)
 );
 create index if not exists visit_invitations_sender_created_idx on public.visit_invitations(sender_id, created_at desc);
 create index if not exists visit_invitations_recipient_created_idx on public.visit_invitations(recipient_id, created_at desc);
@@ -40,7 +42,9 @@ declare
 begin
   if v_sender is null or not private.is_account_active() then raise exception 'Sign in with an active account to send an invitation.'; end if;
   if _recipient_id is null or _recipient_id = v_sender then raise exception 'Choose another member.'; end if;
-  if _direction is null or _direction not in ('visit_you','welcome_you','meet_somewhere','other') then raise exception 'Choose a valid invitation.'; end if;\n  if _direction = 'other' and char_length(btrim(coalesce(_custom_direction,''))) = 0 then raise exception 'Describe your invitation.'; end if;\n  if char_length(coalesce(_custom_direction,'')) > 120 then raise exception 'Please shorten your invitation.'; end if;
+  if _direction is null or _direction not in ('visit_you','welcome_you','meet_somewhere','other') then raise exception 'Choose a valid invitation.'; end if;
+  if _direction = 'other' and char_length(btrim(coalesce(_custom_direction,''))) = 0 then raise exception 'Describe your invitation.'; end if;
+  if char_length(coalesce(_custom_direction,'')) > 120 then raise exception 'Please shorten your invitation.'; end if;
   if coalesce(array_length(_interests,1),0) > 8 or char_length(coalesce(_custom_interest,'')) > 120 or char_length(coalesce(_sender_note,'')) > 500 then raise exception 'Please shorten your invitation.'; end if;
   if not public.can_view_discovery_profile(_recipient_id) then raise exception 'This member is not available.'; end if;
   if not exists (select 1 from public.connections c where c.status='accepted' and ((c.requester_id=v_sender and c.recipient_id=_recipient_id) or (c.requester_id=_recipient_id and c.recipient_id=v_sender))) then
@@ -114,7 +118,7 @@ $$;
 revoke all on function public.create_visit_invitation(uuid,text,text,text[],text,text) from public, anon;
 revoke all on function public.respond_to_visit_invitation(uuid,text,text) from public, anon;
 revoke all on function public.get_my_visit_invitations() from public, anon;
-grant execute on function public.create_visit_invitation(uuid,text,text[],text,text) to authenticated;
+grant execute on function public.create_visit_invitation(uuid,text,text,text[],text,text) to authenticated;
 grant execute on function public.respond_to_visit_invitation(uuid,text,text) to authenticated;
 grant execute on function public.get_my_visit_invitations() to authenticated;
 comment on table public.visit_invitations is 'Private member-to-member visit invitations. Exact addresses and meeting coordinates are never collected.';
