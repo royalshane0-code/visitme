@@ -330,3 +330,8 @@ html.visitme-dim-mode .people-discovery-owner { color: #c3d0d5; }
 html.visitme-dim-mode .people-discovery-owner button { color: #e5c98f; }
 html.visitme-dim-mode .people-discovery-open { border-color: #77623e; color: #f0d8a8; background: #3b3427; }
 html.visitme-dim-mode .people-discovery-placeholder { color: #e4c88f; background: linear-gradient(145deg,#39434a,#2a3b44); }
+
+/* Keep profile and discovery actions comfortable on touch screens. */
+.people-member-profile-link { min-height: 44px; padding: 8px 0; }
+.people-discovery-owner button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
+.people-discovery-open { min-height: 44px; }
