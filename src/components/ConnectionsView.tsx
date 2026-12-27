@@ -12,6 +12,7 @@ import './ConnectionsView.css';
 type Props = {
   userId: string | null;
   onOpenPeople: () => void;
+  onOpenMember: (memberId: string) => void;
   onRequireAuth: () => void;
   onShowToast: (message: string) => void;
   initialTab?: ConnectionTab;
@@ -26,7 +27,7 @@ function displayName(profile: NonNullable<ReturnType<typeof otherProfile>>) {
   return profile.display_name?.trim() || 'VISITME member';
 }
 
-export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToast, initialTab = 'connections' }: Props) {
+export function ConnectionsView({ userId, onOpenPeople, onOpenMember, onRequireAuth, onShowToast, initialTab = 'connections' }: Props) {
   const requestVersion = useRef(0);
   const activeUserId = useRef(userId);
   activeUserId.current = userId;
@@ -199,11 +200,11 @@ export function ConnectionsView({ userId, onOpenPeople, onRequireAuth, onShowToa
                 const location = [profile.city, profile.country_code].filter(Boolean).join(', ');
                 return (
                   <article className="connections-card" key={connection.id}>
-                    <div className="connections-avatar">
+                    <button className="connections-avatar connections-avatar-button" type="button" onClick={() => onOpenMember(profile.id)} aria-label={'Open ' + name + ' profile'}>
                       {avatars[profile.avatar_path ?? ''] ? <img src={avatars[profile.avatar_path ?? ''] ?? ''} alt="" loading="lazy" /> : <UserRound size={25} />}
-                    </div>
+                    </button>
                     <div className="connections-person">
-                      <h2>{name}</h2>
+                      <h2><button className="connections-person-link" type="button" onClick={() => onOpenMember(profile.id)}>{name}</button></h2>
                       {profile.username && <span className="connections-username">@{profile.username}</span>}
                       {location && <small>{location}</small>}
                       {connection.status === 'accepted' && <span className="connections-status"><Check size={13} /> Connected</span>}
