@@ -263,7 +263,7 @@ function App() {
             onOpenDiscovery={(item) => { setDiscoveryFocus({ id: item.id, search: item.title, memberId: item.profile.id, memberName: item.profile.display_name || 'member' }); openView('discovery'); }} />
         );
       case 'connections':
-        return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} initialTab={connectionsInitialTab} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
+        return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} initialTab={connectionsInitialTab} onOpenPeople={() => openView('people')} onOpenMember={(memberId) => { if (memberId === user?.id) openView('profile'); else { setSelectedMemberId(memberId); openView('people'); } }} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'discovery':
         return (
           <Suspense fallback={<div className="member-discovery-loading" role="status">Opening Discovery…</div>}>
