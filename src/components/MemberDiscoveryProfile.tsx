@@ -173,7 +173,7 @@ export function MemberDiscoveryProfile({
     setVisitBusy(true);
     try {
       const { error } = await db().rpc('create_visit_invitation', {
-        _recipient_id: memberId, _direction: visitDirection, _interests: visitInterests,
+        _recipient_id: memberId, _direction: visitDirection, _custom_direction: visitCustomDirection.trim(), _interests: visitInterests,
         _custom_interest: visitCustomInterest.trim(), _sender_note: visitNote.trim(),
       });
       if (error) throw error;
