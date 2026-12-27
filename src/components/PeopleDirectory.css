@@ -344,6 +344,7 @@ html.visitme-dim-mode .people-discovery-placeholder { color: #e4c88f; background
 .people-workspace-tabs button:first-child{min-width:270px}
 .people-workspace-tabs button:first-child span{line-height:1.25;text-align:left}
 .people-workspace-refresh{flex:0 0 auto;min-height:46px}
+html .app-shell .people-workspace-nav .button.button-outline.people-workspace-refresh { opacity: 1; color: #06445e; background: #ffffff; border-color: #9bb4c1; }
 @media(max-width:600px){
   .people-workspace-nav{align-items:stretch;gap:8px}
   .people-workspace-tabs{grid-template-columns:minmax(0,1.9fr) minmax(0,.72fr) minmax(0,.72fr)}
