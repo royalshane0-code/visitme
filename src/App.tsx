@@ -851,7 +851,7 @@ function PeopleView({ userId, searchTerm, initialTab, onOpenProfile, onOpenMembe
       />}
       </div>
       ) : (
-        <VisitInvitationsView key={(userId ?? 'guest') + '-' + activeTab} userId={userId} onShowToast={onShowToast} onRequireAuth={onRequireAuth} onOpenMember={onOpenMember} initialTab={activeTab} embedded />
+        <VisitInvitationsView key={userId ?? 'guest'} userId={userId} onShowToast={onShowToast} onRequireAuth={onRequireAuth} onOpenMember={onOpenMember} initialTab={activeTab} embedded />
       )}
     </div>
   );
