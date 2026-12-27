@@ -227,7 +227,10 @@ function App() {
     if (destination !== 'people') setSelectedMemberId(null);
     if (destination !== 'discovery') setDiscoveryFocus(null);
     if (destination === 'connections') setConnectionsInitialTab(connectionTab);
-    if (destination === 'people') setPeopleInitialTab(peopleTab);
+    if (destination === 'people') {
+      setPeopleInitialTab(peopleTab);
+      if (peopleTab !== 'discover') setSelectedMemberId(null);
+    }
     setActiveView(destination);
     setAccountOpen(false);
     setMobileMenuOpen(false);
@@ -848,7 +851,7 @@ function PeopleView({ userId, searchTerm, initialTab, onOpenProfile, onOpenMembe
       />}
       </div>
       ) : (
-        <VisitInvitationsView key={(userId ?? 'guest') + '-' + activeTab} userId={userId} onShowToast={onShowToast} initialTab={activeTab} embedded />
+        <VisitInvitationsView key={(userId ?? 'guest') + '-' + activeTab} userId={userId} onShowToast={onShowToast} onRequireAuth={onRequireAuth} onOpenMember={onOpenMember} initialTab={activeTab} embedded />
       )}
     </div>
   );
