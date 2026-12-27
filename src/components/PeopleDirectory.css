@@ -147,3 +147,191 @@ html.visitme-dim-mode .people-directory > .page-header .button.button-outline:di
   background: #263b46;
   border-color: #627b87;
 }
+
+
+/* Unified People workspace — quiet premium navigation and discovery ownership. */
+.people-workspace { gap: 18px; }
+.people-workspace-tabs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px;
+  border: 1px solid rgba(255,255,255,.78);
+  border-radius: 16px;
+  background: rgba(255,255,255,.78);
+  box-shadow: 0 8px 22px rgba(54,31,17,.08), inset 0 1px 0 rgba(255,255,255,.92);
+  backdrop-filter: blur(14px);
+}
+.people-workspace-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 112px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #536b77;
+  background: transparent;
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.people-workspace-tabs button:hover { color: #173d50; background: rgba(230,244,246,.85); }
+.people-workspace-tabs button.active {
+  border-color: rgba(183,145,79,.36);
+  color: #fff;
+  background: linear-gradient(135deg,#234e60,#17384a);
+  box-shadow: 0 5px 13px rgba(23,56,74,.2), inset 0 1px 0 rgba(255,255,255,.14);
+}
+.people-workspace-tabs button.active svg { color: #e5c98f; }
+.people-workspace-tabs button:focus-visible,
+.people-discovery-image-button:focus-visible,
+.people-discovery-open:focus-visible,
+.people-discovery-owner button:focus-visible {
+  outline: 3px solid #b99552;
+  outline-offset: 3px;
+}
+.people-directory-section {
+  border-color: rgba(222,232,235,.92);
+  box-shadow: 0 14px 34px rgba(54,31,17,.09), inset 0 1px 0 rgba(255,255,255,.92);
+}
+.people-member-card {
+  border-color: rgba(220,231,235,.9);
+  border-radius: 18px;
+  box-shadow: 0 5px 15px rgba(36,64,76,.045);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.people-member-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(183,145,79,.4);
+  box-shadow: 0 11px 24px rgba(36,64,76,.09);
+}
+.people-discovery-list { gap: 14px; }
+.people-discovery-card {
+  align-items: stretch;
+  gap: 14px;
+  padding: 13px;
+  border-color: #e4e9e9;
+  border-radius: 17px;
+  background: linear-gradient(145deg,#fff 0%,#f8fbfa 100%);
+  box-shadow: 0 5px 16px rgba(36,64,76,.045);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.people-discovery-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(183,145,79,.42);
+  box-shadow: 0 12px 25px rgba(36,64,76,.09);
+}
+.people-discovery-image-button {
+  display: block;
+  width: 116px;
+  min-width: 0;
+  flex: 0 0 116px;
+  align-self: stretch;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #e8f0ef;
+  cursor: pointer;
+}
+.people-discovery-image {
+  width: 100%;
+  height: 100%;
+  min-height: 116px;
+  aspect-ratio: auto;
+  object-fit: cover;
+  transition: transform .35s ease;
+}
+.people-discovery-card:hover .people-discovery-image { transform: scale(1.035); }
+.people-discovery-placeholder {
+  display: grid;
+  width: 116px;
+  min-width: 116px;
+  flex: 0 0 116px;
+  place-items: center;
+  align-self: stretch;
+  border-radius: 12px;
+  color: #8a754e;
+  background: linear-gradient(145deg,#f3eee4,#e6eff0);
+}
+.people-discovery-owner {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin: 3px 0 7px;
+  color: #667982;
+  font-size: .66rem;
+  line-height: 1.45;
+}
+.people-discovery-owner > img,
+.people-discovery-owner > svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 50%;
+}
+.people-discovery-owner > img { object-fit: cover; border: 1px solid #e3e9e7; }
+.people-discovery-owner button {
+  display: inline;
+  padding: 0;
+  border: 0;
+  color: #315b68;
+  background: transparent;
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.people-discovery-owner button:hover { color: #94713a; text-decoration: underline; }
+.people-discovery-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  margin-top: 2px;
+  padding: 0 10px;
+  border: 1px solid rgba(183,145,79,.34);
+  border-radius: 9px;
+  color: #765a2d;
+  background: #fffaf0;
+  font: inherit;
+  font-size: .68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.people-discovery-open:hover { border-color: #b99552; background: #fff4dc; }
+@media (max-width: 600px) {
+  .people-workspace { gap: 14px; }
+  .people-workspace-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); width: 100%; gap: 4px; padding: 5px; border-radius: 14px; }
+  .people-workspace-tabs button { min-width: 0; min-height: 44px; gap: 6px; padding: 0 7px; font-size: .7rem; }
+  .people-workspace-tabs button svg { width: 15px; height: 15px; }
+  .people-discovery-image-button,.people-discovery-placeholder { width: 88px; flex-basis: 88px; min-width: 88px; }
+  .people-discovery-image { min-height: 88px; }
+  .people-discovery-card { gap: 10px; padding: 10px; }
+  .people-discovery-copy h3 { font-size: .82rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .people-member-card,.people-discovery-card,.people-discovery-image { transition: none; }
+  .people-member-card:hover,.people-discovery-card:hover { transform: none; }
+}
+html.visitme-dim-mode .people-workspace-tabs { border-color: #425965; background: rgba(25,40,49,.94); }
+html.visitme-dim-mode .people-workspace-tabs button { color: #c4d1d7; }
+html.visitme-dim-mode .people-workspace-tabs button.active { color: #fff; background: linear-gradient(135deg,#31596b,#1d3c4d); }
+html.visitme-dim-mode .people-discovery-card { border-color: #42545d; background: linear-gradient(145deg,#24343d,#1b2a33); }
+html.visitme-dim-mode .people-discovery-owner { color: #c3d0d5; }
+html.visitme-dim-mode .people-discovery-owner button { color: #e5c98f; }
+html.visitme-dim-mode .people-discovery-open { border-color: #77623e; color: #f0d8a8; background: #3b3427; }
+html.visitme-dim-mode .people-discovery-placeholder { color: #e4c88f; background: linear-gradient(145deg,#39434a,#2a3b44); }
+
+/* Keep profile and discovery actions comfortable on touch screens. */
+.people-member-profile-link { min-height: 44px; padding: 8px 0; }
+.people-discovery-owner button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
+.people-discovery-open { min-height: 44px; }

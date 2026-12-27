@@ -13,7 +13,7 @@ import './NotificationBell.css';
 type Props = {
   userId: string | null;
   onOpenConnections: (tab: 'connections' | 'received' | 'sent') => void;
-  onOpenVisitInvitations: () => void;
+  onOpenVisitInvitations: (tab: 'received' | 'sent') => void;
 };
 
 function notificationMessage(item: VisitMeNotification) {
@@ -203,7 +203,7 @@ export function NotificationBell({ userId, onOpenConnections, onOpenVisitInvitat
                         onOpenConnections(item.type === 'connection_request' ? 'received' : 'connections');
                       } else if (marked && activeUserId.current === userId && (item.type === 'visit_invitation' || item.type === 'visit_response')) {
                         setOpen(false);
-                        onOpenVisitInvitations();
+                        onOpenVisitInvitations(item.type === 'visit_invitation' ? 'received' : 'sent');
                       }
                     })();
                   }}

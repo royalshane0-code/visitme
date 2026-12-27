@@ -147,7 +147,7 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
             const Icon = categoryIcon(item.category);
             const profile = item.profile;
             return (
-              <article className="discover-card" id={item.item_type === 'place' ? 'discover-item-' + item.id : undefined} key={item.item_type + '-' + item.id}>
+              <article className="discover-card" id={'discover-item-' + item.id} key={item.item_type + '-' + item.id}>
                 <button type="button" className="discover-card-main" onClick={() => setSelectedProfile(profile)} aria-label={'View ' + (profile.display_name || 'member') + ' profile'}>
                   <div className="discover-card-art">
                     <span className="discover-card-category"><Icon size={14} />{item.category}</span>

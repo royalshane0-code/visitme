@@ -30,22 +30,22 @@ import {
   Settings,
   Share2,
   Copy,
+  Mail,
+  Send,
   Users,
   UserRound,
-  Footprints,
   Eye,
   Moon,
   Type,
   X,
 } from 'lucide-react';
 
-type View = 'home' | 'people' | 'places' | 'connections' | 'profile' | 'settings' | 'discovery' | 'visit-invitations';
+type View = 'home' | 'people' | 'places' | 'connections' | 'profile' | 'settings' | 'discovery';
 const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'profile', label: 'My Profile', icon: UserRound },
   { id: 'people', label: 'People', icon: Users },
   { id: 'connections', label: 'Connections', icon: Heart },
-  { id: 'visit-invitations', label: 'Visit Invitations', icon: Footprints },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -57,6 +57,7 @@ function App() {
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [discoveryFocus, setDiscoveryFocus] = useState<{ id: string | null; search: string; memberId: string; memberName: string } | null>(null);
   const [connectionsInitialTab, setConnectionsInitialTab] = useState<'connections' | 'received' | 'sent'>('connections');
+  const [peopleInitialTab, setPeopleInitialTab] = useState<'discover' | 'received' | 'sent'>('discover');
   const [searchTerm, setSearchTerm] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -221,11 +222,15 @@ function App() {
     }
   };
 
-  const openView = (view: View, connectionTab: 'connections' | 'received' | 'sent' = 'connections') => {
+  const openView = (view: View, connectionTab: 'connections' | 'received' | 'sent' = 'connections', peopleTab: 'discover' | 'received' | 'sent' = 'discover') => {
     const destination = view === 'places' ? 'home' : view;
     if (destination !== 'people') setSelectedMemberId(null);
     if (destination !== 'discovery') setDiscoveryFocus(null);
     if (destination === 'connections') setConnectionsInitialTab(connectionTab);
+    if (destination === 'people') {
+      setPeopleInitialTab(peopleTab);
+      if (peopleTab !== 'discover') setSelectedMemberId(null);
+    }
     setActiveView(destination);
     setAccountOpen(false);
     setMobileMenuOpen(false);
@@ -251,15 +256,14 @@ function App() {
           />
           </Suspense>
         ) : (
-          <PeopleView key={user?.id ?? 'guest'} userId={user?.id ?? null} searchTerm={searchTerm}
+          <PeopleView key={user?.id ?? 'guest'} userId={user?.id ?? null} searchTerm={searchTerm} initialTab={peopleInitialTab}
             onOpenProfile={() => openView('profile')}
             onOpenMember={(memberId) => memberId === user?.id ? openView('profile') : setSelectedMemberId(memberId)}
-            onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} />
+            onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} onShowToast={showToast}
+            onOpenDiscovery={(item) => { setDiscoveryFocus({ id: item.id, search: item.title, memberId: item.profile.id, memberName: item.profile.display_name || 'member' }); openView('discovery'); }} />
         );
-      case 'visit-invitations':
-        return <VisitInvitationsView key={user?.id ?? 'guest'} userId={user?.id ?? null} onShowToast={showToast} />;
       case 'connections':
-        return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} initialTab={connectionsInitialTab} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
+        return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} initialTab={connectionsInitialTab} onOpenPeople={() => openView('people')} onOpenMember={(memberId) => { if (memberId === user?.id) openView('profile'); else { setSelectedMemberId(memberId); openView('people'); } }} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'discovery':
         return (
           <Suspense fallback={<div className="member-discovery-loading" role="status">Opening Discovery…</div>}>
@@ -327,7 +331,7 @@ function App() {
             )}
           </form>
           <div className="topbar-actions">
-            <NotificationBell key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenConnections={(tab) => openView('connections', tab)} onOpenVisitInvitations={() => openView('visit-invitations')} />
+            <NotificationBell key={user?.id ?? 'guest'} userId={user?.id ?? null} onOpenConnections={(tab) => openView('connections', tab)} onOpenVisitInvitations={(tab) => openView('people', 'connections', tab)} />
             <div className="account-wrap">
               <button className="account-button" type="button" onClick={() => setAccountOpen((current) => !current)} aria-label={`Account: ${authLoading ? "Checking account" : user?.email ?? "Sign in or register"}`} aria-expanded={accountOpen}>
                 <span className="account-avatar-placeholder"><UserRound size={18} /></span>
@@ -523,7 +527,9 @@ type PeopleViewCacheEntry = {
 };
 const peopleViewCache = new Map<string, PeopleViewCacheEntry>();
 
-function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenConnections, onRequireAuth }: { userId: string | null; searchTerm: string; onOpenProfile: () => void; onOpenMember: (memberId: string) => void; onOpenConnections: () => void; onRequireAuth: () => void }) {
+function PeopleView({ userId, searchTerm, initialTab, onOpenProfile, onOpenMember, onOpenConnections, onRequireAuth, onShowToast, onOpenDiscovery }: { userId: string | null; searchTerm: string; initialTab: 'discover' | 'received' | 'sent'; onOpenProfile: () => void; onOpenMember: (memberId: string) => void; onOpenConnections: () => void; onRequireAuth: () => void; onShowToast: (message: string) => void; onOpenDiscovery: (item: DiscoveryItem) => void }) {
+  const [activeTab, setActiveTab] = useState<'discover' | 'received' | 'sent'>(initialTab);
+  useEffect(() => setActiveTab(initialTab), [initialTab]);
   const cacheKey = userId ?? 'guest';
   const cached = peopleViewCache.get(cacheKey);
   const [members, setMembers] = useState<DiscoveryProfile[]>(() => cached?.members ?? []);
@@ -679,10 +685,10 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
     }
   }, [userId]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { if (activeTab === 'discover') void refresh(); }, [refresh, activeTab]);
   useEffect(() => {
     let active = true;
-    if (!userId) { setConnections([]); setConnectionsLoaded(true); return; }
+    if (!userId || activeTab !== 'discover') { setConnections([]); setConnectionsLoaded(true); return; }
     setConnectionsLoaded(false);
     void getMyConnections(userId).then((rows) => {
       if (active) setConnections(rows);
@@ -692,10 +698,10 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
       if (active) setConnectionsLoaded(true);
     });
     return () => { active = false; };
-  }, [userId]);
+  }, [userId, activeTab]);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || activeTab !== 'discover') return;
     const client = requireSupabase();
     const applyConnectionChange = (payload: { new: Record<string, unknown> }) => {
       const row = payload.new as Awaited<ReturnType<typeof getMyConnections>>[number];
@@ -712,7 +718,7 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
       .on('postgres_changes', { event: '*', schema: 'public', table: 'connections', filter: 'recipient_id=eq.' + userId }, applyConnectionChange)
       .subscribe();
     return () => { void client.removeChannel(channel); };
-  }, [userId]);
+  }, [userId, activeTab]);
 
   const connectionByMember = useMemo(() => {
     const result = new Map<string, { status: string; direction: 'incoming' | 'outgoing' }>();
@@ -755,7 +761,14 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
   ].join(' ').toLowerCase().includes(term)).slice(0, 12), [discoveries, term]);
 
   return (
-    <div className="view-stack people-directory">
+    <div className="view-stack people-workspace">
+      <nav className="people-workspace-tabs" role="tablist" aria-label="People workspace">
+        <button type="button" role="tab" aria-selected={activeTab === 'discover'} className={activeTab === 'discover' ? 'active' : ''} onClick={() => setActiveTab('discover')}><Compass size={17} /> Discover</button>
+        <button type="button" role="tab" aria-selected={activeTab === 'received'} className={activeTab === 'received' ? 'active' : ''} onClick={() => setActiveTab('received')}><Mail size={17} /> Received</button>
+        <button type="button" role="tab" aria-selected={activeTab === 'sent'} className={activeTab === 'sent' ? 'active' : ''} onClick={() => setActiveTab('sent')}><Send size={17} /> Sent</button>
+      </nav>
+      {activeTab === 'discover' ? (
+      <div className="view-stack people-directory">
       <PageHeader
         title="VISIT ME. I VISIT YOU."
         action={<button className="button button-outline" type="button" onClick={() => void refresh(true, true)} disabled={refreshing || loading}><RefreshCw size={15} className={refreshing ? 'people-spin' : ''} /> Refresh</button>}
@@ -818,8 +831,8 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
               <div className="people-discovery-list">
                 {visibleDiscoveries.map((item) => (
                   <article className="people-discovery-card" key={item.item_type + '-' + item.id}>
-                    {discoveryPhotos[item.profile.id + ':' + item.id] && <img className="people-discovery-image" src={discoveryPhotos[item.profile.id + ':' + item.id]} alt={'Photograph for ' + item.title} loading="lazy" decoding="async" />}
-                    <div className="people-discovery-copy"><span>{item.category}</span><h3>{item.title}</h3><p>{item.description}</p><small>Shared by {item.profile.display_name || 'a VISITME member'}{item.location_label ? ' · ' + item.location_label : ''}</small></div>
+                    {discoveryPhotos[item.profile.id + ':' + item.id] ? <button className="people-discovery-image-button" type="button" onClick={() => onOpenDiscovery(item)} aria-label={'Open ' + item.title + ' discovery'}><img className="people-discovery-image" src={discoveryPhotos[item.profile.id + ':' + item.id]} alt={'Photograph for ' + item.title} loading="lazy" decoding="async" /></button> : <div className="people-discovery-placeholder" aria-hidden="true"><Compass size={25} /></div>}
+                    <div className="people-discovery-copy"><span>{item.category}</span><h3>{item.title}</h3><p>{item.description}</p><div className="people-discovery-owner">{avatars[item.profile.id] ? <img src={avatars[item.profile.id] ?? ''} alt="" loading="lazy" /> : <UserRound size={15} />}<span>Shared by <button type="button" onClick={() => onOpenMember(item.profile.id)}>{item.profile.display_name || 'VISITME member'}</button>{item.location_label ? ' · ' + item.location_label : ''}</span></div><button className="people-discovery-open" type="button" onClick={() => onOpenDiscovery(item)}>Open this discovery <ArrowRight size={14} /></button></div>
                   </article>
                 ))}
               </div>
@@ -836,6 +849,10 @@ function PeopleView({ userId, searchTerm, onOpenProfile, onOpenMember, onOpenCon
         onClose={() => setReportMemberId(null)}
         onSubmitted={() => { setReportMemberId(null); setReportNotice("Thank you. Your confidential report has been sent for review."); }}
       />}
+      </div>
+      ) : (
+        <VisitInvitationsView key={userId ?? 'guest'} userId={userId} onShowToast={onShowToast} onRequireAuth={onRequireAuth} onOpenMember={onOpenMember} initialTab={activeTab} embedded />
+      )}
     </div>
   );
 }
