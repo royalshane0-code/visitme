@@ -13,6 +13,7 @@ import {
   type FeedComment, type FeedPost, type VisitMeProfile,
 } from '@/lib/visitme-api';
 import { requireSupabase } from '@/lib/supabase';
+import { VisitInvitationsView } from '@/components/VisitInvitationsView';
 
 type Props = {
   userId: string | null;
@@ -598,6 +599,7 @@ export function ProfileView({ userId, email, onShowToast, onRequireAuth }: Props
       ) : (
         <div className="profile-v2-empty"><div><ShieldCheck size={25} /></div><h3>Profile unavailable</h3><p>{loadError || 'We could not load your profile.'}</p><button className="button button-outline button-small" type="button" onClick={() => void refresh()}>Try again</button></div>
       )}
+      {userId && <div className="profile-v2-visit-invitations"><VisitInvitationsView userId={userId} onShowToast={onShowToast} /></div>}
     </section>
   );
 }
