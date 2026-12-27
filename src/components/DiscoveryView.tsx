@@ -15,6 +15,7 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
   const [discoveryPhotos, setDiscoveryPhotos] = useState<Record<string, string>>({});
   const [selectedProfile, setSelectedProfile] = useState<DiscoveryProfile | null>(null);
+  const [showMemberLanding, setShowMemberLanding] = useState(false);
   const [search, setSearch] = useState(initialSearch);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -185,7 +186,14 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
   const selectedProfileItems = useMemo(() => selectedProfile ? items.filter((item) => item.profile.id === selectedProfile.id) : [], [items, selectedProfile]);
 
   return (
-    <section className="discover-section discover-live" aria-labelledby="discover-heading">
+    <section className="discover-section discover-live" aria-labelledby={showMemberLanding ? "discover-member-heading" : "discover-heading"}>
+      {showMemberLanding ? (
+        <div className="discover-member-landing">
+          <button type="button" className="discover-return-member" onClick={() => setShowMemberLanding(false)}><ArrowLeft size={15} /> Back to Discover</button>
+          <h2 id="discover-member-heading">A VISITME MEMBER</h2>
+        </div>
+      ) : (
+      <>
       {onBackToMember && <button type="button" className="discover-return-member" onClick={onBackToMember}><ArrowLeft size={15} /> Back to {backLabel || 'member profile'}</button>}
       <div className="discover-heading">
         <div><span className="discover-eyebrow">DISCOVER · EXPLORE · EXPERIENCE</span><h2 id="discover-heading">Discover</h2></div>
@@ -215,13 +223,12 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
             const profile = item.profile;
             return (
               <article className="discover-card" id={'discover-item-' + item.id} key={item.item_type + '-' + item.id}>
-                <button type="button" className="discover-card-main" onClick={() => setSelectedProfile(profile)} aria-label={'View ' + (profile.display_name || 'member') + ' profile'}>
+                <div className="discover-card-main" role="button" tabIndex={0} onClick={() => setSelectedProfile(profile)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedProfile(profile); } }} aria-label={'View ' + (profile.display_name || 'member') + ' profile'}>
                   <div className={'discover-card-art' + (discoveryPhotos[profile.id + ':' + item.id] ? ' has-photo' : '')}>
                     {discoveryPhotos[profile.id + ':' + item.id] && <img className="discover-card-photo" src={discoveryPhotos[profile.id + ':' + item.id]} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
                     <span className="discover-card-category"><Icon size={14} />{item.category}</span>
                     <span className={'discover-kind ' + item.kind}>{item.kind === 'visited' ? 'Visited' : item.kind === 'want_to_visit' ? 'Wants to visit' : item.kind === 'interest' ? 'Interest' : 'Activity'}</span>
                     <div className="discover-card-art-icon"><Icon size={34} strokeWidth={1.45} /></div>
-                    <span className="discover-card-open"><ArrowUpRight size={17} /></span>
                   </div>
                   <div className="discover-card-copy">
                     <h3>{item.title}</h3>
@@ -233,7 +240,8 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
                       <span className="discover-profile-link">View profile</span>
                     </div>
                   </div>
-                </button>
+                </div>
+                <button type="button" className="discover-card-open" onClick={(event) => { event.stopPropagation(); setSelectedProfile(null); setShowMemberLanding(true); }} aria-label="Open A VISITME MEMBER page"><ArrowUpRight size={17} /></button>
               </article>
             );
           })}
@@ -280,6 +288,8 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
             </div>
           </section>
         </div>
+      )}
+      </>
       )}
     </section>
   );
