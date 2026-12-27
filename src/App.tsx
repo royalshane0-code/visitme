@@ -278,7 +278,7 @@ function App() {
       case 'settings':
         return <SettingsView key={user?.id ?? 'guest'} user={user} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} onShowToast={showToast} />;
       default:
-        return <HomeView user={user} onOpenView={openView} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
+        return <HomeView user={user} onOpenView={openView} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} onOpenMemberProfile={(memberId) => { if (memberId === user?.id) openView('profile'); else { setSelectedMemberId(memberId); openView('people'); } }} />;
     }
   };
 
@@ -477,7 +477,7 @@ function DeferredSection({ children, minHeight, name }: { children: ReactNode; m
   );
 }
 
-function HomeView({ user, onOpenView, onShowToast, onRequireAuth }: { user: ReturnType<typeof useAuth>['user']; onOpenView: (view: View) => void; onShowToast: (message: string) => void; onRequireAuth: () => void }) {
+function HomeView({ user, onOpenView, onShowToast, onRequireAuth, onOpenMemberProfile }: { user: ReturnType<typeof useAuth>['user']; onOpenView: (view: View) => void; onShowToast: (message: string) => void; onRequireAuth: () => void; onOpenMemberProfile: (memberId: string) => void }) {
   return (
     <div className="view-stack home-community-view">
       <section className="hero-card">
@@ -493,7 +493,7 @@ function HomeView({ user, onOpenView, onShowToast, onRequireAuth }: { user: Retu
 
       <StoryGallery />
       <DeferredSection name="discover" minHeight={420}>
-        <DiscoveryView userId={user?.id ?? null} onRequireAuth={onRequireAuth} />
+        <DiscoveryView userId={user?.id ?? null} onRequireAuth={onRequireAuth} onOpenMemberProfile={onOpenMemberProfile} />
       </DeferredSection>
       <DeferredSection name="feed" minHeight={620}>
         <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
