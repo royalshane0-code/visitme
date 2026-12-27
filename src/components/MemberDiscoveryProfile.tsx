@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft, ArrowRight, Compass, Footprints, Heart, Image as ImageIcon, MapPin,
-  MessageCircle, Send, ShieldCheck, UserPlus, Users,
+  MessageCircle, Send, ShieldCheck, UserPlus, Users, X,
 } from 'lucide-react';
 import {
   addComment, getMyConnections, getPostComments,
