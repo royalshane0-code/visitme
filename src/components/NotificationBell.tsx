@@ -13,6 +13,7 @@ import './NotificationBell.css';
 type Props = {
   userId: string | null;
   onOpenConnections: (tab: 'connections' | 'received' | 'sent') => void;
+  onOpenVisitInvitations: () => void;
 };
 
 function notificationMessage(item: VisitMeNotification) {
@@ -24,11 +25,13 @@ function notificationMessage(item: VisitMeNotification) {
     case 'connection_accepted': return actor + ' accepted your connection request.';
     case 'connection_declined': return actor + ' declined your connection request.';
     case 'connection_cancelled': return actor + ' cancelled a connection request.';
+    case 'visit_invitation': return actor + ' sent you a Visit invitation.';
+    case 'visit_response': return actor + ' responded to your Visit invitation.';
     default: return 'You have a new VISITME notification.';
   }
 }
 
-export function NotificationBell({ userId, onOpenConnections }: Props) {
+export function NotificationBell({ userId, onOpenConnections, onOpenVisitInvitations }: Props) {
   const [notifications, setNotifications] = useState<VisitMeNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
@@ -198,6 +201,9 @@ export function NotificationBell({ userId, onOpenConnections }: Props) {
                       if (marked && activeUserId.current === userId && item.type.startsWith('connection_')) {
                         setOpen(false);
                         onOpenConnections(item.type === 'connection_request' ? 'received' : 'connections');
+                      } else if (marked && activeUserId.current === userId && (item.type === 'visit_invitation' || item.type === 'visit_response')) {
+                        setOpen(false);
+                        onOpenVisitInvitations();
                       }
                     })();
                   }}

@@ -12,7 +12,7 @@ BEGIN
     INTO actual_hash, actual_count
     FROM information_schema.columns
    WHERE table_schema='public'
-     AND table_name NOT IN ('profile_featured_discoveries','profile_likes','profile_follows','profile_impressions','discovery_collections','discovery_collection_items')
+     AND table_name NOT IN ('profile_featured_discoveries','profile_likes','profile_follows','profile_impressions','discovery_collections','discovery_collection_items','visit_invitations')
      AND NOT (table_name='reports' AND column_name IN ('target_type','target_id','category','request_id','assigned_moderator_id','resolution_code','moderator_note','reviewed_at','closed_at','updated_at'));
   IF actual_count <> 194 OR actual_hash <> '1b05aa9eb23e7f78b2cf59d85123dc39' THEN
     RAISE EXCEPTION 'Public column parity failed: count %, hash %', actual_count, actual_hash;
@@ -24,7 +24,7 @@ BEGIN
     FROM pg_constraint con
     JOIN pg_class c ON c.oid=con.conrelid
     JOIN pg_namespace n ON n.oid=c.relnamespace
-   WHERE n.nspname='public' AND c.relname NOT IN ('connections','profile_featured_discoveries','profile_likes','profile_follows','profile_impressions','discovery_collections','discovery_collection_items')
+   WHERE n.nspname='public' AND c.relname NOT IN ('connections','profile_featured_discoveries','profile_likes','profile_follows','profile_impressions','discovery_collections','discovery_collection_items','visit_invitations')
      AND NOT (c.relname='reports' AND con.conname IN ('reports_target_type_check','reports_category_length_check','reports_moderator_note_length_check','reports_resolution_code_length_check','reports_assigned_moderator_id_fkey'));
   IF actual_count <> 94 OR actual_hash <> 'aba557b1a3274e08f1c4a9f8301ab688' THEN
     RAISE EXCEPTION 'Constraint parity failed: count %, hash %', actual_count, actual_hash;
@@ -34,7 +34,7 @@ BEGIN
          count(*)
     INTO actual_hash, actual_count
     FROM pg_indexes
-   WHERE schemaname='public' AND tablename NOT IN ('connections','profile_featured_discoveries','profile_likes','profile_follows','profile_impressions','discovery_collections','discovery_collection_items')
+   WHERE schemaname='public' AND tablename NOT IN ('connections','profile_featured_discoveries','profile_likes','profile_follows','profile_impressions','discovery_collections','discovery_collection_items','visit_invitations')
      AND NOT (tablename='reports' AND indexname IN ('reports_reporter_request_id_uidx','reports_case_queue_idx','reports_assigned_queue_idx'))
      AND indexname <> 'notifications_report_case_new_uidx';
   IF actual_count <> 65 OR actual_hash <> 'cdb9638e7c0941cdb8f31505d6b9d6cc' THEN
@@ -45,7 +45,7 @@ BEGIN
          count(*)
     INTO actual_hash, actual_count
     FROM pg_policies
-   WHERE schemaname='public' AND tablename NOT IN ('connections','profile_featured_discoveries','profile_likes','profile_follows','profile_impressions','discovery_collections','discovery_collection_items')
+   WHERE schemaname='public' AND tablename NOT IN ('connections','profile_featured_discoveries','profile_likes','profile_follows','profile_impressions','discovery_collections','discovery_collection_items','visit_invitations')
      AND NOT (tablename='post_media' AND policyname='anon_read_featured_discovery_media')
      AND policyname NOT IN ('anon_read_public_discovery_profiles','anon_read_public_discovery_places','anon_read_public_discovery_interests','anon_read_interest_catalogue');
   IF actual_count <> 71 OR actual_hash <> '6bdfd9a5b9b54430b9003544e8994991' THEN
@@ -59,7 +59,7 @@ BEGIN
     JOIN pg_class c ON c.oid=t.tgrelid
     JOIN pg_namespace n ON n.oid=c.relnamespace
    WHERE n.nspname='public' AND NOT t.tgisinternal
-     AND c.relname NOT IN ('connections','user_blocks','profile_featured_discoveries','profile_likes','profile_follows','profile_impressions','discovery_collections','discovery_collection_items');
+     AND c.relname NOT IN ('connections','user_blocks','profile_featured_discoveries','profile_likes','profile_follows','profile_impressions','discovery_collections','discovery_collection_items','visit_invitations');
   IF actual_count <> 6 OR actual_hash <> '7585aa94d89f782e5fd39611cf3e493f' THEN
     RAISE EXCEPTION 'Trigger parity failed: count %, hash %', actual_count, actual_hash;
   END IF;
@@ -96,7 +96,7 @@ BEGIN
     WHERE n.nspname IN ('public','private')
       AND NOT (n.nspname='public' AND p.proname IN ('create_connection_notification','request_connection','respond_to_connection'))
       AND NOT (n.nspname='private' AND p.proname='lock_connection_pair_for_block_change')
-      AND NOT (n.nspname='public' AND p.proname IN ('can_view_discovery_profile','can_view_featured_discovery_media','get_profile_social_summary','record_profile_impression','save_profile_featured_discoveries','record_report_case_event','record_report_evidence','get_report_case_evidence','get_report_case_events','submit_report_appeal','list_report_appeals','decide_report_appeal','transition_report_case','get_my_report_cases','consume_report_submission_slot','has_report_moderator_permission','get_my_report_moderator_permissions','set_report_moderator_role','list_report_moderators','assign_report_case','apply_report_content_enforcement','reverse_report_content_enforcement','notify_report_case_created','is_visitme_admin_target','record_visitme_admin_audit','release_visitme_storage_ownership','set_visitme_suspension'))
+      AND NOT (n.nspname='public' AND p.proname IN ('create_visit_invitation','respond_to_visit_invitation','get_my_visit_invitations','can_view_discovery_profile','can_view_featured_discovery_media','get_profile_social_summary','record_profile_impression','save_profile_featured_discoveries','record_report_case_event','record_report_evidence','get_report_case_evidence','get_report_case_events','submit_report_appeal','list_report_appeals','decide_report_appeal','transition_report_case','get_my_report_cases','consume_report_submission_slot','has_report_moderator_permission','get_my_report_moderator_permissions','set_report_moderator_role','list_report_moderators','assign_report_case','apply_report_content_enforcement','reverse_report_content_enforcement','notify_report_case_created','is_visitme_admin_target','record_visitme_admin_audit','release_visitme_storage_ownership','set_visitme_suspension'))
   )
   SELECT
     (SELECT count(*) FROM actual),
