@@ -12,7 +12,8 @@ import { useAuth } from '@/lib/AuthContext';
 import { requireSupabase } from '@/lib/supabase';
 import { discoverPublicProfiles, getDiscoveryItems, getMyConnections, getMyProfile, getPublicProfileImage, requestConnection, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import { ConnectionsView } from '@/components/ConnectionsView';
-import { NotificationBell } from '@/components/NotificationBell';\nimport { VisitInvitationsView } from '@/components/VisitInvitationsView';
+import { NotificationBell } from '@/components/NotificationBell';
+import { VisitInvitationsView } from '@/components/VisitInvitationsView';
 import { SettingsView } from '@/components/SettingsView';
 import { ReportDialog } from '@/components/ReportDialog';
 import {
@@ -42,7 +43,8 @@ const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'profile', label: 'My Profile', icon: UserRound },
   { id: 'people', label: 'People', icon: Users },
-  { id: 'connections', label: 'Connections', icon: Heart },\n  { id: 'visit-invitations', label: 'Visit Invitations', icon: Footprints },
+  { id: 'connections', label: 'Connections', icon: Heart },
+  { id: 'visit-invitations', label: 'Visit Invitations', icon: Footprints },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
