@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, Compass, Gamepad2, Leaf, MapPin, Music2, Palette, PartyPopper, RefreshCw, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, Compass, Gamepad2, Leaf, MapPin, Music2, Palette, PartyPopper, RefreshCw, Sparkles, UserRound } from 'lucide-react';
 import { getDiscoveryItems, getPublicProfileImage, type DiscoveryCategory, type DiscoveryItem, type DiscoveryProfile } from '@/lib/visitme-api';
 import { requireSupabase } from '@/lib/supabase';
 import './DiscoveryView.css';
@@ -14,7 +14,6 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
   const [items, setItems] = useState<DiscoveryItem[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
   const [discoveryPhotos, setDiscoveryPhotos] = useState<Record<string, string>>({});
-  const [selectedProfile, setSelectedProfile] = useState<DiscoveryProfile | null>(null);
   const [search, setSearch] = useState(initialSearch);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -182,7 +181,6 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
   const displayedItems = useMemo(() => visibleItems.slice(0, visibleLimit), [visibleItems, visibleLimit]);
 
   useEffect(() => { setVisibleLimit(24); }, [category, search]);
-  const selectedProfileItems = useMemo(() => selectedProfile ? items.filter((item) => item.profile.id === selectedProfile.id) : [], [items, selectedProfile]);
 
   return (
     <section className="discover-section discover-live" aria-labelledby="discover-heading">
@@ -216,7 +214,7 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
             const profile = item.profile;
             return (
               <article className="discover-card" id={'discover-item-' + item.id} key={item.item_type + '-' + item.id}>
-                <div className="discover-card-main" role="button" tabIndex={0} onClick={() => setSelectedProfile(profile)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedProfile(profile); } }} aria-label={'View ' + (profile.display_name || 'member') + ' profile'}>
+                <div className="discover-card-main" role="button" tabIndex={0} onClick={() => onOpenMemberProfile?.(profile.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpenMemberProfile?.(profile.id); } }} aria-label={'Open ' + (profile.display_name || 'member') + ' A VISITME MEMBER page'}>
                   <div className={'discover-card-art' + (discoveryPhotos[profile.id + ':' + item.id] ? ' has-photo' : '')}>
                     {discoveryPhotos[profile.id + ':' + item.id] && <img className="discover-card-photo" src={discoveryPhotos[profile.id + ':' + item.id]} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
                     <span className="discover-card-category"><Icon size={14} />{item.category}</span>
@@ -254,34 +252,6 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
         </div>
       )}
 
-      {selectedProfile && (
-        <div className="discover-profile-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedProfile(null); }}>
-          <section className="discover-profile-modal" role="dialog" aria-modal="true" aria-labelledby="discover-profile-title">
-            <button type="button" className="discover-profile-close" onClick={() => setSelectedProfile(null)} aria-label="Close profile"><X size={19} /></button>
-            <div className="discover-profile-cover" />
-            <div className="discover-profile-content">
-              <div className="discover-profile-avatar">{avatars[selectedProfile.id] ? <img src={avatars[selectedProfile.id] ?? ''} alt="" loading="lazy" decoding="async" /> : <UserRound size={32} />}</div>
-              <h2 id="discover-profile-title">{selectedProfile.display_name || 'VISITME member'}</h2>
-              {selectedProfile.username && <span className="discover-profile-handle">@{selectedProfile.username}</span>}
-              {selectedProfile.bio && <p>{selectedProfile.bio}</p>}
-              {(selectedProfile.city || selectedProfile.country_code) && <span className="discover-profile-location"><MapPin size={15} />{[selectedProfile.city, selectedProfile.country_code].filter(Boolean).join(', ')}</span>}
-              <div className="discover-profile-note">Public profile preview</div>
-              <div className="discover-profile-activity">
-                <h3>Places, interests & activities</h3>
-                {selectedProfileItems.length ? selectedProfileItems.map((item) => (
-                  <div key={item.item_type + '-' + item.id}>
-                    <strong>{item.title}</strong>
-                    <span>{item.kind === 'visited' ? 'Visited' : item.kind === 'want_to_visit' ? 'Wants to visit' : 'Shared activity'} · {item.category}</span>
-                    {item.location_label && <small>{item.location_label}</small>}
-                  </div>
-                )) : <p>No public discoveries shared yet.</p>}
-              </div>
-              {onOpenMemberProfile && <button type="button" className="button button-primary" onClick={() => { const memberId = selectedProfile.id; setSelectedProfile(null); onOpenMemberProfile(memberId); }}>Open full member profile <ArrowUpRight size={15} /></button>}
-              <button type="button" className="button button-outline" onClick={() => setSelectedProfile(null)}>Close profile</button>
-            </div>
-          </section>
-        </div>
-      )}
       </>
     </section>
   );
