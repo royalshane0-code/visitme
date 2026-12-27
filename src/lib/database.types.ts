@@ -1320,6 +1320,23 @@ export type Database = {
         Args: { _profile_id: string }
         Returns: boolean
       }
+      create_visit_invitation: {
+        Args: { _recipient_id: string; _direction: string; _interests: string[]; _custom_interest: string; _sender_note: string }
+        Returns: string
+      }
+      respond_to_visit_invitation: {
+        Args: { _invitation_id: string; _response: string; _response_note: string }
+        Returns: string
+      }
+      get_my_visit_invitations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string; sender_id: string; recipient_id: string; direction: string; interests: string[];
+          custom_interest: string; reciprocal_answer: string | null; sender_note: string; status: string;
+          response_note: string; responded_at: string | null; created_at: string; sender_name: string;
+          recipient_name: string; sender_username: string | null; recipient_username: string | null
+        }[]
+      }
       get_profile_social_summary: {
         Args: { _profile_id: string }
         Returns: {
