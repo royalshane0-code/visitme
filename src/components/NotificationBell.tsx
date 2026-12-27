@@ -12,7 +12,8 @@ import './NotificationBell.css';
 
 type Props = {
   userId: string | null;
-  onOpenConnections: (tab: 'connections' | 'received' | 'sent') => void;\n  onOpenVisitInvitations: () => void;
+  onOpenConnections: (tab: 'connections' | 'received' | 'sent') => void;
+  onOpenVisitInvitations: () => void;
 };
 
 function notificationMessage(item: VisitMeNotification) {
@@ -23,7 +24,9 @@ function notificationMessage(item: VisitMeNotification) {
     case 'connection_request': return actor + ' sent you a connection request.';
     case 'connection_accepted': return actor + ' accepted your connection request.';
     case 'connection_declined': return actor + ' declined your connection request.';
-    case 'connection_cancelled': return actor + ' cancelled a connection request.';\n    case 'visit_invitation': return actor + ' sent you a Visit invitation.';\n    case 'visit_response': return actor + ' responded to your Visit invitation.';
+    case 'connection_cancelled': return actor + ' cancelled a connection request.';
+    case 'visit_invitation': return actor + ' sent you a Visit invitation.';
+    case 'visit_response': return actor + ' responded to your Visit invitation.';
     default: return 'You have a new VISITME notification.';
   }
 }
