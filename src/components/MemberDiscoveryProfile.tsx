@@ -54,7 +54,7 @@ export function MemberDiscoveryProfile({
   const [busy, setBusy] = useState<'like' | 'follow' | 'connect' | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [visitOpen, setVisitOpen] = useState(false);
-  const [visitDirection, setVisitDirection] = useState<'visit_you' | 'welcome_you' | 'meet_somewhere'>('visit_you');
+  const [visitDirection, setVisitDirection] = useState<'visit_you' | 'welcome_you' | 'meet_somewhere' | 'other'>('visit_you');\n  const [visitCustomDirection, setVisitCustomDirection] = useState('');
   const [visitInterests, setVisitInterests] = useState<string[]>([]);
   const [visitCustomInterest, setVisitCustomInterest] = useState('');
 
@@ -176,7 +176,7 @@ export function MemberDiscoveryProfile({
         _custom_interest: visitCustomInterest.trim(), _sender_note: visitNote.trim(),
       });
       if (error) throw error;
-      setVisitOpen(false); setVisitInterests([]); setVisitCustomInterest(''); setVisitNote('');
+      setVisitOpen(false); setVisitInterests([]); setVisitCustomInterest(''); setVisitCustomDirection(''); setVisitNote('');
       onShowToast('Visit invitation sent privately.');
     } catch (error) {
       onShowToast(error instanceof Error ? error.message : 'Visit invitation could not be sent.');
@@ -308,9 +308,9 @@ export function MemberDiscoveryProfile({
             <h2 id="member-visit-title">VISIT ME. I VISIT YOU.</h2>
             <label>I'd like to…</label>
             <div className="member-visit-choices">
-              {([['visit_you','Visit you'],['welcome_you','Welcome you'],['meet_somewhere','Meet somewhere']] as const).map(([value,label]) => <button key={value} type="button" className={visitDirection === value ? 'selected' : ''} aria-pressed={visitDirection === value} onClick={() => setVisitDirection(value)}>{label}</button>)}
+              {([['visit_you','Visit you'],['welcome_you','Welcome you'],['meet_somewhere','Meet somewhere'],['other','Other']] as const).map(([value,label]) => <button key={value} type="button" className={visitDirection === value ? 'selected' : ''} aria-pressed={visitDirection === value} onClick={() => setVisitDirection(value)}>{label}</button>)}
             </div>
-            <label>Interests</label>
+            {visitDirection === 'other' && <input aria-label="Other invitation" value={visitCustomDirection} onChange={(event) => setVisitCustomDirection(event.target.value)} maxLength={120} placeholder="Other — type here" required />}\n            <label>Interests</label>
             <div className="member-visit-interests">
               {['Sightseeing','Music','Culture','Food','Sports','Learning','Community'].map((interest) => <button key={interest} type="button" className={visitInterests.includes(interest) ? 'selected' : ''} aria-pressed={visitInterests.includes(interest)} onClick={() => setVisitInterests((current) => current.includes(interest) ? current.filter((item) => item !== interest) : current.length < 8 ? [...current, interest] : current)}>{interest}</button>)}
             </div>
@@ -318,7 +318,7 @@ export function MemberDiscoveryProfile({
 <label htmlFor="member-visit-note">Your note</label>
             <textarea id="member-visit-note" value={visitNote} onChange={(event) => setVisitNote(event.target.value)} maxLength={500} placeholder="Write a few words…"/>
             <p className="member-visit-safety">Private invitation. Never share addresses. Involve a trusted adult or guardian when arranging visits.</p>
-            <button className="button button-primary member-visit-submit" type="submit" disabled={visitBusy}>{visitBusy ? 'Sending…' : 'Send invitation'}</button>
+            <button className="button button-primary member-visit-submit" type="submit" disabled={visitBusy || (visitDirection === 'other' && !visitCustomDirection.trim())}>{visitBusy ? 'Sending…' : 'Send invitation'}</button>
           </form>
         </div>
       )}
