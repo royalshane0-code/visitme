@@ -32,6 +32,7 @@ import {
   Copy,
   Users,
   UserRound,
+  Footprints,
   Eye,
   Moon,
   Type,
@@ -255,6 +256,8 @@ function App() {
             onOpenMember={(memberId) => memberId === user?.id ? openView('profile') : setSelectedMemberId(memberId)}
             onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} />
         );
+      case 'visit-invitations':
+        return <VisitInvitationsView key={user?.id ?? 'guest'} userId={user?.id ?? null} onShowToast={showToast} />;
       case 'connections':
         return <ConnectionsView key={user?.id ?? 'guest'} userId={user?.id ?? null} initialTab={connectionsInitialTab} onOpenPeople={() => openView('people')} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} />;
       case 'discovery':
