@@ -811,9 +811,8 @@ function PeopleView({ userId, searchTerm, initialTab, onOpenProfile, onOpenMembe
                 )}
               </div>
             )}
-          </section>
           {visibleDiscoveries.length > 0 && (
-            <section className="people-directory-section" aria-labelledby="people-discoveries-heading">
+            <div className="people-directory-subsection" aria-labelledby="people-discoveries-heading">
               <div className="people-section-heading"><div><h2 id="people-discoveries-heading">{term ? 'Matching places, interests & experiences' : 'Recent discoveries'}</h2><span>{visibleDiscoveries.length} {visibleDiscoveries.length === 1 ? 'result' : 'results'}</span></div></div>
               <div className="people-discovery-list">
                 {visibleDiscoveries.map((item) => (
@@ -823,8 +822,9 @@ function PeopleView({ userId, searchTerm, initialTab, onOpenProfile, onOpenMembe
                   </article>
                 ))}
               </div>
-            </section>
+            </div>
           )}
+          </section>
           {myProfile && (!myProfile.is_discoverable || myProfile.profile_visibility !== 'public') && !term && <p className="people-private-note">Your profile is currently hidden from People. You can make it visible again in My Profile settings.</p>}
         </>
       )}
