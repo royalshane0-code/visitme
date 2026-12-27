@@ -13,6 +13,7 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
   const [category, setCategory] = useState<DiscoveryCategory>('All discoveries');
   const [items, setItems] = useState<DiscoveryItem[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
+  const [discoveryPhotos, setDiscoveryPhotos] = useState<Record<string, string>>({});
   const [selectedProfile, setSelectedProfile] = useState<DiscoveryProfile | null>(null);
   const [search, setSearch] = useState(initialSearch);
   const [loading, setLoading] = useState(true);
@@ -33,6 +34,72 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
         await getPublicProfileImage(profile.avatar_path, 'avatar'),
       ] as const));
       setAvatars(Object.fromEntries(avatarEntries));
+
+      // Match the People "Recent discoveries" cards: show the first approved,
+      // publicly featured post photo for each place discovery when one exists.
+      const placeItems = result.filter((item) => item.item_type === 'place');
+      const nextDiscoveryPhotos: Record<string, string> = {};
+      if (placeItems.length) {
+        try {
+          const client = requireSupabase();
+          const profileIds = [...new Set(placeItems.map((item) => item.profile.id))];
+          const placeIds = placeItems.map((item) => item.id);
+          let featuredLinks: Array<{ profile_id: string; post_id: string; member_place_id: string }> = [];
+          if (userId) {
+            const featuredResult = await client.from('profile_featured_discoveries')
+              .select('profile_id,post_id,member_place_id,post:posts!inner(visibility,moderation_status),place:member_places!inner(visibility)')
+              .in('profile_id', profileIds)
+              .in('member_place_id', placeIds)
+              .eq('post.visibility', 'public')
+              .eq('post.moderation_status', 'approved')
+              .eq('place.visibility', 'public');
+            if (featuredResult.error) throw featuredResult.error;
+            featuredLinks = (featuredResult.data ?? []) as unknown as typeof featuredLinks;
+          } else {
+            const featuredResult = await client.from('profile_featured_discoveries')
+              .select('profile_id,post_id,member_place_id')
+              .in('profile_id', profileIds)
+              .in('member_place_id', placeIds);
+            if (featuredResult.error) throw featuredResult.error;
+            featuredLinks = (featuredResult.data ?? []) as typeof featuredLinks;
+          }
+
+          const postIds = [...new Set(featuredLinks.map((item) => item.post_id))];
+          if (postIds.length) {
+            const mediaResult = await client.from('post_media')
+              .select('post_id,object_path,sort_order,created_at')
+              .in('post_id', postIds)
+              .eq('bucket_id', 'post-media')
+              .eq('media_type', 'image')
+              .order('sort_order', { ascending: true })
+              .order('created_at', { ascending: true });
+            if (mediaResult.error) throw mediaResult.error;
+
+            const firstImageByPost = new Map<string, string>();
+            for (const media of mediaResult.data ?? []) {
+              if (!firstImageByPost.has(media.post_id)) firstImageByPost.set(media.post_id, media.object_path);
+            }
+            const featuredPhotos = featuredLinks.flatMap((featured) => {
+              const objectPath = firstImageByPost.get(featured.post_id);
+              return objectPath
+                ? [{ key: featured.profile_id + ':' + featured.member_place_id, objectPath }]
+                : [];
+            });
+            if (featuredPhotos.length) {
+              const signedResult = await client.storage.from('post-media')
+                .createSignedUrls(featuredPhotos.map((photo) => photo.objectPath), 3600);
+              if (signedResult.error) throw signedResult.error;
+              Object.assign(nextDiscoveryPhotos, Object.fromEntries(featuredPhotos.flatMap((photo, index) => {
+                const signedUrl = signedResult.data?.[index]?.signedUrl;
+                return signedUrl ? [[photo.key, signedUrl] as const] : [];
+              })));
+            }
+          }
+        } catch (photoError) {
+          console.warn('VISITME could not load featured discovery photographs:', photoError);
+        }
+      }
+      setDiscoveryPhotos(nextDiscoveryPhotos);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Discoveries could not be loaded.');
     } finally {
@@ -149,7 +216,8 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
             return (
               <article className="discover-card" id={'discover-item-' + item.id} key={item.item_type + '-' + item.id}>
                 <button type="button" className="discover-card-main" onClick={() => setSelectedProfile(profile)} aria-label={'View ' + (profile.display_name || 'member') + ' profile'}>
-                  <div className="discover-card-art">
+                  <div className={'discover-card-art' + (discoveryPhotos[profile.id + ':' + item.id] ? ' has-photo' : '')}>
+                    {discoveryPhotos[profile.id + ':' + item.id] && <img className="discover-card-photo" src={discoveryPhotos[profile.id + ':' + item.id]} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
                     <span className="discover-card-category"><Icon size={14} />{item.category}</span>
                     <span className={'discover-kind ' + item.kind}>{item.kind === 'visited' ? 'Visited' : item.kind === 'want_to_visit' ? 'Wants to visit' : item.kind === 'interest' ? 'Interest' : 'Activity'}</span>
                     <div className="discover-card-art-icon"><Icon size={34} strokeWidth={1.45} /></div>
