@@ -54,8 +54,8 @@ begin
      or exists (select 1 from public.user_account_controls c where c.owner_id=_recipient_id and c.target_id=v_sender and c.control_type in ('restrict','block')) then
     raise exception 'This invitation cannot be sent.';
   end if;
-  insert into public.visit_invitations(sender_id,recipient_id,direction,interests,custom_interest,sender_note)
-  values(v_sender,_recipient_id,_direction,coalesce(_interests,'{}'),btrim(coalesce(_custom_interest,'')),btrim(coalesce(_sender_note,'')))
+  insert into public.visit_invitations(sender_id,recipient_id,direction,custom_direction,interests,custom_interest,sender_note)
+  values(v_sender,_recipient_id,_direction,case when _direction='other' then btrim(coalesce(_custom_direction,'')) else '' end,coalesce(_interests,'{}'),btrim(coalesce(_custom_interest,'')),btrim(coalesce(_sender_note,'')))
   returning id into v_id;
   select u.raw_user_meta_data #> array['visitme_preferences','notifications','visitInvitations'] into v_pref from auth.users u where u.id=_recipient_id;
   if v_pref is distinct from 'false'::jsonb then
@@ -99,13 +99,13 @@ $$;
 
 create or replace function public.get_my_visit_invitations()
 returns table (
-  id uuid, sender_id uuid, recipient_id uuid, direction text, interests text[], custom_interest text,
+  id uuid, sender_id uuid, recipient_id uuid, direction text, custom_direction text, interests text[], custom_interest text,
   reciprocal_answer text, sender_note text, status text, response_note text, responded_at timestamptz,
   created_at timestamptz, sender_name text, recipient_name text, sender_username text, recipient_username text
 )
 language sql stable security definer set search_path = ''
 as $$
-  select v.id,v.sender_id,v.recipient_id,v.direction,v.interests,v.custom_interest,v.reciprocal_answer,
+  select v.id,v.sender_id,v.recipient_id,v.direction,v.custom_direction,v.interests,v.custom_interest,v.reciprocal_answer,
     v.sender_note,v.status,v.response_note,v.responded_at,v.created_at,
     coalesce(sp.display_name,'VISITME member'),coalesce(rp.display_name,'VISITME member'),sp.username,rp.username
   from public.visit_invitations v
