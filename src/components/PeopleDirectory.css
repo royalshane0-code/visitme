@@ -182,6 +182,8 @@ html.visitme-dim-mode .people-directory > .page-header .button.button-outline:di
   cursor: pointer;
   transition: color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
+/* Keep inactive tab labels above WCAG AA contrast on the light tab surface. */
+.people-workspace-tabs button:not(.active) { color: #435966; }
 .people-workspace-tabs button:hover { color: #173d50; background: rgba(230,244,246,.85); }
 .people-workspace-tabs button.active {
   border-color: rgba(183,145,79,.36);
