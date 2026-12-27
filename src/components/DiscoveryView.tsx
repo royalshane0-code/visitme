@@ -186,11 +186,11 @@ export function DiscoveryView({ userId, onRequireAuth, initialSearch = '', focus
   const selectedProfileItems = useMemo(() => selectedProfile ? items.filter((item) => item.profile.id === selectedProfile.id) : [], [items, selectedProfile]);
 
   return (
-    <section className="discover-section discover-live" aria-labelledby="discover-heading">
+    <section className="discover-section discover-live" aria-labelledby={showMemberLanding ? "discover-member-heading" : "discover-heading"}>
       {showMemberLanding ? (
         <div className="discover-member-landing">
           <button type="button" className="discover-return-member" onClick={() => setShowMemberLanding(false)}><ArrowLeft size={15} /> Back to Discover</button>
-          <h2>A VISITME MEMBER</h2>
+          <h2 id="discover-member-heading">A VISITME MEMBER</h2>
         </div>
       ) : (
       <>
