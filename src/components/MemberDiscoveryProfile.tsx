@@ -54,7 +54,8 @@ export function MemberDiscoveryProfile({
   const [busy, setBusy] = useState<'like' | 'follow' | 'connect' | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [visitOpen, setVisitOpen] = useState(false);
-  const [visitDirection, setVisitDirection] = useState<'visit_you' | 'welcome_you' | 'meet_somewhere' | 'other'>('visit_you');\n  const [visitCustomDirection, setVisitCustomDirection] = useState('');
+  const [visitDirection, setVisitDirection] = useState<'visit_you' | 'welcome_you' | 'meet_somewhere' | 'other'>('visit_you');
+  const [visitCustomDirection, setVisitCustomDirection] = useState('');
   const [visitInterests, setVisitInterests] = useState<string[]>([]);
   const [visitCustomInterest, setVisitCustomInterest] = useState('');
 
@@ -310,7 +311,8 @@ export function MemberDiscoveryProfile({
             <div className="member-visit-choices">
               {([['visit_you','Visit you'],['welcome_you','Welcome you'],['meet_somewhere','Meet somewhere'],['other','Other']] as const).map(([value,label]) => <button key={value} type="button" className={visitDirection === value ? 'selected' : ''} aria-pressed={visitDirection === value} onClick={() => setVisitDirection(value)}>{label}</button>)}
             </div>
-            {visitDirection === 'other' && <input aria-label="Other invitation" value={visitCustomDirection} onChange={(event) => setVisitCustomDirection(event.target.value)} maxLength={120} placeholder="Other — type here" required />}\n            <label>Interests</label>
+            {visitDirection === 'other' && <input aria-label="Other invitation" value={visitCustomDirection} onChange={(event) => setVisitCustomDirection(event.target.value)} maxLength={120} placeholder="Other — type here" required />}
+            <label>Interests</label>
             <div className="member-visit-interests">
               {['Sightseeing','Music','Culture','Food','Sports','Learning','Community'].map((interest) => <button key={interest} type="button" className={visitInterests.includes(interest) ? 'selected' : ''} aria-pressed={visitInterests.includes(interest)} onClick={() => setVisitInterests((current) => current.includes(interest) ? current.filter((item) => item !== interest) : current.length < 8 ? [...current, interest] : current)}>{interest}</button>)}
             </div>
