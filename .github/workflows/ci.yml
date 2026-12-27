@@ -188,6 +188,18 @@ jobs:
               await page.getByRole('button', { name: 'People', exact: true }).first().click();
               const peopleHeading = page.getByRole('heading', { name: 'VISIT ME. I VISIT YOU.', exact: true });
               await peopleHeading.waitFor({ state: 'visible', timeout: 15000 });
+              const peopleTabs = page.getByRole('tablist', { name: 'People workspace' });
+              await peopleTabs.waitFor({ state: 'visible' });
+              if (await page.getByRole('button', { name: 'Visit Invitations', exact: true }).count() !== 0) {
+                throw new Error('The standalone Visit Invitations navigation item is still visible.');
+              }
+              await peopleTabs.getByRole('tab', { name: 'Received' }).click();
+              await page.getByRole('heading', { name: 'Received invitations', exact: true }).waitFor({ state: 'visible' });
+              await page.getByText('Sign in to view your invitations.', { exact: true }).waitFor({ state: 'visible' });
+              await peopleTabs.getByRole('tab', { name: 'Sent' }).click();
+              await page.getByRole('heading', { name: 'Sent invitations', exact: true }).waitFor({ state: 'visible' });
+              await peopleTabs.getByRole('tab', { name: 'Discover' }).click();
+              await peopleHeading.waitFor({ state: 'visible' });
               const peopleHeadingBox = await peopleHeading.boundingBox();
               const lightHeading = await peopleHeading.evaluate(element => ({
                 color: getComputedStyle(element).color,
