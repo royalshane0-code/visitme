@@ -351,3 +351,6 @@ html.visitme-dim-mode .people-discovery-placeholder { color: #e4c88f; background
   .people-workspace-tabs button:first-child span{font-size:.66rem;line-height:1.15}
   .people-workspace-refresh{align-self:flex-end;min-height:42px}
 }
+
+/* Preserve readable contrast when the refresh action is temporarily disabled. */
+.people-workspace-refresh:disabled { color: #064d69; }
