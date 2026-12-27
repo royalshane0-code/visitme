@@ -272,13 +272,13 @@ function App() {
               onFocusConsumed={() => setDiscoveryFocus((current) => current ? { ...current, id: null, search: '' } : null)}
               backLabel={discoveryFocus?.memberName}
               onBackToMember={discoveryFocus?.memberId ? () => { const memberId = discoveryFocus.memberId; setSelectedMemberId(memberId); openView('people'); } : undefined}
-              onOpenMemberProfile={(memberId) => { if (memberId === user?.id) openView('profile'); else { setSelectedMemberId(memberId); openView('people'); } }} />
+              onOpenMemberProfile={(memberId) => { setSelectedMemberId(memberId); openView('people'); }} />
           </Suspense>
         );
       case 'settings':
         return <SettingsView key={user?.id ?? 'guest'} user={user} onOpenProfile={() => openView('profile')} onOpenConnections={() => openView('connections')} onRequireAuth={() => setAuthOpen(true)} onShowToast={showToast} />;
       default:
-        return <HomeView user={user} onOpenView={openView} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} onOpenMemberProfile={(memberId) => { if (memberId === user?.id) openView('profile'); else { setSelectedMemberId(memberId); openView('people'); } }} />;
+        return <HomeView user={user} onOpenView={openView} onShowToast={showToast} onRequireAuth={() => setAuthOpen(true)} onOpenMemberProfile={(memberId) => { setSelectedMemberId(memberId); openView('people'); }} />;
     }
   };
 
