@@ -59,3 +59,16 @@
   .connections-actions { width: 100%; padding-left: 65px; justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { .connections-loader,.connections-spin { animation: none; } }
+
+
+/* Profile entry points in the Connections workspace. */
+.connections-avatar-button { padding: 0; cursor: pointer; }
+.connections-avatar-button:focus-visible,
+.connections-person-link:focus-visible { outline: 3px solid #b99552; outline-offset: 3px; }
+.connections-person-link { padding: 0; border: 0; color: inherit; background: transparent; font: inherit; font-weight: 850; text-align: left; cursor: pointer; }
+.connections-person-link:hover { color: #8d6c36; text-decoration: underline; }
+.visit-invitation-member-link { padding: 0; border: 0; color: #315b68; background: transparent; font: inherit; font-weight: 850; text-align: left; cursor: pointer; }
+.visit-invitation-member-link:hover { color: #94713a; text-decoration: underline; }
+.visit-invitation-member-link:focus-visible { outline: 2px solid #b99552; outline-offset: 2px; }
+html.visitme-dim-mode .connections-person-link,
+html.visitme-dim-mode .visit-invitation-member-link { color: #e5c98f; }
