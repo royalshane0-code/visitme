@@ -544,7 +544,7 @@ function PeopleView({ userId, searchTerm, initialTab, onOpenProfile, onOpenMembe
     }
     if (previous) setLoading(false);
     else if (!quiet) setLoading(true);
-    setRefreshing(Boolean(previous || quiet));
+    setRefreshing(quiet);
     setError('');
     try {
       // Load the member directory first; discoveries are secondary content.
