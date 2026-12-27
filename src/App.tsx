@@ -445,18 +445,6 @@ function App() {
   );
 }
 
-function PageHeader({ title, description, action }: { title: string; description?: string; action?: React.ReactNode }) {
-  return (
-    <div className="page-header">
-      <div>
-        <h1>{title}</h1>
-        {description && <p>{description}</p>}
-      </div>
-      {action}
-    </div>
-  );
-}
-
 function DeferredSection({ children, minHeight, name }: { children: ReactNode; minHeight: number; name: string }) {
   const sectionRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
