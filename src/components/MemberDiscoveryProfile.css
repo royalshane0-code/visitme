@@ -25,7 +25,7 @@
 .member-discovery-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .member-discovery-photo-card{min-width:0;overflow:hidden;border:1px solid #e0eaee;border-radius:16px;background:#fbfdfd}
 .member-discovery-photo-link{display:block;position:relative;width:100%;padding:0;border:0;background:#e9f1f4;cursor:pointer;text-align:left}
-.member-discovery-photo-link img{display:block;width:100%;height:clamp(170px,24vw,270px);object-fit:cover}
+.member-discovery-photo-link img{display:block;width:100%;height:clamp(170px,24vw,270px);object-fit:contain;background:#071016}
 .member-discovery-photo-link>span{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:8px 12px;border-radius:10px;background:rgba(15,43,57,.88);color:#fff;font-size:.75rem;font-weight:800}
 .member-discovery-photo-caption{display:flex;flex-direction:column;gap:3px;padding:11px 13px 5px}
 .member-discovery-photo-caption strong{color:#183b4f;font-size:.88rem;overflow-wrap:anywhere}
