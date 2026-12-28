@@ -2370,3 +2370,39 @@ html.visitme-dim-mode .app-shell .feed-empty-icon {
   background: #b9edf0;
   border-color: #4babb8;
 }
+
+
+/* Account-menu VISITME share shortcut: reuse the Welcome sharing panel at dropdown width. */
+.account-menu-share-wrap {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  margin: 4px 0 8px;
+}
+.account-menu-share-trigger {
+  display: grid !important;
+  place-items: center;
+  width: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0 !important;
+  border: 1px solid #dce6eb !important;
+  border-radius: 50%;
+  color: #24465e !important;
+  background: linear-gradient(135deg,#fff 0%,#f8e7bf 100%) !important;
+  cursor: pointer;
+}
+.account-menu-share-trigger:hover {
+  border-color: #c6dce7 !important;
+  background: #f2f8fb !important;
+}
+.account-menu-share-trigger:focus-visible {
+  outline: 3px solid #d69c35;
+  outline-offset: 3px;
+}
+.account-menu-share-panel {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+}
