@@ -333,6 +333,8 @@ html.visitme-dim-mode .people-directory > .page-header .button.button-outline:di
 }
 html.visitme-dim-mode .people-workspace-tabs { border-color: #425965; background: rgba(25,40,49,.94); }
 html.visitme-dim-mode .people-workspace-tabs button { color: #c4d1d7; }
+/* Dim Mode must override the light-theme AA color override above. */
+html.visitme-dim-mode .people-workspace-tabs button[role="tab"]:not(.active) { color: #c4d1d7 !important; }
 html.visitme-dim-mode .people-workspace-tabs button.active { color: #fff; background: linear-gradient(135deg,#31596b,#1d3c4d); }
 html.visitme-dim-mode .people-discovery-card { border-color: #42545d; background: linear-gradient(145deg,#24343d,#1b2a33); }
 html.visitme-dim-mode .people-discovery-owner { color: #c3d0d5; }
