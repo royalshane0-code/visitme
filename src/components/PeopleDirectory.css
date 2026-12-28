@@ -188,7 +188,8 @@ html.visitme-dim-mode .people-directory > .page-header .button.button-outline:di
   transition: color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 /* Keep inactive tab labels above WCAG AA contrast on the light tab surface. */
-.people-workspace-tabs button:not(.active) { color: #435966; }
+/* Use enough specificity to win over the app-shell button palette without changing Dim Mode. */
+html:not(.visitme-dim-mode) .app-shell .people-workspace-nav .people-workspace-tabs button[role="tab"]:not(.active):not(:hover) { color: #435966; }
 .people-workspace-tabs button:hover { color: #173d50; background: rgba(230,244,246,.85); }
 .people-workspace-tabs button.active {
   border-color: rgba(183,145,79,.36);
