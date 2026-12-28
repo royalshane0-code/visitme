@@ -2,7 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 const DiscoveryView = lazy(() => import('@/components/DiscoveryView').then((module) => ({ default: module.DiscoveryView })));
 import { StoryGallery } from '@/components/StoryGallery';
 import { RoyaltySocialFooter } from '@/components/RoyaltySocialFooter';
-const RoyaltyMusicSection = lazy(() => import('@/components/RoyaltyMusicSection').then((module) => ({ default: module.RoyaltyMusicSection })));
 import { AuthPanel } from '@/components/AuthPanel';
 const FeedView = lazy(() => import('@/components/FeedView').then((module) => ({ default: module.FeedView })));
 import { ProfileView } from '@/components/ProfileView';
@@ -546,9 +545,6 @@ function HomeView({ user, onOpenView, onShowToast, onRequireAuth, onOpenMemberPr
       </DeferredSection>
       <DeferredSection name="feed" minHeight={620}>
         <FeedView user={user} onRequireAuth={onRequireAuth} onShowToast={onShowToast} />
-      </DeferredSection>
-      <DeferredSection name="music" minHeight={240}>
-        <RoyaltyMusicSection />
       </DeferredSection>
     </div>
   );
