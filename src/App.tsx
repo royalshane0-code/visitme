@@ -60,6 +60,8 @@ function App() {
   const [peopleInitialTab, setPeopleInitialTab] = useState<'discover' | 'received' | 'sent'>('discover');
   const [searchTerm, setSearchTerm] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
+  const [accountShareOpen, setAccountShareOpen] = useState(false);
+  const [accountShareFeedback, setAccountShareFeedback] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [savingQuickAccessibility, setSavingQuickAccessibility] = useState(false);
@@ -134,6 +136,30 @@ function App() {
 
 
   const showToast = useCallback((message: string) => setToast(message), []);
+  const accountShareUrl = 'https://visitme-7sy3.onrender.com';
+  const accountShareText = 'Discover VISITME — meet people, discover places, and experience life.';
+  const encodedAccountShareUrl = encodeURIComponent(accountShareUrl);
+  const encodedAccountShareText = encodeURIComponent(accountShareText);
+  const copyAccountShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(accountShareUrl);
+      setAccountShareFeedback('VISITME link copied. Ready to share!');
+    } catch {
+      setAccountShareFeedback('Copy is unavailable in this browser. Try More apps to share the link.');
+    }
+  };
+  const shareAccountWithMoreApps = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'VISITME', text: accountShareText, url: accountShareUrl });
+        setAccountShareFeedback('');
+      } catch (error) {
+        if (error instanceof Error && error.name !== 'AbortError') setAccountShareFeedback('Sharing could not be opened. Please choose another option.');
+      }
+    } else {
+      await copyAccountShareLink();
+    }
+  };
 
   const savedAccessibilityPreferences = (user?.user_metadata?.visitme_preferences as {
     accessibility?: { easyMode?: boolean; textScale?: 'standard' | 'large' | 'largest' };
@@ -358,6 +384,29 @@ function App() {
                           <option value="high">High contrast</option>
                         </select>
                       </label>
+                      <div className="account-menu-share-wrap">
+                        <button className="account-menu-share-trigger" type="button" aria-label="Share VISITME" aria-expanded={accountShareOpen} aria-controls="account-menu-share-panel" onClick={() => { setAccountShareOpen((open) => !open); setAccountShareFeedback(''); }}>
+                          <Share2 size={18} aria-hidden="true" />
+                        </button>
+                        {accountShareOpen && (
+                          <section className="visitme-welcome-share-panel account-menu-share-panel" id="account-menu-share-panel" aria-label="Share VISITME on social media">
+                            <div className="visitme-welcome-share-heading">
+                              <span>Spread the word</span>
+                              <button type="button" onClick={() => { setAccountShareOpen(false); setAccountShareFeedback(''); }} aria-label="Close sharing options"><X size={17} /></button>
+                            </div>
+                            <div className="visitme-welcome-share-options">
+                              <a href={"https://wa.me/?text=" + encodedAccountShareText + "%20" + encodedAccountShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => setAccountShareOpen(false)}><span className="visitme-share-mark visitme-share-whatsapp">WA</span> WhatsApp</a>
+                              <a href={"https://www.facebook.com/sharer/sharer.php?u=" + encodedAccountShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => setAccountShareOpen(false)}><span className="visitme-share-mark visitme-share-facebook">f</span> Facebook</a>
+                              <a href={"https://twitter.com/intent/tweet?text=" + encodedAccountShareText + "&url=" + encodedAccountShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => setAccountShareOpen(false)}><span className="visitme-share-mark visitme-share-x">𝕏</span> X</a>
+                              <a href={"https://t.me/share/url?url=" + encodedAccountShareUrl + "&text=" + encodedAccountShareText} target="_blank" rel="noopener noreferrer" onClick={() => setAccountShareOpen(false)}><span className="visitme-share-mark visitme-share-telegram">➤</span> Telegram</a>
+                              <a href={"https://www.linkedin.com/sharing/share-offsite/?url=" + encodedAccountShareUrl} target="_blank" rel="noopener noreferrer" onClick={() => setAccountShareOpen(false)}><span className="visitme-share-mark visitme-share-linkedin">in</span> LinkedIn</a>
+                              <button type="button" onClick={() => void copyAccountShareLink()}><span className="visitme-share-mark visitme-share-copy"><Copy size={15} /></span> Copy link</button>
+                              <button type="button" onClick={() => void shareAccountWithMoreApps()}><span className="visitme-share-mark visitme-share-more"><Share2 size={15} /></span> More apps</button>
+                            </div>
+                            {accountShareFeedback && <p className="visitme-welcome-share-feedback" role="status">{accountShareFeedback}</p>}
+                          </section>
+                        )}
+                      </div>
                       <div className="menu-divider" />
                       <p className="account-menu-section-title">Quick accessibility</p>
                       <button
