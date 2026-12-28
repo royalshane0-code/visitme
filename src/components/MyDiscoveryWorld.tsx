@@ -24,6 +24,7 @@ const interestOptions = [
 
 export function MyDiscoveryWorld({ userId, onShowToast }: { userId: string | null; onShowToast: (message: string) => void }) {
   const [tab, setTab] = useState<Tab>('places');
+  const [isExpanded, setIsExpanded] = useState(false);
   const tabButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [interests, setInterests] = useState<string[]>([]);
   const [savingInterests, setSavingInterests] = useState(false);
@@ -128,8 +129,9 @@ export function MyDiscoveryWorld({ userId, onShowToast }: { userId: string | nul
     <section className="my-discovery-world" aria-labelledby="my-discovery-world-title">
       <header className="my-discovery-world-heading">
         <div><span>YOUR PERSONAL DISCOVERY SPACE</span><h2 id="my-discovery-world-title">My Discovery World</h2><p>Your places, memories, interests and the experiences you want to share.</p></div>
-        <Compass size={27} aria-hidden="true" />
+        <button className="my-discovery-world-toggle" type="button" aria-label={isExpanded ? 'Collapse My Discovery World content' : 'Expand My Discovery World content'} aria-expanded={isExpanded} aria-controls="my-discovery-world-content" onClick={() => setIsExpanded((expanded) => !expanded)}><Compass size={23} aria-hidden="true" /></button>
       </header>
+      <div id="my-discovery-world-content" hidden={!isExpanded}>
       <nav className="my-discovery-world-tabs" role="tablist" aria-label="My Discovery World sections">
         {tabs.map(({ id, label, icon: Icon }, index) => <button key={id} ref={(element) => { tabButtonRefs.current[index] = element; }} id={`my-discovery-tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls="my-discovery-world-panel" tabIndex={tab === id ? 0 : -1} className={tab === id ? 'active' : ''} onClick={() => setTab(id)} onKeyDown={(event) => { let nextIndex = index; if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length; else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length; else if (event.key === 'Home') nextIndex = 0; else if (event.key === 'End') nextIndex = tabs.length - 1; else return; event.preventDefault(); setTab(tabs[nextIndex].id); tabButtonRefs.current[nextIndex]?.focus(); }}><Icon size={17} />{label}</button>)}
       </nav>
@@ -151,6 +153,7 @@ export function MyDiscoveryWorld({ userId, onShowToast }: { userId: string | nul
             return <article className="my-discovery-collection" key={collection.id}><header><div><h4>{collection.name}</h4><span>Private collection · {collectionItems.length} saved</span></div><button type="button" aria-label={'Delete ' + collection.name} onClick={() => void deleteCollection(collection.id)}><Trash2 size={15} /></button></header>{collection.description && <p>{collection.description}</p>}<div className="my-discovery-saved-places">{savedPlaces.map(({ item, place }) => <div key={item.id}><span><MapPin size={13} />{place!.place_name}{place!.location_label ? ' · ' + place!.location_label : ''}</span><button type="button" aria-label={'Remove ' + place!.place_name} onClick={() => void removePlace(item)}><Trash2 size={13} /></button></div>)}{!savedPlaces.length && <small>No places saved here yet.</small>}</div><div className="my-discovery-add-place"><select aria-label={'Choose a place for ' + collection.name} value={placeChoices[collection.id] ?? ''} onChange={(event) => setPlaceChoices((current) => ({ ...current, [collection.id]: event.target.value }))}><option value="">Choose a public discovery</option>{places.filter((place) => !collectionPlaceIds.has(place.id)).map((place) => <option key={place.id} value={place.id}>{place.place_name}{place.location_label ? ' · ' + place.location_label : ''}</option>)}</select><button type="button" onClick={() => void addPlace(collection.id)} disabled={!placeChoices[collection.id]}><Plus size={14} /> Add</button></div></article>;
           })}</div> : <p className="my-discovery-empty">Create your first collection. Try Places I Love, Places to Visit or My Memories.</p>}
         </section>}
+      </div>
       </div>
     </section>
   );

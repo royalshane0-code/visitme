@@ -3,7 +3,6 @@
 .my-discovery-world-heading>div>span,.my-discovery-subheading>div>span{color:#9a7845;font-size:.58rem;font-weight:850;letter-spacing:.15em}
 .my-discovery-world-heading h2{margin:5px 0;color:#123b60;font-size:1.55rem;letter-spacing:-.035em}
 .my-discovery-world-heading p,.my-discovery-subheading p{margin:0;color:#6c8292;font-size:.78rem;line-height:1.55}
-.my-discovery-world-heading>svg{color:#9a7845}
 .my-discovery-world-tabs{display:flex;gap:7px;overflow-x:auto;padding:4px 2px 12px;border-bottom:1px solid #e7edf1;scrollbar-width:thin}
 .my-discovery-world-tabs button{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 15px;border:1px solid #e0e9ee;border-radius:999px;background:#fff;color:#526c7c;font:inherit;font-size:.75rem;font-weight:750;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
 .my-discovery-world-tabs button.active{border-color:#19a8b4;background:linear-gradient(110deg,#e6fbfc,#fff8e8);color:#087f91;box-shadow:0 3px 10px rgba(15,151,166,.09)}
@@ -50,3 +49,10 @@ html.visitme-dim-mode .my-discovery-create-collection input,html.visitme-dim-mod
 html.visitme-dim-mode .my-discovery-count{background:#23434a;color:#c8f5f4}
 @media(max-width:760px){.my-discovery-create-collection{grid-template-columns:1fr 1fr}.my-discovery-create-collection button{min-height:40px}.my-discovery-collection-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.my-discovery-world{padding:14px}.my-discovery-world-heading h2{font-size:1.3rem}.my-discovery-world-tabs button{min-height:40px;padding:0 12px;font-size:.69rem}.my-discovery-create-collection{grid-template-columns:1fr}.my-discovery-footer{align-items:stretch;flex-direction:column}.my-discovery-footer button{width:100%}}
+
+.my-discovery-world-heading{align-items:center}
+.my-discovery-world-toggle{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:1px solid #e4e9e8;border-radius:50%;background:rgba(255,255,255,.78);color:#9a7845;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+.my-discovery-world-toggle:hover{border-color:#c7b58e;background:#fff8e8}
+.my-discovery-world-toggle:focus-visible{outline:3px solid #bd9857;outline-offset:3px}
+html.visitme-dim-mode .my-discovery-world-toggle{border-color:#52636a;background:#22333e;color:#e2c78f}
+html.visitme-dim-mode .my-discovery-world-toggle:hover{background:#2b414d}
