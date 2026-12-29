@@ -6,9 +6,12 @@ do $test$
 declare
   immediate_user uuid := gen_random_uuid();
   delayed_user uuid := gen_random_uuid();
+  uncertain_user uuid := gen_random_uuid();
   event_row record;
   event_count integer;
   accepted boolean;
+  event_status text;
+  error_code text;
 begin
   if exists (select 1 from private.member_onboarding_outbox) then
     raise exception 'Run this test only when the VISITME-TEST onboarding queue is empty.';
@@ -30,6 +33,13 @@ begin
   if event_count <> 1 then
     raise exception 'Immediate confirmation did not enqueue exactly one event.';
   end if;
+
+  update private.member_onboarding_outbox
+  set status = 'processing',
+      attempt_count = 8,
+      locked_at = now() - interval '20 minutes',
+      lock_token = gen_random_uuid()
+  where user_id = immediate_user;
 
   insert into auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -59,6 +69,52 @@ begin
   if event_count <> 1 then
     raise exception 'Delayed confirmation did not deduplicate to exactly one event.';
   end if;
+
+  update private.member_onboarding_outbox
+  set next_attempt_at = now() + interval '1 hour'
+  where user_id = delayed_user;
+
+  insert into auth.users (
+    id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_user_meta_data, created_at, updated_at
+  ) values (
+    uncertain_user, 'authenticated', 'authenticated',
+    'onboarding-uncertain-' || uncertain_user::text || '@example.invalid',
+    '', now(), jsonb_build_object('display_name', 'Onboarding Test'),
+    now(), now()
+  );
+
+  update private.member_onboarding_outbox
+  set status = 'processing',
+      attempt_count = 8,
+      locked_at = now() - interval '20 minutes',
+      lock_token = gen_random_uuid(),
+      welcome_send_started_at = now() - interval '20 minutes'
+  where user_id = uncertain_user;
+
+  select count(*) into event_count
+  from public.claim_member_onboarding_events(10, false);
+  if event_count <> 0 then
+    raise exception 'Exhausted stale locks should be finalized, not reclaimed.';
+  end if;
+
+  select status, last_error_code into event_status, error_code
+  from private.member_onboarding_outbox
+  where user_id = immediate_user;
+  if event_status <> 'dead' or error_code <> 'worker_attempts_exhausted' then
+    raise exception 'Exhausted contact-sync lock was not finalized as dead.';
+  end if;
+
+  select status, last_error_code into event_status, error_code
+  from private.member_onboarding_outbox
+  where user_id = uncertain_user;
+  if event_status <> 'review' or error_code <> 'welcome_delivery_uncertain' then
+    raise exception 'Exhausted welcome-send lock was not sent to manual review.';
+  end if;
+
+  update private.member_onboarding_outbox
+  set next_attempt_at = now()
+  where user_id = delayed_user;
 
   select * into event_row
   from public.claim_member_onboarding_events(10, false)
