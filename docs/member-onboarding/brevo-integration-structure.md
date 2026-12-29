@@ -158,7 +158,7 @@ Comparison against live `supabase_migrations.schema_migrations` (via Supabase mi
 | `20261227014909_anon_featured_discovery_media` | `20261226172000_anon_featured_discovery_media` |
 | `20261227030145_visit_invitations` | `20261227030000_visit_invitations` |
 
-The remaining 12 production-only filenames in the ZIP gap are:
+The 12 production-only filenames in the ZIP gap that are not the eight timestamp-paired entries are:
 - `20261223121836_resource_guardian_ledger`
 - `20261223155416_account_safety_controls_and_enforcement`
 - `20261223155654_safe_account_deletion_and_admin_audit_foundation`
@@ -170,7 +170,6 @@ The remaining 12 production-only filenames in the ZIP gap are:
 - `20261223161243_release_storage_ownership_before_account_deletion`
 - `20261223161346_expose_admin_audit_to_active_admins`
 - `20261224130512_secure_connection_lifecycle_and_notifications`
-
-Correction: the list above contains 11 named entries; the remaining production-only entry is `20261226015345_harden_storage_visibility_and_safety_grants`, which is already included in the timestamp-pair table. Thus the production-only set excluding timestamp-paired names contains 11 entries, not 12.
+- `20261226133158_visit_me_discovery_profiles`
 
 **Decision:** this archive does not provide a complete baseline. Do not run `db push`, `migration repair`, `db reset`, or apply any reconstructed migration to production. The next reconciliation task is to fetch and compare SQL bodies for the timestamp-paired files, inspect the production-only migration bodies from the authoritative source/recovery material, and determine whether the single main-only migration was intentionally unapplied or superseded. Only after this should a clean source history be prepared. No production changes were made during this reconciliation.
