@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "@supabase/supabase-js";
 import {
   classifyBrevoResponse,
   constantTimeEqual,
@@ -263,7 +263,11 @@ async function processEvent(
       return;
     }
 
-    await updateEvent(admin, event, "sent", { markSent: true });
+    const sentMarked = await updateEvent(admin, event, "sent", { markSent: true });
+    if (!sentMarked) {
+      counts.lock_lost += 1;
+      return;
+    }
     counts.welcome_queued += 1;
   } catch {
     // Never log recipient data or raw provider responses.
