@@ -397,7 +397,9 @@ async function handleRequest(req: Request): Promise<Response> {
   const claimRpc = admin.rpc as unknown as (
     name: string,
     args: Record<string, unknown>,
-  ) => Promise<{ data: QueueEvent[] | null; error: { message: string } | null }>;
+  ) => Promise<
+    { data: QueueEvent[] | null; error: { message: string } | null }
+  >;
   const { data: events, error: claimError } = await claimRpc(
     "claim_member_onboarding_events",
     {
