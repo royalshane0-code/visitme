@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: visitme-member-onboarding
@@ -27,6 +27,9 @@ jobs:
     name: Verify onboarding worker
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: supabase/functions/member-onboarding-worker
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -34,21 +37,12 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Format source
-        run: deno fmt supabase/functions/member-onboarding-worker
-      - name: Commit formatting changes
-        run: |
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add supabase/functions/member-onboarding-worker
-            git commit -m "style: format member onboarding worker"
-            git push
-          fi
+      - name: Format check
+        run: deno fmt --check .
       - name: Lint
-        run: deno lint supabase/functions/member-onboarding-worker
+        run: deno lint .
       - name: Unit tests
-        run: deno test supabase/functions/member-onboarding-worker
+        run: deno test .
 
   process-test-queue:
     name: Process VISITME-TEST onboarding queue
