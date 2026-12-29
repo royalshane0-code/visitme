@@ -417,9 +417,13 @@ async function handleRequest(req: Request): Promise<Response> {
     return json({ error: "Server configuration is incomplete." }, 503);
   }
 
-  const listId = Number(Deno.env.get("BREVO_LIST_ID") ?? "5");
+  const listIdValue = Deno.env.get("BREVO_LIST_ID") ?? "";
+  const listId = /^\\d+$/.test(listIdValue) ? Number(listIdValue) : Number.NaN;
   if (!Number.isSafeInteger(listId) || listId < 1) {
     return json({ error: "Brevo list configuration is invalid." }, 503);
+  }
+  if (listId === 5 && Deno.env.get("BREVO_ALLOW_PRODUCTION_LIST") !== "true") {
+    return json({ error: "Production Brevo list is blocked in this environment." }, 503);
   }
 
   const welcomeTemplateValue = Deno.env.get("BREVO_WELCOME_TEMPLATE_ID") ?? "";
