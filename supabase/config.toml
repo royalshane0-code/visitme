@@ -1,0 +1,2 @@
+[functions.member-onboarding-worker]
+verify_jwt = false
