@@ -142,7 +142,7 @@ async function callBrevo(
         : {}),
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(10_000),
   });
 }
 
@@ -437,7 +437,7 @@ async function handleRequest(req: Request): Promise<Response> {
   const { data: events, error: claimError } = await admin.rpc(
     "claim_member_onboarding_events",
     {
-      p_limit: 25,
+      p_limit: 5,
       p_include_welcome: welcomeEnabled,
     },
   );
