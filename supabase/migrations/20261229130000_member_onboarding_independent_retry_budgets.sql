@@ -78,7 +78,8 @@ begin
         and q.welcome_attempt_count < 8
       )
       or (
-        q.status = 'retry'
+        p_include_welcome
+        and q.status = 'retry'
         and q.next_attempt_at <= now()
         and q.contact_synced_at is not null
         and q.welcome_attempt_count < 8
