@@ -89,7 +89,11 @@ begin
         and q.locked_at < now() - interval '15 minutes'
         and (
           (q.contact_synced_at is null and q.contact_sync_attempt_count < 8)
-          or (q.contact_synced_at is not null and q.welcome_attempt_count < 8)
+          or (
+            p_include_welcome
+            and q.contact_synced_at is not null
+            and q.welcome_attempt_count < 8
+          )
         )
       )
     )
