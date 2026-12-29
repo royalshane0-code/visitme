@@ -106,7 +106,9 @@ async function callBrevo(
       "accept": "application/json",
       "content-type": "application/json",
       "api-key": apiKey,
-      ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
+      ...(options.idempotencyKey
+        ? { "Idempotency-Key": options.idempotencyKey }
+        : {}),
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(20_000),
