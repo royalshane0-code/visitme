@@ -97,6 +97,10 @@ BEGIN
       AND NOT (n.nspname='public' AND p.proname IN ('create_connection_notification','request_connection','respond_to_connection'))
       AND NOT (n.nspname='private' AND p.proname='lock_connection_pair_for_block_change')
       AND NOT (n.nspname='public' AND p.proname IN ('create_visit_invitation','respond_to_visit_invitation','get_my_visit_invitations','can_view_discovery_profile','can_view_featured_discovery_media','get_profile_social_summary','record_profile_impression','save_profile_featured_discoveries','record_report_case_event','record_report_evidence','get_report_case_evidence','get_report_case_events','submit_report_appeal','list_report_appeals','decide_report_appeal','transition_report_case','get_my_report_cases','consume_report_submission_slot','has_report_moderator_permission','get_my_report_moderator_permissions','set_report_moderator_role','list_report_moderators','assign_report_case','apply_report_content_enforcement','reverse_report_content_enforcement','notify_report_case_created','is_visitme_admin_target','record_visitme_admin_audit','release_visitme_storage_ownership','set_visitme_suspension'))
+      -- Onboarding worker RPCs and its private Auth trigger are feature-owned functions,
+      -- verified by the onboarding harness rather than production schema parity.
+      AND NOT (n.nspname='public' AND p.proname IN ('claim_member_onboarding_events','update_member_onboarding_event'))
+      AND NOT (n.nspname='private' AND p.proname='enqueue_member_onboarding_confirmation')
   )
   SELECT
     (SELECT count(*) FROM actual),
