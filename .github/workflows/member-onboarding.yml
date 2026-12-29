@@ -79,7 +79,7 @@ jobs:
         run: |
           response_file="$(mktemp)"
           status="$(curl --silent --show-error --output "$response_file" --write-out "%{http_code}" \
-            --max-time 90 \
+            --max-time 120 \
             --request POST "$SUPABASE_URL/functions/v1/member-onboarding-worker" \
             --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
             --header "Content-Type: application/json" \
