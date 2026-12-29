@@ -34,6 +34,7 @@ begin
   update private.member_onboarding_outbox
   set status = 'processing',
       attempt_count = 8,
+      contact_sync_attempt_count = 8,
       locked_at = now() - interval '20 minutes',
       lock_token = gen_random_uuid()
   where user_id = immediate_user;
