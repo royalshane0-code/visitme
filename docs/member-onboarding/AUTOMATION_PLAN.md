@@ -10,7 +10,8 @@ The draft HTML is in `welcome-email.html`. It uses the live VISITME URL and a sh
 
 ## Brevo contact synchronization
 
-- Add confirmed members to `VISITME Members` (list ID `5`).
+- Production: add confirmed members to `VISITME Members` (list ID `5`).
+- VISITME-TEST: use a separate dedicated test list. The worker blocks list ID `5` unless the explicit production-only `BREVO_ALLOW_PRODUCTION_LIST=true` flag is set.
 - Update only the `FIRSTNAME` attribute when available.
 - Do not set or overwrite `OPT_IN`; preserve any existing contact preference.
 - Do not import the existing VISITME member base in bulk.
