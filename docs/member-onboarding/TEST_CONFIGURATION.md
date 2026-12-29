@@ -14,7 +14,7 @@ In the VISITME-TEST Supabase project, open **Project Settings → Edge Functions
 
 Supabase supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Do not create duplicate values for them.
 
-Do not set `BREVO_ALLOW_PRODUCTION_LIST` in VISITME-TEST. The worker refuses production list ID `5` unless that separate production-only flag is explicitly enabled. Do not set `BREVO_WELCOME_SENDING_ENABLED=true` yet. Leave it unset or false until the sender domain is authenticated, the template is approved and the test plan is signed off. Do not set a template ID until the template exists in Brevo.
+Do not set `BREVO_ALLOW_PRODUCTION_LIST` in VISITME-TEST. The worker hard-blocks production list ID `5` whenever it is running in VISITME-TEST, even if the flag is accidentally set. Only the production project ref can use list `5`, and it still requires the separate `BREVO_ALLOW_PRODUCTION_LIST=true` flag. Do not set `BREVO_WELCOME_SENDING_ENABLED=true` yet. Leave it unset or false until the sender domain is authenticated, the template is approved and the test plan is signed off. Do not set a template ID until the template exists in Brevo.
 
 ## 2. GitHub Actions repository secrets
 
