@@ -3,6 +3,7 @@ import {
   classifyBrevoResponse,
   constantTimeEqual,
   firstNameFromDisplayName,
+  isAllowedBrevoListId,
   retryDelaySeconds,
   safeErrorCode,
   shouldMoveToManualReview,
@@ -58,4 +59,12 @@ Deno.test("error codes contain no provider response text or personal data", () =
     safeErrorCode("worker:unexpected failure"),
     "worker_unexpected_failure",
   );
+});
+
+Deno.test("production Brevo list is blocked unless explicitly allowed", () => {
+  assertEquals(isAllowedBrevoListId(5, false), false);
+  assertEquals(isAllowedBrevoListId(5, true), true);
+  assertEquals(isAllowedBrevoListId(6, false), true);
+  assertEquals(isAllowedBrevoListId(0, true), false);
+  assertEquals(isAllowedBrevoListId(Number.NaN, true), false);
 });
