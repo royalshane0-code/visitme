@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   classifyBrevoResponse,
   constantTimeEqual,
@@ -8,6 +8,8 @@ import {
   safeErrorCode,
   shouldMoveToManualReview,
 } from "./lib.ts";
+
+type AdminClient = SupabaseClient<any, "public", "public", any, any>;
 
 type QueueEvent = {
   event_id: string;
@@ -37,7 +39,7 @@ function json(body: Record<string, unknown>, status = 200) {
 }
 
 async function updateEvent(
-  admin: ReturnType<typeof createClient>,
+  admin: AdminClient,
   event: QueueEvent,
   status: EventStatus,
   options: {
@@ -48,7 +50,11 @@ async function updateEvent(
     markSent?: boolean;
   } = {},
 ): Promise<boolean> {
-  const { data, error } = await admin.rpc("update_member_onboarding_event", {
+  const rpc = admin.rpc as unknown as (
+    name: string,
+    args: Record<string, unknown>,
+  ) => Promise<{ data: unknown; error: { message: string } | null }>;
+  const { data, error } = await rpc("update_member_onboarding_event", {
     p_event_id: event.event_id,
     p_lock_token: event.lock_token,
     p_status: status,
@@ -105,7 +111,7 @@ async function callBrevo(
 }
 
 async function processEvent(
-  admin: ReturnType<typeof createClient>,
+  admin: AdminClient,
   event: QueueEvent,
   config: {
     brevoApiKey: string;
@@ -386,9 +392,13 @@ async function handleRequest(req: Request): Promise<Response> {
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
-  });
+  }) as AdminClient;
 
-  const { data: events, error: claimError } = await admin.rpc(
+  const claimRpc = admin.rpc as unknown as (
+    name: string,
+    args: Record<string, unknown>,
+  ) => Promise<{ data: QueueEvent[] | null; error: { message: string } | null }>;
+  const { data: events, error: claimError } = await claimRpc(
     "claim_member_onboarding_events",
     {
       p_limit: 25,
