@@ -7,7 +7,7 @@ import {
   safeErrorCode,
   shouldMoveToManualReview,
 } from "./lib.ts";
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "@std/assert";
 
 Deno.test("constant-time token comparison checks equality and length", () => {
   assertEquals(constantTimeEqual("secret-token", "secret-token"), true);
