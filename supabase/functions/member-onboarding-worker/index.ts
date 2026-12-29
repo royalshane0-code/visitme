@@ -5,6 +5,8 @@ import {
   firstNameFromDisplayName,
   isAllowedBrevoListId,
   MAX_ONBOARDING_ATTEMPTS,
+  parseBrevoTemplateId,
+  withBrevoIdempotencyKey,
   retryDelaySeconds,
   safeErrorCode,
   shouldMoveToManualReview,
@@ -129,10 +131,9 @@ async function callBrevo(
   apiKey: string,
   path: string,
   body: Record<string, unknown>,
-  options: { apiVersion?: "v3" | "v4"; idempotencyKey?: string } = {},
+  options: { idempotencyKey?: string } = {},
 ): Promise<Response> {
-  const apiVersion = options.apiVersion ?? "v3";
-  return await fetch(`https://api.brevo.com/${apiVersion}/${path}`, {
+  return await fetch(`https://api.brevo.com/v3/${path}`, {
     method: "POST",
     headers: {
       "accept": "application/json",
@@ -142,7 +143,11 @@ async function callBrevo(
         ? { "Idempotency-Key": options.idempotencyKey }
         : {}),
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(
+      options.idempotencyKey
+        ? withBrevoIdempotencyKey(body, options.idempotencyKey)
+        : body,
+    ),
     signal: AbortSignal.timeout(10_000),
   });
 }
@@ -154,7 +159,7 @@ async function processEvent(
     brevoApiKey: string;
     listId: number;
     welcomeEnabled: boolean;
-    welcomeTemplateId: string | null;
+    welcomeTemplateId: number | null;
   },
   counts: Record<string, number>,
 ) {
@@ -314,7 +319,7 @@ async function processEvent(
           params: { FIRSTNAME: firstName ?? "there" },
           tags: ["visitme-member-welcome"],
         },
-        { apiVersion: "v4", idempotencyKey: event.event_id },
+        { idempotencyKey: event.event_id },
       );
     } catch {
       if (shouldMoveToManualReview(event.welcome_send_started_at)) {
@@ -455,9 +460,7 @@ async function handleRequest(req: Request): Promise<Response> {
   }
 
   const welcomeTemplateValue = Deno.env.get("BREVO_WELCOME_TEMPLATE_ID") ?? "";
-  const welcomeTemplateId = /^\d+$/.test(welcomeTemplateValue)
-    ? welcomeTemplateValue
-    : null;
+  const welcomeTemplateId = parseBrevoTemplateId(welcomeTemplateValue);
   const welcomeEnabled =
     Deno.env.get("BREVO_WELCOME_SENDING_ENABLED") === "true" &&
     welcomeTemplateId !== null;
