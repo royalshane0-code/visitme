@@ -6,9 +6,9 @@ import {
   isAllowedBrevoListId,
   parseBrevoTemplateId,
   retryDelaySeconds,
-  withBrevoIdempotencyKey,
   safeErrorCode,
   shouldMoveToManualReview,
+  withBrevoIdempotencyKey,
 } from "./lib.ts";
 import { assertEquals } from "@std/assert";
 
