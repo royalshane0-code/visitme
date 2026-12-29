@@ -154,7 +154,7 @@ async function processEvent(
     brevoApiKey: string;
     listId: number;
     welcomeEnabled: boolean;
-    welcomeTemplateId: number | null;
+    welcomeTemplateId: string | null;
   },
   counts: Record<string, number>,
 ) {
@@ -448,7 +448,7 @@ async function handleRequest(req: Request): Promise<Response> {
 
   const welcomeTemplateValue = Deno.env.get("BREVO_WELCOME_TEMPLATE_ID") ?? "";
   const welcomeTemplateId = /^\d+$/.test(welcomeTemplateValue)
-    ? Number(welcomeTemplateValue)
+    ? welcomeTemplateValue
     : null;
   const welcomeEnabled =
     Deno.env.get("BREVO_WELCOME_SENDING_ENABLED") === "true" &&
