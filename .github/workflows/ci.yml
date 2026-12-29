@@ -373,8 +373,8 @@ jobs:
         shell: bash
         run: |
           mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
-          if [ "${#migrations[@]}" -ne 48 ]; then
-            echo "Expected 48 migration files (35 production + 10 source-controlled + 3 onboarding), found ${#migrations[@]}."
+          if [ "${#migrations[@]}" -ne 49 ]; then
+            echo "Expected 49 migration files (35 production + 10 source-controlled + 4 onboarding), found ${#migrations[@]}."
             printf '%s\n' "${migrations[@]}"
             exit 1
           fi
@@ -386,15 +386,15 @@ jobs:
             echo "Required onboarding migration 20261229122717_member_onboarding_outbox_nullable_schedule.sql is missing."
             exit 1
           fi
-          if ! printf '%s\n' "${migrations[@]}" | grep -Fxq "20261229123559_member_onboarding_recover_exhausted_locks.sql"; then
-            echo "Required onboarding migration 20261229123559_member_onboarding_recover_exhausted_locks.sql is missing."
+          if ! printf '%s\n' "${migrations[@]}" | grep -Fxq "20261229130000_member_onboarding_independent_retry_budgets.sql"; then
+            echo "Required onboarding migration 20261229130000_member_onboarding_independent_retry_budgets.sql is missing."
             exit 1
           fi
           if ! printf '%s\n' "${migrations[@]}" | grep -Fxq "20261225031500_normalize_remaining_service_role_guards.sql"; then
             echo "Required service-role safety hardening migration is missing."
             exit 1
           fi
-          if [ "${migrations[-1]}" != "20261229123559_member_onboarding_recover_exhausted_locks.sql" ]; then
+          if [ "${migrations[-1]}" != "20261229130000_member_onboarding_independent_retry_budgets.sql" ]; then
             echo "Latest source migration is not the final migration."
             exit 1
           fi
