@@ -4,7 +4,9 @@ import {
   constantTimeEqual,
   firstNameFromDisplayName,
   isAllowedBrevoListId,
+  parseBrevoTemplateId,
   retryDelaySeconds,
+  withBrevoIdempotencyKey,
   safeErrorCode,
   shouldMoveToManualReview,
 } from "./lib.ts";
@@ -71,4 +73,34 @@ Deno.test("production Brevo list is blocked unless explicitly allowed", () => {
     isAllowedBrevoListId(Number.NaN, "eoglvwystpfmvmcyxjgk", true),
     false,
   );
+});
+
+Deno.test("Brevo template IDs are validated and converted to safe positive integers", () => {
+  assertEquals(parseBrevoTemplateId("27"), 27);
+  assertEquals(parseBrevoTemplateId("0"), null);
+  assertEquals(parseBrevoTemplateId("-1"), null);
+  assertEquals(parseBrevoTemplateId("27.5"), null);
+  assertEquals(parseBrevoTemplateId("template-27"), null);
+  assertEquals(parseBrevoTemplateId("9007199254740992"), null);
+  assertEquals(parseBrevoTemplateId(""), null);
+  assertEquals(parseBrevoTemplateId(null), null);
+});
+
+Deno.test("Brevo idempotency key is included in the JSON body headers", () => {
+  const payload = withBrevoIdempotencyKey(
+    {
+      templateId: 27,
+      to: [{ email: "member@example.invalid" }],
+      headers: { "X-Mailin-custom": "visitme" },
+    },
+    "a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d",
+  );
+  assertEquals(payload, {
+    templateId: 27,
+    to: [{ email: "member@example.invalid" }],
+    headers: {
+      "X-Mailin-custom": "visitme",
+      idempotencyKey: "a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d",
+    },
+  });
 });
