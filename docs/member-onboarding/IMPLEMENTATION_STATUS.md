@@ -13,9 +13,9 @@
 - Added immediate-confirmation and delayed-confirmation triggers on `auth.users`.
 - Added idempotent queue insertion, atomic batch claiming, per-event lock tokens and retry/manual-review states.
 - Added a transaction-scoped SQL integration test at `supabase/manual-tests/member_onboarding_queue.sql`; it passed against VISITME-TEST and rolled back all synthetic users and queue events.
-- Added a secure Edge Function worker. It uses the service-role key only server-side, upserts confirmed members to an explicitly configured Brevo list, hard-blocks production list ID 5 from VISITME-TEST, and uses Brevo v4's `Idempotency-Key` header for transactional welcome sends.
-- Deployed Edge Function `member-onboarding-worker` version 1 to VISITME-TEST with JWT verification disabled at the gateway and a dedicated constant-time checked worker token required by the function.
-- Added Deno unit tests for token comparison, first-name parsing, retry backoff, provider response classification and uncertain-send review.
+- Added a secure Edge Function worker. It uses the service-role key only server-side, upserts confirmed members to an explicitly configured Brevo list, hard-blocks production list ID 5 from VISITME-TEST, and sends transactional welcome messages through Brevo's `POST /v3/smtp/email` endpoint with a numeric template ID and the documented JSON-body `headers.idempotencyKey` field.
+- The active `member-onboarding-worker` deployment in VISITME-TEST is version 5. This PR correction updates repository source and tests only; it does not deploy a new Edge Function.
+- Added Deno unit tests for token comparison, first-name parsing, retry backoff, numeric template-ID validation, idempotency request-body formatting, provider response classification and uncertain-send review.
 - Added a GitHub Actions workflow with hourly scheduling, manual dispatch, Deno format/lint/type-check/unit tests, and test-only Supabase secrets. Scheduled invocation safely skips until those secrets are configured.
 - Prepared a transactional welcome HTML draft and an opt-in-only Brevo follow-up automation plan.
 
