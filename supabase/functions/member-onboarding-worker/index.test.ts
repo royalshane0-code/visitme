@@ -67,5 +67,8 @@ Deno.test("production Brevo list is blocked unless explicitly allowed", () => {
   assertEquals(isAllowedBrevoListId(5, "eoglvwystpfmvmcyxjgk", true), true);
   assertEquals(isAllowedBrevoListId(6, "ncpljejnpmekacvavyfi", false), true);
   assertEquals(isAllowedBrevoListId(0, "eoglvwystpfmvmcyxjgk", true), false);
-  assertEquals(isAllowedBrevoListId(Number.NaN, "eoglvwystpfmvmcyxjgk", true), false);
+  assertEquals(
+    isAllowedBrevoListId(Number.NaN, "eoglvwystpfmvmcyxjgk", true),
+    false,
+  );
 });
