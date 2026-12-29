@@ -272,7 +272,6 @@ async function processEvent(
 
     if (contactSyncStage) {
       await updateEvent(admin, event, "contact_synced");
-      counts.waiting_for_welcome_configuration += 1;
       return;
     }
 
