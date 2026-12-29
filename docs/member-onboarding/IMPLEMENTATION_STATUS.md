@@ -1,7 +1,7 @@
 # VISITME Member Onboarding — implementation status
 
-**Date:** 2026-12-29  
-**Branch:** `feat/member-onboarding`  
+**Date:** 2026-12-29
+**Branch:** `feat/member-onboarding`
 **Deployment boundary:** VISITME-TEST only. Production remains untouched.
 
 ## Completed
