@@ -6,10 +6,10 @@ import {
   isAllowedBrevoListId,
   MAX_ONBOARDING_ATTEMPTS,
   parseBrevoTemplateId,
-  withBrevoIdempotencyKey,
   retryDelaySeconds,
   safeErrorCode,
   shouldMoveToManualReview,
+  withBrevoIdempotencyKey,
 } from "./lib.ts";
 
 type QueueEvent = {
