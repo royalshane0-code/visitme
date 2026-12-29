@@ -109,3 +109,21 @@ The worker must be safe if invoked more than once. A provider outage should dela
 - Brevo API key for Contacts API has not yet been provisioned/stored in Supabase secrets.
 - Brevo welcome/onboarding templates and workflow have not yet been created or tested.
 - Existing user consent/preferences model has not yet been inspected and approved for optional email guidance.
+
+
+## Live production inspection — 2026-12-29
+
+Read-only checks against the production Supabase project confirmed:
+
+- Production migration history currently contains **44 records**, not the 34 stated in the older reconciliation report. The report must be refreshed before it is used as the current count.
+- The existing Auth trigger is still exactly `AFTER INSERT ON auth.users EXECUTE FUNCTION handle_new_user()`. It is responsible for profile creation. No new onboarding trigger was installed.
+- The live extension inventory includes `supabase_vault`, but does not show `pg_cron` or `pg_net`. Therefore the originally suggested scheduled outbox worker cannot be assumed available. A scheduler choice must be proven on the current Free project before design is finalized; do not enable extensions or create schedules as part of inspection.
+- Existing Edge Functions are active, including `resource-guardian` with its own non-JWT authentication approach. Do not repurpose or overwrite it.
+- Read-only information-schema inspection did not find an existing consent or email-preference table/column in the inspected `public` and `private` schemas. Optional onboarding email consent therefore needs an explicit, narrowly scoped design and must not be inferred from account registration.
+- No onboarding queue, Brevo worker, or Brevo workflow was installed or activated by this inspection.
+
+## Updated owner / engineering responsibilities
+
+**Owner actions only when requested:** create a Brevo Contacts API key and enter it directly into Supabase Edge Function secrets through the secure dashboard; approve any production release. Never paste the key into chat or GitHub.
+
+**Engineering actions:** refresh migration evidence, reconcile source and production without changing live schema, define consent/preferences, implement the private queue and worker, write tests, prepare Brevo templates/workflow, and present a release candidate. No owner action is needed for the current read-only investigation.
