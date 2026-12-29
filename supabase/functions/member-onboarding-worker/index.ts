@@ -18,12 +18,21 @@ type QueueEvent = {
   lock_token: string;
 };
 
-type EventStatus = "processing" | "retry" | "contact_synced" | "sent" | "dead" | "review";
+type EventStatus =
+  | "processing"
+  | "retry"
+  | "contact_synced"
+  | "sent"
+  | "dead"
+  | "review";
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+    },
   });
 }
 
@@ -67,9 +76,15 @@ function failureStatus(status: number, attemptCount: number): {
     };
   }
   if (classification === "review") {
-    return { status: "review", errorCode: safeErrorCode("brevo_configuration_http", status) };
+    return {
+      status: "review",
+      errorCode: safeErrorCode("brevo_configuration_http", status),
+    };
   }
-  return { status: "dead", errorCode: safeErrorCode("brevo_rejected_http", status) };
+  return {
+    status: "dead",
+    errorCode: safeErrorCode("brevo_rejected_http", status),
+  };
 }
 
 async function callBrevo(
@@ -105,10 +120,13 @@ async function processEvent(
   let firstName: string | null = null;
 
   try {
-    const { data: authData, error: authError } = await admin.auth.admin.getUserById(event.user_id);
+    const { data: authData, error: authError } = await admin.auth.admin
+      .getUserById(event.user_id);
     if (authError) {
       if (event.attempt_count >= MAX_ONBOARDING_ATTEMPTS) {
-        await updateEvent(admin, event, "dead", { errorCode: "auth_lookup_failed" });
+        await updateEvent(admin, event, "dead", {
+          errorCode: "auth_lookup_failed",
+        });
         counts.dead += 1;
       } else {
         await updateEvent(admin, event, "retry", {
@@ -122,7 +140,9 @@ async function processEvent(
 
     const user = authData.user;
     if (!user?.email || !(user.email_confirmed_at ?? user.confirmed_at)) {
-      await updateEvent(admin, event, "dead", { errorCode: "confirmed_member_missing" });
+      await updateEvent(admin, event, "dead", {
+        errorCode: "confirmed_member_missing",
+      });
       counts.dead += 1;
       return;
     }
@@ -136,7 +156,9 @@ async function processEvent(
 
     if (profileError) {
       if (event.attempt_count >= MAX_ONBOARDING_ATTEMPTS) {
-        await updateEvent(admin, event, "dead", { errorCode: "profile_lookup_failed" });
+        await updateEvent(admin, event, "dead", {
+          errorCode: "profile_lookup_failed",
+        });
         counts.dead += 1;
       } else {
         await updateEvent(admin, event, "retry", {
@@ -148,7 +170,9 @@ async function processEvent(
       return;
     }
 
-    displayName = typeof profile?.display_name === "string" ? profile.display_name.trim() : "";
+    displayName = typeof profile?.display_name === "string"
+      ? profile.display_name.trim()
+      : "";
     firstName = firstNameFromDisplayName(displayName);
 
     if (!event.contact_synced_at) {
@@ -162,7 +186,9 @@ async function processEvent(
         });
       } catch {
         if (event.attempt_count >= MAX_ONBOARDING_ATTEMPTS) {
-          await updateEvent(admin, event, "dead", { errorCode: "brevo_contact_network_error" });
+          await updateEvent(admin, event, "dead", {
+            errorCode: "brevo_contact_network_error",
+          });
           counts.dead += 1;
         } else {
           await updateEvent(admin, event, "retry", {
@@ -175,7 +201,10 @@ async function processEvent(
       }
 
       if (!contactResponse.ok) {
-        const failure = failureStatus(contactResponse.status, event.attempt_count);
+        const failure = failureStatus(
+          contactResponse.status,
+          event.attempt_count,
+        );
         await updateEvent(admin, event, failure.status, {
           errorCode: safeErrorCode("brevo_contact", contactResponse.status),
           retryAfterSeconds: failure.retryAfterSeconds,
@@ -184,7 +213,9 @@ async function processEvent(
         return;
       }
 
-      const contactSaved = await updateEvent(admin, event, "processing", { contactSynced: true });
+      const contactSaved = await updateEvent(admin, event, "processing", {
+        contactSynced: true,
+      });
       if (!contactSaved) {
         counts.lock_lost += 1;
         return;
@@ -200,13 +231,17 @@ async function processEvent(
     }
 
     if (shouldMoveToManualReview(event.welcome_send_started_at)) {
-      await updateEvent(admin, event, "review", { errorCode: "welcome_delivery_uncertain" });
+      await updateEvent(admin, event, "review", {
+        errorCode: "welcome_delivery_uncertain",
+      });
       counts.review += 1;
       return;
     }
 
     if (!event.welcome_send_started_at) {
-      const marked = await updateEvent(admin, event, "processing", { welcomeSendStarted: true });
+      const marked = await updateEvent(admin, event, "processing", {
+        welcomeSendStarted: true,
+      });
       if (!marked) {
         counts.lock_lost += 1;
         return;
@@ -218,22 +253,32 @@ async function processEvent(
     try {
       welcomeResponse = await callBrevo(config.brevoApiKey, "smtp/email", {
         templateId: config.welcomeTemplateId,
-        to: [{ email: userEmail, ...(displayName ? { name: displayName } : {}) }],
+        to: [{
+          email: userEmail,
+          ...(displayName ? { name: displayName } : {}),
+        }],
         params: { FIRSTNAME: firstName ?? "there" },
         headers: { idempotencyKey: event.event_id },
         tags: ["visitme-member-welcome"],
       });
     } catch {
       if (shouldMoveToManualReview(event.welcome_send_started_at)) {
-        await updateEvent(admin, event, "review", { errorCode: "welcome_delivery_uncertain" });
+        await updateEvent(admin, event, "review", {
+          errorCode: "welcome_delivery_uncertain",
+        });
         counts.review += 1;
       } else if (event.attempt_count >= MAX_ONBOARDING_ATTEMPTS) {
-        await updateEvent(admin, event, "review", { errorCode: "welcome_network_outcome_unknown" });
+        await updateEvent(admin, event, "review", {
+          errorCode: "welcome_network_outcome_unknown",
+        });
         counts.review += 1;
       } else {
         await updateEvent(admin, event, "retry", {
           errorCode: "welcome_network_outcome_unknown",
-          retryAfterSeconds: Math.min(120, retryDelaySeconds(event.attempt_count)),
+          retryAfterSeconds: Math.min(
+            120,
+            retryDelaySeconds(event.attempt_count),
+          ),
         });
         counts.retry += 1;
       }
@@ -242,28 +287,47 @@ async function processEvent(
 
     if (!welcomeResponse.ok) {
       const classification = classifyBrevoResponse(welcomeResponse.status);
-      const withinIdempotencyWindow = !shouldMoveToManualReview(event.welcome_send_started_at);
-      if (classification === "retry" && withinIdempotencyWindow && event.attempt_count < MAX_ONBOARDING_ATTEMPTS) {
+      const withinIdempotencyWindow = !shouldMoveToManualReview(
+        event.welcome_send_started_at,
+      );
+      if (
+        classification === "retry" && withinIdempotencyWindow &&
+        event.attempt_count < MAX_ONBOARDING_ATTEMPTS
+      ) {
         await updateEvent(admin, event, "retry", {
-          errorCode: safeErrorCode("brevo_welcome_http", welcomeResponse.status),
-          retryAfterSeconds: Math.min(120, retryDelaySeconds(event.attempt_count)),
+          errorCode: safeErrorCode(
+            "brevo_welcome_http",
+            welcomeResponse.status,
+          ),
+          retryAfterSeconds: Math.min(
+            120,
+            retryDelaySeconds(event.attempt_count),
+          ),
         });
         counts.retry += 1;
       } else if (classification === "dead") {
         await updateEvent(admin, event, "review", {
-          errorCode: safeErrorCode("brevo_welcome_http", welcomeResponse.status),
+          errorCode: safeErrorCode(
+            "brevo_welcome_http",
+            welcomeResponse.status,
+          ),
         });
         counts.review += 1;
       } else {
         await updateEvent(admin, event, "review", {
-          errorCode: safeErrorCode("welcome_delivery_uncertain", welcomeResponse.status),
+          errorCode: safeErrorCode(
+            "welcome_delivery_uncertain",
+            welcomeResponse.status,
+          ),
         });
         counts.review += 1;
       }
       return;
     }
 
-    const sentMarked = await updateEvent(admin, event, "sent", { markSent: true });
+    const sentMarked = await updateEvent(admin, event, "sent", {
+      markSent: true,
+    });
     if (!sentMarked) {
       counts.lock_lost += 1;
       return;
@@ -272,10 +336,14 @@ async function processEvent(
   } catch {
     // Never log recipient data or raw provider responses.
     if (event.welcome_send_started_at) {
-      await updateEvent(admin, event, "review", { errorCode: "welcome_delivery_uncertain" });
+      await updateEvent(admin, event, "review", {
+        errorCode: "welcome_delivery_uncertain",
+      });
       counts.review += 1;
     } else if (event.attempt_count >= MAX_ONBOARDING_ATTEMPTS) {
-      await updateEvent(admin, event, "dead", { errorCode: "worker_unexpected_error" });
+      await updateEvent(admin, event, "dead", {
+        errorCode: "worker_unexpected_error",
+      });
       counts.dead += 1;
     } else {
       await updateEvent(admin, event, "retry", {
@@ -309,18 +377,27 @@ async function handleRequest(req: Request): Promise<Response> {
   }
 
   const welcomeTemplateValue = Deno.env.get("BREVO_WELCOME_TEMPLATE_ID") ?? "";
-  const welcomeTemplateId = /^\d+$/.test(welcomeTemplateValue) ? Number(welcomeTemplateValue) : null;
-  const welcomeEnabled = Deno.env.get("BREVO_WELCOME_SENDING_ENABLED") === "true" && welcomeTemplateId !== null;
+  const welcomeTemplateId = /^\d+$/.test(welcomeTemplateValue)
+    ? Number(welcomeTemplateValue)
+    : null;
+  const welcomeEnabled =
+    Deno.env.get("BREVO_WELCOME_SENDING_ENABLED") === "true" &&
+    welcomeTemplateId !== null;
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data: events, error: claimError } = await admin.rpc("claim_member_onboarding_events", {
-    p_limit: 25,
-    p_include_welcome: welcomeEnabled,
-  });
-  if (claimError) return json({ error: "Could not claim onboarding events." }, 500);
+  const { data: events, error: claimError } = await admin.rpc(
+    "claim_member_onboarding_events",
+    {
+      p_limit: 25,
+      p_include_welcome: welcomeEnabled,
+    },
+  );
+  if (claimError) {
+    return json({ error: "Could not claim onboarding events." }, 500);
+  }
 
   const counts: Record<string, number> = {
     claimed: events?.length ?? 0,

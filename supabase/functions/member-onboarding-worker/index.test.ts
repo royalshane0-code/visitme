@@ -41,12 +41,21 @@ Deno.test("Brevo status classification avoids blind retries on permanent or auth
 Deno.test("welcome retries stop before Brevo idempotency expires", () => {
   const now = Date.parse("2026-12-29T12:00:00.000Z");
   assertEquals(shouldMoveToManualReview(null, now), false);
-  assertEquals(shouldMoveToManualReview("2026-12-29T11:55:00.000Z", now), false);
+  assertEquals(
+    shouldMoveToManualReview("2026-12-29T11:55:00.000Z", now),
+    false,
+  );
   assertEquals(shouldMoveToManualReview("2026-12-29T11:50:00.000Z", now), true);
   assertEquals(BREVO_IDEMPOTENCY_SAFE_WINDOW_MS, 600_000);
 });
 
 Deno.test("error codes contain no provider response text or personal data", () => {
-  assertEquals(safeErrorCode("Brevo Contact HTTP", 429), "brevo_contact_http_429");
-  assertEquals(safeErrorCode("worker:unexpected failure"), "worker_unexpected_failure");
+  assertEquals(
+    safeErrorCode("Brevo Contact HTTP", 429),
+    "brevo_contact_http_429",
+  );
+  assertEquals(
+    safeErrorCode("worker:unexpected failure"),
+    "worker_unexpected_failure",
+  );
 });

@@ -18,7 +18,10 @@ export function firstNameFromDisplayName(value: unknown): string | null {
 }
 
 export function retryDelaySeconds(attemptCount: number): number {
-  const safeAttempt = Math.max(1, Math.min(attemptCount, MAX_ONBOARDING_ATTEMPTS));
+  const safeAttempt = Math.max(
+    1,
+    Math.min(attemptCount, MAX_ONBOARDING_ATTEMPTS),
+  );
   return Math.min(21_600, 60 * 2 ** (safeAttempt - 1));
 }
 
@@ -32,14 +35,21 @@ export function shouldMoveToManualReview(
   return nowMs - startedAt >= BREVO_IDEMPOTENCY_SAFE_WINDOW_MS;
 }
 
-export function classifyBrevoResponse(status: number): "retry" | "review" | "dead" {
+export function classifyBrevoResponse(
+  status: number,
+): "retry" | "review" | "dead" {
   if (status === 429 || status >= 500) return "retry";
   if (status === 401 || status === 403 || status === 404) return "review";
   return "dead";
 }
 
 export function safeErrorCode(prefix: string, status?: number): string {
-  const base = prefix.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-  const suffix = typeof status === "number" ? `_${Math.max(0, Math.min(999, Math.trunc(status)))}` : "";
+  const base = prefix.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(
+    /^_+|_+$/g,
+    "",
+  );
+  const suffix = typeof status === "number"
+    ? `_${Math.max(0, Math.min(999, Math.trunc(status)))}`
+    : "";
   return `${base || "worker_error"}${suffix}`.slice(0, 64);
 }
