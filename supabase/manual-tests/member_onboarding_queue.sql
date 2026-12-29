@@ -109,7 +109,7 @@ begin
   select status, last_error_code into event_status, error_code
   from private.member_onboarding_outbox
   where user_id = uncertain_user;
-  if event_status <> 'review' or error_code <> 'welcome_delivery_uncertain' then
+  if event_status <> 'review' or error_code <> 'welcome_attempts_exhausted' then
     raise exception 'Exhausted welcome-send lock was not sent to manual review.';
   end if;
 
