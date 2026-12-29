@@ -411,7 +411,17 @@ async function handleRequest(req: Request): Promise<Response> {
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  let serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceRoleKey) {
+    try {
+      const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+      serviceRoleKey = typeof secretKeys.default === "string"
+        ? secretKeys.default
+        : undefined;
+    } catch {
+      serviceRoleKey = undefined;
+    }
+  }
   const brevoApiKey = Deno.env.get("BREVO_API_KEY");
   if (!supabaseUrl || !serviceRoleKey || !brevoApiKey) {
     return json({ error: "Server configuration is incomplete." }, 503);
