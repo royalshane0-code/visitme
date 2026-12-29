@@ -418,7 +418,7 @@ async function handleRequest(req: Request): Promise<Response> {
   }
 
   const listIdValue = Deno.env.get("BREVO_LIST_ID") ?? "";
-  const listId = /^\\d+$/.test(listIdValue) ? Number(listIdValue) : Number.NaN;
+  const listId = /^\d+$/.test(listIdValue) ? Number(listIdValue) : Number.NaN;
   if (!Number.isSafeInteger(listId) || listId < 1) {
     return json({ error: "Brevo list configuration is invalid." }, 503);
   }
