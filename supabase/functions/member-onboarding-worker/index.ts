@@ -9,8 +9,6 @@ import {
   shouldMoveToManualReview,
 } from "./lib.ts";
 
-type AdminClient = SupabaseClient<any, "public", "public", any, any>;
-
 type QueueEvent = {
   event_id: string;
   user_id: string;
@@ -19,6 +17,43 @@ type QueueEvent = {
   welcome_send_started_at: string | null;
   lock_token: string;
 };
+
+type OnboardingDatabase = {
+  public: {
+    Tables: {
+      profiles: {
+        Row: { id: string; display_name: string | null };
+        Insert: { id?: string; display_name?: string | null };
+        Update: { display_name?: string | null };
+        Relationships: [];
+      };
+    };
+    Views: Record<never, never>;
+    Functions: {
+      claim_member_onboarding_events: {
+        Args: { p_limit?: number; p_include_welcome?: boolean };
+        Returns: QueueEvent[];
+      };
+      update_member_onboarding_event: {
+        Args: {
+          p_event_id: string;
+          p_lock_token: string;
+          p_status: EventStatus;
+          p_error_code?: string | null;
+          p_retry_after_seconds?: number | null;
+          p_contact_synced?: boolean;
+          p_welcome_send_started?: boolean;
+          p_mark_sent?: boolean;
+        };
+        Returns: boolean;
+      };
+    };
+    Enums: Record<never, never>;
+    CompositeTypes: Record<never, never>;
+  };
+};
+
+type AdminClient = SupabaseClient<OnboardingDatabase>;
 
 type EventStatus =
   | "processing"
@@ -50,11 +85,7 @@ async function updateEvent(
     markSent?: boolean;
   } = {},
 ): Promise<boolean> {
-  const rpc = admin.rpc as unknown as (
-    name: string,
-    args: Record<string, unknown>,
-  ) => Promise<{ data: unknown; error: { message: string } | null }>;
-  const { data, error } = await rpc("update_member_onboarding_event", {
+  const { data, error } = await admin.rpc("update_member_onboarding_event", {
     p_event_id: event.event_id,
     p_lock_token: event.lock_token,
     p_status: status,
@@ -399,17 +430,11 @@ async function handleRequest(req: Request): Promise<Response> {
     Deno.env.get("BREVO_WELCOME_SENDING_ENABLED") === "true" &&
     welcomeTemplateId !== null;
 
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
+  const admin = createClient<OnboardingDatabase>(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
-  }) as AdminClient;
+  });
 
-  const claimRpc = admin.rpc as unknown as (
-    name: string,
-    args: Record<string, unknown>,
-  ) => Promise<
-    { data: QueueEvent[] | null; error: { message: string } | null }
-  >;
-  const { data: events, error: claimError } = await claimRpc(
+  const { data: events, error: claimError } = await admin.rpc(
     "claim_member_onboarding_events",
     {
       p_limit: 25,
