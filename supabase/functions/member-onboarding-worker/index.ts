@@ -432,9 +432,11 @@ async function handleRequest(req: Request): Promise<Response> {
 
   const listIdValue = Deno.env.get("BREVO_LIST_ID") ?? "";
   const listId = /^\d+$/.test(listIdValue) ? Number(listIdValue) : Number.NaN;
+  const projectRef = new URL(supabaseUrl).hostname.split(".")[0];
   if (
     !isAllowedBrevoListId(
       listId,
+      projectRef,
       Deno.env.get("BREVO_ALLOW_PRODUCTION_LIST") === "true",
     )
   ) {
