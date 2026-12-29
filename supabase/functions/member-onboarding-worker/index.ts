@@ -158,6 +158,9 @@ async function processEvent(
   },
   counts: Record<string, number>,
 ) {
+  // The claim RPC returns the counter for the stage it claimed. Complete contact
+  // synchronization as its own stage before a later claim can spend welcome retries.
+  const contactSyncStage = !event.contact_synced_at;
   let userEmail = "";
   let displayName = "";
   let firstName: string | null = null;
@@ -265,6 +268,12 @@ async function processEvent(
       }
       event.contact_synced_at = new Date().toISOString();
       counts.contacts_synced += 1;
+    }
+
+    if (contactSyncStage) {
+      await updateEvent(admin, event, "contact_synced");
+      counts.waiting_for_welcome_configuration += 1;
+      return;
     }
 
     if (!config.welcomeEnabled || !config.welcomeTemplateId) {
