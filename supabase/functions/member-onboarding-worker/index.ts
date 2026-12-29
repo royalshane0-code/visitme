@@ -97,13 +97,16 @@ async function callBrevo(
   apiKey: string,
   path: string,
   body: Record<string, unknown>,
+  options: { apiVersion?: "v3" | "v4"; idempotencyKey?: string } = {},
 ): Promise<Response> {
-  return await fetch(`https://api.brevo.com/v3/${path}`, {
+  const apiVersion = options.apiVersion ?? "v3";
+  return await fetch(`https://api.brevo.com/${apiVersion}/${path}`, {
     method: "POST",
     headers: {
       "accept": "application/json",
       "content-type": "application/json",
       "api-key": apiKey,
+      ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(20_000),
@@ -257,16 +260,20 @@ async function processEvent(
 
     let welcomeResponse: Response;
     try {
-      welcomeResponse = await callBrevo(config.brevoApiKey, "smtp/email", {
-        templateId: config.welcomeTemplateId,
-        to: [{
-          email: userEmail,
-          ...(displayName ? { name: displayName } : {}),
-        }],
-        params: { FIRSTNAME: firstName ?? "there" },
-        headers: { idempotencyKey: event.event_id },
-        tags: ["visitme-member-welcome"],
-      });
+      welcomeResponse = await callBrevo(
+        config.brevoApiKey,
+        "smtp/email",
+        {
+          templateId: config.welcomeTemplateId,
+          to: [{
+            email: userEmail,
+            ...(displayName ? { name: displayName } : {}),
+          }],
+          params: { FIRSTNAME: firstName ?? "there" },
+          tags: ["visitme-member-welcome"],
+        },
+        { apiVersion: "v4", idempotencyKey: event.event_id },
+      );
     } catch {
       if (shouldMoveToManualReview(event.welcome_send_started_at)) {
         await updateEvent(admin, event, "review", {
