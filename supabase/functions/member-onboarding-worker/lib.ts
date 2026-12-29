@@ -63,3 +63,31 @@ export function isAllowedBrevoListId(
     (listId !== 5 ||
       (projectRef === "eoglvwystpfmvmcyxjgk" && allowProductionList));
 }
+
+export function parseBrevoTemplateId(
+  value: string | null | undefined,
+): number | null {
+  if (!value || !/^\\d+$/.test(value)) return null;
+  const templateId = Number(value);
+  return Number.isSafeInteger(templateId) && templateId > 0
+    ? templateId
+    : null;
+}
+
+export function withBrevoIdempotencyKey(
+  body: Record<string, unknown>,
+  idempotencyKey: string,
+): Record<string, unknown> {
+  const existingHeaders = body.headers &&
+      typeof body.headers === "object" &&
+      !Array.isArray(body.headers)
+    ? body.headers as Record<string, unknown>
+    : {};
+  return {
+    ...body,
+    headers: {
+      ...existingHeaders,
+      idempotencyKey,
+    },
+  };
+}
