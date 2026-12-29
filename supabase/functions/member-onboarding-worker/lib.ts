@@ -56,8 +56,10 @@ export function safeErrorCode(prefix: string, status?: number): string {
 
 export function isAllowedBrevoListId(
   listId: number,
+  projectRef: string,
   allowProductionList: boolean,
 ): boolean {
   return Number.isSafeInteger(listId) && listId > 0 &&
-    (listId !== 5 || allowProductionList);
+    (listId !== 5 ||
+      (projectRef === "eoglvwystpfmvmcyxjgk" && allowProductionList));
 }
