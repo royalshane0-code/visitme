@@ -85,6 +85,8 @@ begin
   update private.member_onboarding_outbox
   set status = 'processing',
       attempt_count = 8,
+      welcome_attempt_count = 8,
+      contact_synced_at = now() - interval '30 minutes',
       locked_at = now() - interval '20 minutes',
       lock_token = gen_random_uuid(),
       welcome_send_started_at = now() - interval '20 minutes'
