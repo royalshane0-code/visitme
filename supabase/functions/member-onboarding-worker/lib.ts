@@ -69,9 +69,7 @@ export function parseBrevoTemplateId(
 ): number | null {
   if (!value || !/^\d+$/.test(value)) return null;
   const templateId = Number(value);
-  return Number.isSafeInteger(templateId) && templateId > 0
-    ? templateId
-    : null;
+  return Number.isSafeInteger(templateId) && templateId > 0 ? templateId : null;
 }
 
 export function withBrevoIdempotencyKey(
