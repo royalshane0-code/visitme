@@ -10,11 +10,11 @@ In the VISITME-TEST Supabase project, open **Project Settings → Edge Functions
 |---|---|
 | `ONBOARDING_WORKER_TOKEN` | A long random token (at least 32 random bytes) |
 | `BREVO_API_KEY` | A dedicated Brevo API key with Contacts write access and transactional email send access |
-| `BREVO_LIST_ID` | `5` |
+| `BREVO_LIST_ID` | The ID of a dedicated Brevo test list, not production list `5` |
 
 Supabase supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Do not create duplicate values for them.
 
-Do not set `BREVO_WELCOME_SENDING_ENABLED=true` yet. Leave it unset or false until the sender domain is authenticated, the template is approved and the test plan is signed off. Do not set a template ID until the template exists in Brevo.
+Do not set `BREVO_ALLOW_PRODUCTION_LIST` in VISITME-TEST. The worker refuses production list ID `5` unless that separate production-only flag is explicitly enabled. Do not set `BREVO_WELCOME_SENDING_ENABLED=true` yet. Leave it unset or false until the sender domain is authenticated, the template is approved and the test plan is signed off. Do not set a template ID until the template exists in Brevo.
 
 ## 2. GitHub Actions repository secrets
 
@@ -37,9 +37,9 @@ After the secrets are in place:
 3. Confirm the workflow's Deno checks pass.
 4. Confirm the test-only worker returns an aggregate result without exposing email addresses or user IDs.
 5. Check the VISITME-TEST queue and Brevo list 5 for only the synthetic/test contact expected from the test.
-6. Remove any test contact from Brevo after verifying the integration.
+6. Remove any test contact from the dedicated test list after verifying the integration.
 
-The current SQL integration test creates synthetic `.invalid` users inside a transaction and rolls them back. It does not send email.
+The current SQL integration test creates synthetic `.invalid` users inside a transaction and rolls them back. It does not call Brevo or send email. A separate Brevo test list and a user-approved test email address are required before testing real contact synchronization.
 
 ## 4. Before any real welcome email
 
