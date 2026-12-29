@@ -415,7 +415,9 @@ async function handleRequest(req: Request): Promise<Response> {
   let serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceRoleKey) {
     try {
-      const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+      const secretKeys = JSON.parse(
+        Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}",
+      );
       serviceRoleKey = typeof secretKeys.default === "string"
         ? secretKeys.default
         : undefined;
@@ -430,11 +432,16 @@ async function handleRequest(req: Request): Promise<Response> {
 
   const listIdValue = Deno.env.get("BREVO_LIST_ID") ?? "";
   const listId = /^\d+$/.test(listIdValue) ? Number(listIdValue) : Number.NaN;
-  if (!isAllowedBrevoListId(
-    listId,
-    Deno.env.get("BREVO_ALLOW_PRODUCTION_LIST") === "true",
-  )) {
-    return json({ error: "Brevo list configuration is invalid or production list is blocked." }, 503);
+  if (
+    !isAllowedBrevoListId(
+      listId,
+      Deno.env.get("BREVO_ALLOW_PRODUCTION_LIST") === "true",
+    )
+  ) {
+    return json({
+      error:
+        "Brevo list configuration is invalid or production list is blocked.",
+    }, 503);
   }
 
   const welcomeTemplateValue = Deno.env.get("BREVO_WELCOME_TEMPLATE_ID") ?? "";
