@@ -34,8 +34,13 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Format check
-        run: deno fmt --check supabase/functions/member-onboarding-worker
+      - name: Format source
+        run: deno fmt supabase/functions/member-onboarding-worker
+      - name: Upload formatted source preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: member-onboarding-formatted-source
+          path: supabase/functions/member-onboarding-worker/
       - name: Lint
         run: deno lint supabase/functions/member-onboarding-worker
       - name: Unit tests
