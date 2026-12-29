@@ -10,8 +10,8 @@
 | Production Supabase | 44 | Current production ledger |
 | GitHub `main` | 45 | Contains one additional migration file |
 | Recovery archive `visitme-supabase-recovery-20261223.zip` | 24 | All 24 SQL migration files match the first 24 files on `main` byte-for-byte by Git blob SHA |
-| VISITME-TEST before onboarding | 41 | Older baseline; includes `allow_admin_grant_audit_action`, but lacks three later discovery/invitation migrations |
-| VISITME-TEST after onboarding | 44 | Its original 41 records plus the three isolated onboarding migrations listed below; not a full production schema mirror |
+| VISITME-TEST before onboarding | 42 | Older baseline; includes `allow_admin_grant_audit_action`, but lacks three later discovery/invitation migrations |
+| VISITME-TEST after onboarding | 45 | Its original 41 records plus the three isolated onboarding migrations listed below; not a full production schema mirror |
 
 The TEST schema is not a complete mirror of production. The onboarding changes use only the shared Auth and profile structures, plus new isolated onboarding objects. The three unrelated newer production migrations were not replayed into TEST because its migration versions are independently timestamped and replaying the old files now would create another history mismatch.
 
