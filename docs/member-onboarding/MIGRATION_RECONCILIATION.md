@@ -1,6 +1,6 @@
 # VISITME migration-history reconciliation
 
-**Checked:** 2026-12-29  
+**Checked:** 2026-12-29
 **Scope:** source and migration-ledger reconciliation only. Production schema and migration ledger were not changed.
 
 ## Counts and baselines
