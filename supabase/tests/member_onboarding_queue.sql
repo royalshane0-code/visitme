@@ -13,10 +13,6 @@ declare
   event_status text;
   error_code text;
 begin
-  if exists (select 1 from private.member_onboarding_outbox) then
-    raise exception 'Run this test only when the VISITME-TEST onboarding queue is empty.';
-  end if;
-
   insert into auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at,
     raw_user_meta_data, created_at, updated_at
@@ -93,7 +89,8 @@ begin
   where user_id = uncertain_user;
 
   select count(*) into event_count
-  from public.claim_member_onboarding_events(10, false);
+  from public.claim_member_onboarding_events(50, false)
+  where user_id in (immediate_user, uncertain_user);
   if event_count <> 0 then
     raise exception 'Exhausted stale locks should be finalized, not reclaimed.';
   end if;
@@ -117,7 +114,7 @@ begin
   where user_id = delayed_user;
 
   select * into event_row
-  from public.claim_member_onboarding_events(10, false)
+  from public.claim_member_onboarding_events(50, false)
   where user_id = delayed_user;
 
   if event_row.event_id is null or event_row.lock_token is null then
@@ -139,6 +136,9 @@ begin
   if accepted then
     raise exception 'A reused lock token was incorrectly accepted.';
   end if;
+
+  delete from auth.users
+  where id in (immediate_user, delayed_user, uncertain_user);
 end;
 $test$;
 
