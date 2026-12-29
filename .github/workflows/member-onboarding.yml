@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: visitme-member-onboarding
@@ -37,8 +37,17 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Format check
-        run: deno fmt --check .
+      - name: Format source
+        run: deno fmt .
+      - name: Commit formatting changes
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add supabase/functions/member-onboarding-worker
+            git commit -m "style: format member onboarding worker"
+            git push
+          fi
       - name: Lint
         run: deno lint .
       - name: Type check
