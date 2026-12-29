@@ -127,3 +127,50 @@ Read-only checks against the production Supabase project confirmed:
 **Owner actions only when requested:** create a Brevo Contacts API key and enter it directly into Supabase Edge Function secrets through the secure dashboard; approve any production release. Never paste the key into chat or GitHub.
 
 **Engineering actions:** refresh migration evidence, reconcile source and production without changing live schema, define consent/preferences, implement the private queue and worker, write tests, prepare Brevo templates/workflow, and present a release candidate. No owner action is needed for the current read-only investigation.
+
+
+## Recovery archive reconciliation — 2026-12-29
+
+The user supplied `visitme-supabase-recovery-20261223.zip`. It is readable and contains 27 archive entries:
+- 24 SQL files under `migrations/`;
+- `config.jsonc`;
+- `schema-baseline.sql`, which is **0 bytes**;
+- `.gitignore`.
+
+Comparison against live `supabase_migrations.schema_migrations` (via Supabase migration listing) and the GitHub `main` tree:
+
+- ZIP archive: **24** migration files.
+- Production history: **44** migration records.
+- GitHub `main`: **45** migration files.
+- All 24 ZIP migration filenames are present in production history and in `main`.
+- Production has **20** recorded migrations not present in the ZIP.
+- GitHub `main` has **one** migration filename not recorded in production: `20261223164756_allow_admin_grant_audit_action.sql`.
+- Eight production migration names differ from their corresponding `main` filenames only in the timestamp prefix. These pairs require SQL-body comparison and provenance review; do not assume they are equivalent solely from their descriptive suffixes:
+
+| Production history | GitHub main |
+| --- | --- |
+| `20261226015345_harden_storage_visibility_and_safety_grants` | `20261224150000_harden_storage_visibility_and_safety_grants` |
+| `20261226015350_report_case_management_foundation` | `20261224170000_report_case_management_foundation` |
+| `20261226015355_report_moderator_permissions_notifications_enforcement` | `20261224180000_report_moderator_permissions_notifications_enforcement` |
+| `20261226015406_fix_service_role_jwt_claim_guard` | `20261225030000_fix_service_role_jwt_claim_guard` |
+| `20261226015411_normalize_remaining_service_role_guards` | `20261225031500_normalize_remaining_service_role_guards` |
+| `20261226153858_discovery_collections` | `20261226162000_discovery_collections` |
+| `20261227014909_anon_featured_discovery_media` | `20261226172000_anon_featured_discovery_media` |
+| `20261227030145_visit_invitations` | `20261227030000_visit_invitations` |
+
+The remaining 12 production-only filenames in the ZIP gap are:
+- `20261223121836_resource_guardian_ledger`
+- `20261223155416_account_safety_controls_and_enforcement`
+- `20261223155654_safe_account_deletion_and_admin_audit_foundation`
+- `20261223155808_protect_visitme_admin_accounts`
+- `20261223155909_harden_admin_role_check_as_invoker`
+- `20261223155925_snapshot_member_labels_for_safety_controls`
+- `20261223160816_hide_blocked_member_comments`
+- `20261223161004_enforce_active_accounts_and_immediate_suspension`
+- `20261223161243_release_storage_ownership_before_account_deletion`
+- `20261223161346_expose_admin_audit_to_active_admins`
+- `20261224130512_secure_connection_lifecycle_and_notifications`
+
+Correction: the list above contains 11 named entries; the remaining production-only entry is `20261226015345_harden_storage_visibility_and_safety_grants`, which is already included in the timestamp-pair table. Thus the production-only set excluding timestamp-paired names contains 11 entries, not 12.
+
+**Decision:** this archive does not provide a complete baseline. Do not run `db push`, `migration repair`, `db reset`, or apply any reconstructed migration to production. The next reconciliation task is to fetch and compare SQL bodies for the timestamp-paired files, inspect the production-only migration bodies from the authoritative source/recovery material, and determine whether the single main-only migration was intentionally unapplied or superseded. Only after this should a clean source history be prepared. No production changes were made during this reconciliation.
