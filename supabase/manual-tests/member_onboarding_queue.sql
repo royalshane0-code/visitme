@@ -12,6 +12,7 @@ declare
   accepted boolean;
   event_status text;
   error_code text;
+  prior_lock_token uuid;
 begin
   insert into auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -121,6 +122,7 @@ begin
     raise exception 'Worker claim did not return an event and lock token.';
   end if;
 
+  prior_lock_token := event_row.lock_token;
   accepted := public.update_member_onboarding_event(
     event_row.event_id, event_row.lock_token, 'contact_synced',
     null, null, true, false, false
@@ -129,12 +131,25 @@ begin
     raise exception 'Valid lock token was not accepted.';
   end if;
 
+  -- Exhausting contact-sync retries must not consume the welcome-send budget.
+  update private.member_onboarding_outbox
+  set contact_sync_attempt_count = 8
+  where id = event_row.event_id;
+
+  select * into event_row
+  from public.claim_member_onboarding_events(50, true)
+  where user_id = delayed_user;
+
+  if event_row.event_id is null or event_row.attempt_count <> 1 then
+    raise exception 'Welcome retry budget was not independent of exhausted contact-sync attempts.';
+  end if;
+
   accepted := public.update_member_onboarding_event(
-    event_row.event_id, event_row.lock_token, 'sent',
+    event_row.event_id, prior_lock_token, 'sent',
     null, null, false, false, true
   );
   if accepted then
-    raise exception 'A reused lock token was incorrectly accepted.';
+    raise exception 'A stale lock token was incorrectly accepted after a new-stage claim.';
   end if;
 
   delete from auth.users
