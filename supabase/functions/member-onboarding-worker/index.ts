@@ -3,6 +3,7 @@ import {
   classifyBrevoResponse,
   constantTimeEqual,
   firstNameFromDisplayName,
+  isAllowedBrevoListId,
   MAX_ONBOARDING_ATTEMPTS,
   retryDelaySeconds,
   safeErrorCode,
@@ -429,11 +430,11 @@ async function handleRequest(req: Request): Promise<Response> {
 
   const listIdValue = Deno.env.get("BREVO_LIST_ID") ?? "";
   const listId = /^\d+$/.test(listIdValue) ? Number(listIdValue) : Number.NaN;
-  if (!Number.isSafeInteger(listId) || listId < 1) {
-    return json({ error: "Brevo list configuration is invalid." }, 503);
-  }
-  if (listId === 5 && Deno.env.get("BREVO_ALLOW_PRODUCTION_LIST") !== "true") {
-    return json({ error: "Production Brevo list is blocked in this environment." }, 503);
+  if (!isAllowedBrevoListId(
+    listId,
+    Deno.env.get("BREVO_ALLOW_PRODUCTION_LIST") === "true",
+  )) {
+    return json({ error: "Brevo list configuration is invalid or production list is blocked." }, 503);
   }
 
   const welcomeTemplateValue = Deno.env.get("BREVO_WELCOME_TEMPLATE_ID") ?? "";
