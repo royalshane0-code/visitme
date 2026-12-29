@@ -15,7 +15,7 @@
 - Added a transaction-scoped SQL integration test at `supabase/manual-tests/member_onboarding_queue.sql`; it passed against VISITME-TEST and rolled back all synthetic users and queue events.
 - Added a secure Edge Function worker. It uses the service-role key only server-side, upserts confirmed members to an explicitly configured Brevo list, hard-blocks production list ID 5 from VISITME-TEST, and sends transactional welcome messages through Brevo's `POST /v3/smtp/email` endpoint with a numeric template ID and the documented JSON-body `headers.idempotencyKey` field.
 - Deployed the corrected `member-onboarding-worker` from this branch to VISITME-TEST only; the active function is version 6. The deployed bundle includes the corrected Brevo v3 transactional endpoint, numeric template-ID parsing, and JSON-body idempotency key. Production Edge Functions were not changed.
-- The corrected worker has not yet been invoked against Brevo. The VISITME-TEST outbox currently contains one pending confirmed-member event; it has not been claimed or processed.
+- The corrected worker has not yet been invoked against Brevo. The VISITME-TEST outbox currently contains one pending confirmed-member event. Its designation as a synthetic test account has not been established; it has not been claimed or processed.
 - Added Deno unit tests for token comparison, first-name parsing, retry backoff, numeric template-ID validation, idempotency request-body formatting, provider response classification and uncertain-send review.
 - Added a GitHub Actions workflow with hourly scheduling, manual dispatch, Deno format/lint/type-check/unit tests, and test-only Supabase secrets. Scheduled invocation safely skips until those secrets are configured.
 - Prepared a transactional welcome HTML draft and an opt-in-only Brevo follow-up automation plan.
@@ -43,4 +43,4 @@
 
 ## Production protection
 
-No production migration, production Edge Function, production secret, SMTP configuration, Render configuration or branch setting was changed. Render remains configured to deploy from `main`. No member emails have been sent and no contacts have been imported into Brevo by this deployment. The single pending confirmed-member event remains untouched.
+No production migration, production Edge Function, production secret, SMTP configuration, Render configuration or branch setting was changed. Render remains configured to deploy from `main`. No member emails have been sent and no contacts have been imported into Brevo by this deployment. The single pending confirmed-member event remains untouched; its designation as a synthetic test account has not been established.
