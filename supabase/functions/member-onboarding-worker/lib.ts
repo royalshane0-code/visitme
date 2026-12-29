@@ -54,7 +54,10 @@ export function safeErrorCode(prefix: string, status?: number): string {
   return `${base || "worker_error"}${suffix}`.slice(0, 64);
 }
 
-export function isAllowedBrevoListId(listId: number, allowProductionList: boolean): boolean {
+export function isAllowedBrevoListId(
+  listId: number,
+  allowProductionList: boolean,
+): boolean {
   return Number.isSafeInteger(listId) && listId > 0 &&
     (listId !== 5 || allowProductionList);
 }
