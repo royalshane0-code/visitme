@@ -62,9 +62,10 @@ Deno.test("error codes contain no provider response text or personal data", () =
 });
 
 Deno.test("production Brevo list is blocked unless explicitly allowed", () => {
-  assertEquals(isAllowedBrevoListId(5, false), false);
-  assertEquals(isAllowedBrevoListId(5, true), true);
-  assertEquals(isAllowedBrevoListId(6, false), true);
-  assertEquals(isAllowedBrevoListId(0, true), false);
-  assertEquals(isAllowedBrevoListId(Number.NaN, true), false);
+  assertEquals(isAllowedBrevoListId(5, "ncpljejnpmekacvavyfi", true), false);
+  assertEquals(isAllowedBrevoListId(5, "eoglvwystpfmvmcyxjgk", false), false);
+  assertEquals(isAllowedBrevoListId(5, "eoglvwystpfmvmcyxjgk", true), true);
+  assertEquals(isAllowedBrevoListId(6, "ncpljejnpmekacvavyfi", false), true);
+  assertEquals(isAllowedBrevoListId(0, "eoglvwystpfmvmcyxjgk", true), false);
+  assertEquals(isAllowedBrevoListId(Number.NaN, "eoglvwystpfmvmcyxjgk", true), false);
 });
