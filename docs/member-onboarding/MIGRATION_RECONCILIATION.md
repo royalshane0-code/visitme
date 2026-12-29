@@ -11,7 +11,7 @@
 | GitHub `main` | 45 | Contains one additional migration file |
 | Recovery archive `visitme-supabase-recovery-20261223.zip` | 24 | All 24 SQL migration files match the first 24 files on `main` byte-for-byte by Git blob SHA |
 | VISITME-TEST before onboarding | 42 | Older baseline; includes `allow_admin_grant_audit_action`, but lacks three later discovery/invitation migrations |
-| VISITME-TEST after onboarding | 45 | Its original 41 records plus the three isolated onboarding migrations listed below; not a full production schema mirror |
+| VISITME-TEST after onboarding | 46 | Its 42 pre-onboarding records plus the four isolated onboarding migrations listed below; not a full production schema mirror |
 
 The TEST schema is not a complete mirror of production. The onboarding changes use only the shared Auth and profile structures, plus new isolated onboarding objects. The three unrelated newer production migrations were not replayed into TEST because its migration versions are independently timestamped and replaying the old files now would create another history mismatch.
 
@@ -52,6 +52,7 @@ File:
 | `20261229122235` | `member_onboarding_outbox` | Private queue, confirmation triggers, worker claim/update RPCs |
 | `20261229122717` | `member_onboarding_outbox_nullable_schedule` | Allows completed/contact-synced events to have no retry timestamp |
 | `20261229123559` | `member_onboarding_recover_exhausted_locks` | Moves exhausted stale worker leases to dead/review instead of leaving them stuck in processing |
+| `20261229152047` | `member_onboarding_independent_retry_budgets` | Gives contact synchronization and welcome delivery separate eight-attempt budgets |
 
 Production has no onboarding migration or schema change.
 
