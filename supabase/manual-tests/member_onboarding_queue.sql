@@ -102,7 +102,7 @@ begin
   select status, last_error_code into event_status, error_code
   from private.member_onboarding_outbox
   where user_id = immediate_user;
-  if event_status <> 'dead' or error_code <> 'worker_attempts_exhausted' then
+  if event_status <> 'dead' or error_code <> 'contact_sync_attempts_exhausted' then
     raise exception 'Exhausted contact-sync lock was not finalized as dead.';
   end if;
 
