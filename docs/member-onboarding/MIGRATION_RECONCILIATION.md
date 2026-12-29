@@ -50,6 +50,7 @@ File:
 |---|---|---|
 | `20261229122235` | `member_onboarding_outbox` | Private queue, confirmation triggers, worker claim/update RPCs |
 | `20261229122717` | `member_onboarding_outbox_nullable_schedule` | Allows completed/contact-synced events to have no retry timestamp |
+| `20261229123559` | `member_onboarding_recover_exhausted_locks` | Moves exhausted stale worker leases to dead/review instead of leaving them stuck in processing |
 
 Production has no onboarding migration or schema change.
 
