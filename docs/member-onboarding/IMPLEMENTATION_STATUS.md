@@ -28,8 +28,8 @@
 - Deno unit tests — passed.
 - VISITME-TEST SQL trigger/queue integration test — passed.
 - Queue permissions: anon and authenticated cannot read the private queue or execute worker RPCs; service_role can execute the RPCs.
-- Supabase Security Advisor still reports existing public SECURITY DEFINER functions unrelated to onboarding. The new onboarding RPCs do not appear in those public-callable warnings.
-- Supabase Performance Advisor reports no unindexed foreign key for the new queue. Its contact-synced partial index is unused only because the test queue is empty.
+- Supabase Security Advisor: the new onboarding RPCs do not appear in the public-callable SECURITY DEFINER warnings. The private queue's RLS-enabled/no-policy INFO finding is intentional. Existing unrelated warnings remain (3 anon-callable and 11 authenticated-callable SECURITY DEFINER functions, plus leaked-password protection disabled); none were changed in this task.
+- Supabase Performance Advisor: no unindexed foreign key is reported for the new queue. Its contact-synced partial index is unused because the test queue is empty; the other reported unindexed foreign keys belong to existing tables.
 
 ## Deliberate blockers
 
