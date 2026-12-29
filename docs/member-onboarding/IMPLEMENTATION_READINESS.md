@@ -36,7 +36,9 @@ Read-only inspection of the production project found:
 - No email-consent or email-preference table/column was found in the inspected `public` and `private` schemas.
 - Existing Edge Functions are not to be repurposed for onboarding.
 
-Therefore, do not assume a Supabase-native scheduled Edge Function is available. A scheduler must be selected and proven before the worker is built. Do not enable extensions or add a new paid service as a workaround.
+The repository already contains a separate, scheduled GitHub Actions workflow for Resource Guardian. It invokes its own Edge Function with a dedicated request token; the Edge Function uses its own server-side Supabase service-role credential. This proves that the repository already has a working pattern for scheduled, authenticated Edge Function invocation without `pg_cron` or `pg_net`.
+
+**Proposed scheduler:** a separate onboarding GitHub Actions workflow, with a conservative hourly schedule and manual dispatch, calling only the new onboarding worker. Use a new, dedicated onboarding invocation secret; do not reuse the Resource Guardian token. The Brevo Contacts API key remains only in the new Edge Function's server-side secrets. Before adding the workflow, verify the repository's available Actions minutes and confirm the schedule's expected latency is acceptable. Do not enable extensions or add a new paid service as a workaround.
 
 ## Brevo account readiness
 
@@ -66,7 +68,7 @@ The queue must contain only the Auth user UUID, event type, timestamps, attempt 
 ## Current release blockers
 
 1. **Migration reconciliation:** production has 44 migration records, GitHub `main` has 45 migration files, and the supplied archive has 24. The archive's schema baseline is empty. Eight timestamp-paired migration bodies need provenance and content comparison; one main-only migration must be classified. No onboarding migration may be applied until the authoritative schema baseline and migration history are reconciled.
-2. **Scheduler:** `pg_cron` and `pg_net` are absent. Choose a supported, no-new-paid-cost invocation mechanism and prove its security and reliability before implementation.
+2. **Scheduler:** the existing GitHub Actions pattern is viable, but the workflow frequency and Actions-minute budget must be checked before implementation.
 3. **Consent:** no existing email preference model was found. Define an explicit opt-in state and unsubscribe/suppression behavior for non-essential follow-up emails.
 4. **Brevo content:** no templates or workflows exist yet. Agree the welcome email's name, subject, sender and content; create it inactive, test it, then validate a draft automation. Never activate it without a separate explicit approval.
 5. **Secrets:** provision a dedicated Brevo Contacts API key directly in Supabase Edge Function secrets only when ready. Never paste it into chat, Git or Vite variables.
