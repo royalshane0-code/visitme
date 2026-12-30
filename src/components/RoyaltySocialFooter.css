@@ -9,10 +9,10 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  max-width: none;
+  max-width: 1080px;
   min-width: 0;
   box-sizing: border-box;
-  margin: 0;
+  margin: 0 auto;
   padding: 18px 12px calc(20px + env(safe-area-inset-bottom));
   border: 0;
   background: transparent;
@@ -139,5 +139,12 @@
 @media (prefers-reduced-motion: reduce) {
   .royalty-social-link {
     transition: none;
+  }
+}
+
+/* Match the wider content column used by large desktop layouts. */
+@media (min-width: 1600px) {
+  .royalty-social-footer {
+    max-width: 1180px;
   }
 }
