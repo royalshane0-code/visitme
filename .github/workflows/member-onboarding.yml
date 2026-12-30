@@ -1,0 +1,92 @@
+name: VISITME Member Onboarding
+
+on:
+  push:
+    branches:
+      - feat/member-onboarding
+    paths:
+      - "supabase/functions/member-onboarding-worker/**"
+      - ".github/workflows/member-onboarding.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/member-onboarding-worker/**"
+      - ".github/workflows/member-onboarding.yml"
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visitme-member-onboarding
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify onboarding worker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: supabase/functions/member-onboarding-worker
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Format check
+        run: deno fmt --check .
+      - name: Lint
+        run: deno lint .
+      - name: Type check
+        run: deno check index.ts
+      - name: Unit tests
+        run: deno test .
+
+  process-test-queue:
+    name: Process VISITME-TEST onboarding queue
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify test-only secrets
+        id: secrets
+        env:
+          SUPABASE_URL: ${{ secrets.VISITME_TEST_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VISITME_TEST_SUPABASE_PUBLISHABLE_KEY }}
+          ONBOARDING_WORKER_TOKEN: ${{ secrets.VISITME_TEST_ONBOARDING_WORKER_TOKEN }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ] || [ -z "$ONBOARDING_WORKER_TOKEN" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+              echo "::notice::VISITME-TEST secrets are not configured yet; scheduled invocation is safely skipped."
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Missing one or more VISITME-TEST secrets."
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Invoke test worker
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.VISITME_TEST_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VISITME_TEST_SUPABASE_PUBLISHABLE_KEY }}
+          ONBOARDING_WORKER_TOKEN: ${{ secrets.VISITME_TEST_ONBOARDING_WORKER_TOKEN }}
+        run: |
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --output "$response_file" --write-out "%{http_code}" \
+            --max-time 120 \
+            --request POST "$SUPABASE_URL/functions/v1/member-onboarding-worker" \
+            --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            --header "Content-Type: application/json" \
+            --header "x-onboarding-worker-token: $ONBOARDING_WORKER_TOKEN" \
+            --data '{}')"
+          cat "$response_file"
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "Member onboarding worker returned HTTP $status"
+            exit 1
+          fi
