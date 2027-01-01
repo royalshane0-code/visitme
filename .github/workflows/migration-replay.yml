@@ -36,8 +36,8 @@ jobs:
         shell: bash
         run: |
           mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
-          if [ "${#migrations[@]}" -ne 45 ]; then
-            echo "Expected 45 migration files (35 production + 10 source-controlled migrations), found ${#migrations[@]}."
+          if [ "${#migrations[@]}" -ne 46 ]; then
+            echo "Expected 46 migration files including the onboarding cleanup migration, found ${#migrations[@]}."
             printf '%s\n' "${migrations[@]}"
             exit 1
           fi
@@ -45,8 +45,8 @@ jobs:
             echo "Required service-role safety hardening migration is missing."
             exit 1
           fi
-          if [ "${migrations[-1]}" != "20261227030000_visit_invitations.sql" ]; then
-            echo "Latest source migration is not the final migration."
+          if [ "${migrations[-1]}" != "20270101020240_remove_member_onboarding_email_pipeline.sql" ]; then
+            echo "Latest source migration is not the onboarding cleanup migration."
             exit 1
           fi
           printf 'Replaying %s ordered migrations.\n' "${#migrations[@]}"
