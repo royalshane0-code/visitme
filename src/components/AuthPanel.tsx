@@ -34,7 +34,6 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', initialMode, on
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const [confirmationPending, setConfirmationPending] = useState(false);
 
   useEffect(() => {
     if (passwordRecovery) {
@@ -104,11 +103,10 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', initialMode, on
           setMessage('Your account is ready. You are now signed in.');
           onClose();
         } else {
-          setConfirmationPending(true);
           setEmail(cleanEmail);
           setPassword('');
           setMode('signin');
-          setMessage('Registration received. Check your inbox for a confirmation link before signing in.');
+          setMessage('Your account was created. Please sign in to continue. If sign-in does not work, contact a VISITME administrator for assistance.');
         }
       } else if (mode === 'signin') {
         const { error } = await supabase.auth.signInWithPassword({
@@ -139,65 +137,6 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', initialMode, on
           ? error.message
           : 'We could not complete that account request.'
       );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleForgotPassword = async () => {
-    setMessage('');
-    setErrorMessage('');
-
-    if (!supabase || !isSupabaseConfigured) {
-      setErrorMessage(
-        'Account services are not configured on this installation yet.'
-      );
-      return;
-    }
-
-    if (!email.trim()) {
-      setErrorMessage('Enter your email address first.');
-      return;
-    }
-
-    setBusy(true);
-
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(
-        email.trim(),
-        { redirectTo: window.location.origin }
-      );
-
-      if (error) throw error;
-
-      setMessage(
-        'If an account exists for this email, a password reset link has been sent. Please check your inbox.'
-      );
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'We could not send the password reset email. Please try again.'
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleResendConfirmation = async () => {
-    setMessage('');
-    setErrorMessage('');
-    if (!supabase || !isSupabaseConfigured || !email.trim()) {
-      setErrorMessage('Enter the email address you used to register.');
-      return;
-    }
-    setBusy(true);
-    try {
-      const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() });
-      if (error) throw error;
-      setMessage('A new confirmation email has been requested. Check your inbox and spam folder.');
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'We could not resend the confirmation email. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -339,12 +278,6 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', initialMode, on
             </button>
           </div>
 
-          {mode === 'signin' && variant !== 'page' && (
-            <button className="auth-forgot-password" type="button" onClick={handleForgotPassword} disabled={busy}>
-              Forgot password?
-            </button>
-          )}
-
           {errorMessage && (
             <p className="auth-feedback auth-feedback-error" role="alert">
               {errorMessage}
@@ -373,8 +306,8 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', initialMode, on
           </button>
         </form>
 
-        {confirmationPending && mode === 'signin' && (
-          <button className="auth-forgot-password" type="button" onClick={handleResendConfirmation} disabled={busy}>Resend confirmation email</button>
+        {mode === 'signin' && (
+          <p className="auth-safety-note">Lost access to your account? Contact a VISITME administrator for assisted account recovery.</p>
         )}
 
         {mode === 'recovery' && (
@@ -387,7 +320,6 @@ export function AuthPanel({ isOpen, onClose, variant = 'dialog', initialMode, on
           <div className={variant === 'page' ? 'auth-mode-switch auth-page-links' : 'auth-mode-switch'}>
             {variant === 'page' && mode === 'signin' && (
               <>
-                <button className="auth-forgot-password" type="button" onClick={handleForgotPassword} disabled={busy}>Forgot password?</button>
                 <button
                   className="auth-signup-cta"
                   type="button"
