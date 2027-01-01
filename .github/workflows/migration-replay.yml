@@ -35,6 +35,7 @@ jobs:
       - name: Verify migration inventory
         shell: bash
         run: |
+          # This inventory includes historical onboarding migrations and their removal migration.
           mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
           if [ "${#migrations[@]}" -ne 51 ]; then
             echo "Expected 51 migration files including five historical onboarding migrations and the cleanup migration, found ${#migrations[@]}."
